@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Internal - Agency Ignite 360 Build Economics</title>
+<style>
+  @page { size: Letter; margin: 20mm 18mm 18mm 18mm; }
+  body { font-family: Georgia, 'Times New Roman', serif; color: #16181c; font-size: 10.2pt; line-height: 1.5; margin: 0; }
+  .banner { background: #7a1f1f; color: #fff; font-family: Helvetica, Arial, sans-serif; font-size: 8.4pt; letter-spacing: .18em; text-transform: uppercase; font-weight: 700; padding: 7px 10px; margin-bottom: 18px; }
+  h1 { font-family: Helvetica, Arial, sans-serif; font-size: 18pt; line-height: 1.15; margin: 0 0 6px; letter-spacing: -.01em; }
+  .meta { font-family: Helvetica, Arial, sans-serif; font-size: 8.4pt; color: #6a6a72; margin-bottom: 16px; }
+  h2 { font-family: Helvetica, Arial, sans-serif; font-size: 10.6pt; text-transform: uppercase; letter-spacing: .1em; margin: 20px 0 7px; padding-bottom: 4px; border-bottom: 1px solid #ddd; }
+  p { margin: 0 0 8px; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-family: Helvetica, Arial, sans-serif; font-size: 8.8pt; }
+  th { text-align: left; background: #f2f1ee; border-bottom: 1.5px solid #ccc; padding: 6px 7px; font-weight: 700; }
+  td { border-bottom: 1px solid #e6e4e0; padding: 5px 7px; vertical-align: top; }
+  td.r, th.r { text-align: right; }
+  tr.tot td { font-weight: 700; border-top: 1.5px solid #bbb; background: #faf9f7; }
+  .note { font-size: 9pt; color: #55555c; font-style: italic; margin: 4px 0 10px; }
+  .box { border-left: 3px solid #111; padding: 8px 12px; background: #faf9f7; margin: 10px 0 12px; }
+</style></head><body>
+<div class="banner">Internal working document - not for client distribution</div>
+<h1>Agency Ignite 360: what the build actually costs</h1>
+<div class="meta">LNL Solutions &middot; prepared for Kelsey &middot; November 30, 2026 &middot; labor rates and margin stay internal</div>
+
+<h2>1. Where the 640 hours go</h2>
+<table>
+<tr><th>Workstream</th><th class="r">Hours</th><th>What it covers</th></tr>
+<tr><td>Discovery, scope and data model</td><td class="r">40</td><td>Entity design, tenant model, field mapping, the decisions that are expensive to change later</td></tr>
+<tr><td>CRM core</td><td class="r">120</td><td>Clients, policies, quotes, claims, payments, tasks, documents, activity</td></tr>
+<tr><td>Marketing, campaigns and attribution</td><td class="r">70</td><td>Campaign cockpit, attribution spine, funnel, speed to lead, creative, scorecard, client report</td></tr>
+<tr><td>Calling, texting, recording, transcription</td><td class="r">60</td><td>Telnyx webhooks, recordings, Deepgram diarization, text threads, KPI rollup</td></tr>
+<tr><td>Capture, verification and reviews</td><td class="r">45</td><td>Lead sources, client verification links, declaration extraction, review engine</td></tr>
+<tr><td>Ignite AI, approvals and audit</td><td class="r">80</td><td>Assistant with system access, proposal queue, approval gates, activity log, SOP grounding</td></tr>
+<tr><td>Email and calendar integration</td><td class="r">55</td><td>Microsoft Graph and Google, client matching, drafts in the employee mailbox, approve to send</td></tr>
+<tr><td>AMS sync</td><td class="r">70</td><td>EZLynx connection, common internal model, Epic REST when approved</td></tr>
+<tr><td>Documents, ACORD and certificates</td><td class="r">45</td><td>ACORD 25, 125, 126 prefill, certificate issuance, version history</td></tr>
+<tr><td>Security, roles and multi-tenancy</td><td class="r">40</td><td>Tenant isolation, permissions, encryption, audit trail, secrets handling</td></tr>
+<tr><td>QA, click audit and polish</td><td class="r">15</td><td>Every control exercised on both portals, zero dead buttons</td></tr>
+<tr class="tot"><td>Total build</td><td class="r">640</td><td>Roughly 16 working weeks for one senior builder</td></tr>
+</table>
+
+<h2>2. What those hours are worth</h2>
+<table>
+<tr><th>Rate</th><th class="r">640 hours</th><th>Read</th></tr>
+<tr><td>Internal build rate, $60/hr</td><td class="r">$38,400</td><td>What it is booked at inside the build</td></tr>
+<tr><td>Independent contractor, $100/hr</td><td class="r">$64,000</td><td>Ordinary freelance rate for this stack</td></tr>
+<tr><td>Small software firm, $150/hr</td><td class="r">$96,000</td><td>Plus project management and discovery billed separately</td></tr>
+<tr><td>Specialist insurtech shop, $200/hr</td><td class="r">$128,000</td><td>Before any licensing or integration fees</td></tr>
+</table>
+<p class="note">The $60 internal rate is what the labor is carried at. It is not what the work is worth, and it never appears in a client document.</p>
+
+<h2>3. Systems, security and storage</h2>
+<table>
+<tr><th>Line</th><th class="r">Twelve months</th><th>Why it exists</th></tr>
+<tr><td>Cloud compute and database</td><td class="r">$5,760</td><td>Application servers, managed database, staging</td></tr>
+<tr><td>Object storage and backups</td><td class="r">$1,440</td><td>Recordings, documents, nightly backups, restore testing</td></tr>
+<tr><td>Independent penetration test</td><td class="r">$5,500</td><td>Third party test plus two remediation rounds, before any client PII lands</td></tr>
+<tr><td>WAF, monitoring, logging, uptime</td><td class="r">$2,880</td><td>Blocking attacks, alerting on failure, keeping the audit trail</td></tr>
+<tr><td>Secrets vault and key management</td><td class="r">$1,200</td><td>API keys and carrier credentials never touch client-side code</td></tr>
+<tr><td>CI/CD, staging, tooling</td><td class="r">$2,400</td><td>Safe deploys, rollback, preview environments</td></tr>
+<tr><td>Domain, TLS, transactional email</td><td class="r">$720</td><td>Deliverability and trust</td></tr>
+<tr><td>Contingency</td><td class="r">$6,100</td><td>The surprises that always arrive</td></tr>
+<tr class="tot"><td>Total systems and security</td><td class="r">$26,000</td><td>Carried at 30% markup internally, shown to clients as final cost only</td></tr>
+</table>
+
+<h2>4. Storage is not the cost, engineering is</h2>
+<table>
+<tr><th>Item</th><th class="r">Volume</th><th class="r">Monthly cost</th></tr>
+<tr><td>Call recordings</td><td class="r">~28 MB per hour, so 3,000 minutes is about 1.4 GB</td><td class="r">under $1</td></tr>
+<tr><td>Client documents</td><td class="r">326 clients at 20 documents at 1.5 MB, about 10 GB</td><td class="r">under $1</td></tr>
+<tr><td>Database and indexes</td><td class="r">well under 5 GB at this scale</td><td class="r">included</td></tr>
+<tr><td>Backups, 30 generations</td><td class="r">roughly 3x the above</td><td class="r">under $2</td></tr>
+</table>
+<div class="box"><p style="margin:0"><b>The point worth making to a client.</b> Storage and bandwidth are rounding errors. A hundred agencies would not spend what one month of engineering costs. What they are buying is 640 hours of insurance workflow already solved, and that is the only line that actually matters.</p></div>
+
+<h2>5. Cost basis against what is being charged</h2>
+<table>
+<tr><th>Item</th><th class="r">Amount</th><th>Note</th></tr>
+<tr><td>Labor, 640 hours at $60</td><td class="r">$38,400</td><td>Carried in kind</td></tr>
+<tr><td>Systems and security</td><td class="r">$26,000</td><td>Split and paid in cash</td></tr>
+<tr><td>Contingency and rounding</td><td class="r">$1,600</td><td></td></tr>
+<tr class="tot"><td>Cost basis</td><td class="r">$66,000</td><td>What the build costs to produce</td></tr>
+<tr><td>Client cash contribution</td><td class="r">$13,800</td><td>Roughly 21 percent of cost basis</td></tr>
+<tr><td>Value at a conventional firm</td><td class="r">$250,000 to $450,000</td><td>Same scope, nine to twelve months</td></tr>
+</table>
+<p>A $13,800 fee against a $66,000 cost basis is not a price, it is a participation. The gap is the asset: an existing platform, an existing codebase and an existing insurance workflow that a competitor would have to rebuild at full market rates before writing their first line of product code.</p>
+
+<h2>6. Margin at the three tiers</h2>
+<table>
+<tr><th>Tier</th><th class="r">Price</th><th class="r">Cost to serve</th><th class="r">Gross margin</th><th>Cost to serve is mostly</th></tr>
+<tr><td>Private independent agent</td><td class="r">$199</td><td class="r">$95</td><td class="r">52%</td><td>Support time and hosting allocation</td></tr>
+<tr><td>Small agency firm</td><td class="r">$699</td><td class="r">$140</td><td class="r">80%</td><td>Transcription, texting, storage, support</td></tr>
+<tr><td>Enterprise, white label</td><td class="r">$1,999</td><td class="r">$210</td><td class="r">89%</td><td>Dedicated infrastructure and onboarding</td></tr>
+</table>
+<p class="note">Cost to serve includes hosting, storage, transcription at about four tenths of a cent per minute, texting at about four tenths of a cent per segment, and a support allocation. It falls per agency as volume grows.</p>
+<div class="box"><p style="margin:0"><b>At 100 agencies</b> on the 40/40/20 mix, recurring revenue is $75,900 a month against roughly $14,000 of cost to serve, before support staff. That is the number that makes the 640 hours look cheap.</p></div>
+
+<h2>7. How to use this</h2>
+<p>None of the labor hours, the $60 rate, the 30 percent systems markup or the $66,000 cost basis belongs in front of John or any other agency. What goes in front of them is the market comparison, the three tiers and what the stack costs today. The internal numbers exist so the negotiation has a floor and so no one accidentally quotes below cost.</p>
+</body></html>
