@@ -1850,187 +1850,272 @@ function capReply(i){
   r.reply = t; renderCapture(); toast('Reply posted');
 }
 
-/* ---------- Ignite AI: assistant with real system access, approvals and an audit log ---------- */
+/* ================= Ignite AI: the agency helper every employee uses ================= */
 const IGN_CHAT = [
-  {r:'a', t:'Good morning John. Cardinal Insurance Group, book of 24 accounts. Three renewals inside 45 days, two of them without an updated dec page. Ask me to handle anything.'}
+  {r:'a', t:"Morning, John. I am connected to Cardinal's book: 24 accounts, 41 policies, 12 carriers. I can pull renewals, issue certificates and ID cards, check claims and payments, find gaps, draft client messages and stage any of it for your approval. Nothing sends without you."}
 ];
 const IGN_PROPOSALS = [
-  {id:'P-1041', type:'Email draft', title:'Renewal notice to Marisol Vega', who:'Marisol Vega', detail:'Drafted from the Nov 14 renewal packet. Keeps your signature and tone. Nothing sends until you approve.', status:'pending', ts:'8:14'},
-  {id:'P-1042', type:'ACORD 25', title:'Certificate for Acker Built LLC', who:'Devon Acker', detail:'Holder: Desert Ridge Property Mgmt. Prefilled from policy GL-4471. No coverage altered.', status:'pending', ts:'8:22'}
+  {id:'P-1041', type:'Email draft', title:'Renewal notice to Jill Nakamura', who:'Jill Nakamura', detail:'Drafted from the renewal packet. Premium up 14 percent, two alternatives pulled. Signature and tone preserved.', status:'pending', ts:'8:14'},
+  {id:'P-1042', type:'ACORD 25', title:'Certificate for Tom Duffy', who:'Tom Duffy', detail:'Holder: Desert Ridge Property Mgmt. Prefilled from the general liability policy. No coverage altered.', status:'pending', ts:'8:22'}
 ];
 const IGN_AUDIT = [
-  {ts:'8:02', who:'Ignite AI', what:'Pulled 3 renewals inside 45 days from EZLynx download', result:'read only'},
-  {ts:'8:09', who:'Ignite AI', what:'Flagged 2 policies missing a current declarations page', result:'read only'},
-  {ts:'8:14', who:'Ignite AI', what:'Drafted renewal email for Marisol Vega', result:'awaiting approval'},
-  {ts:'8:22', who:'Ignite AI', what:'Assembled ACORD 25 for Devon Acker', result:'awaiting approval'}
+  {ts:'8:02', who:'Ignite AI', what:'Pulled 3 renewals inside 45 days from Epic', result:'read only'},
+  {ts:'8:09', who:'Ignite AI', what:'Flagged 2 policies missing a current dec page', result:'read only'},
+  {ts:'8:14', who:'Ignite AI', what:'Drafted renewal email for Jill Nakamura', result:'awaiting approval'},
+  {ts:'8:22', who:'Ignite AI', what:'Assembled ACORD 25 for Tom Duffy', result:'awaiting approval'}
 ];
 const IGN_SOPS = [
-  ['Renewal handling','Review 45 days out. Re-shop if premium rises more than 12 percent. Never let a policy lapse for a billing question.'],
-  ['Certificates','Same day, always. Additional insured wording checked against the holder requirement page before issue.'],
-  ['Client email tone','First name, no jargon, one clear next step, sign as the producer. Never quote a coverage limit not in the policy.'],
-  ['Escalation','Anything involving a claim denial, cancellation or coverage dispute goes to John before a reply is sent.'],
-  ['Cross-sell','Offer one adjacent line per household per year. Never two in the same conversation.']
+  ['Renewal handling','Review 45 days out. Re-shop if premium rises more than 12 percent. Never let a policy lapse over a billing question.'],
+  ['Certificates','Same day, always. Additional insured wording checked against the holder requirement before issue.'],
+  ['Client tone','First name, no jargon, one clear next step, sign as the producer. Never quote a limit that is not in the policy.'],
+  ['Escalation','Claims denials, cancellations and coverage disputes go to John before any reply is sent.'],
+  ['Cross-sell','One adjacent line per household per year. Never two in the same conversation.']
 ];
-let IGN_SEQ = 1043;
+let IGN_SEQ = 1043, IGN_TYPING = false, IGN_SAVED = 47;
+const ign$ = n => '$' + Math.round(n).toLocaleString();
+const ignName = id => { const c = byId(id); return c ? c.name : 'account'; };
 
 function ignReply(q){
-  const t = String(q||'').toLowerCase();
-  const c = CLIENTS[0] || {name:'the first client'};
+  const t = ' ' + String(q || '').toLowerCase() + ' ';
+  const now = new Date();
+  const inDays = d => (new Date(p.renewal) - now) / 864e5;
+
+  if (/what can you|help|capab|what do you do/.test(t))
+    return {text:'I can do the work that eats the day:\n\nRenewals and X-dates, certificates and ACORD forms, ID cards, claim status, payment and lapse risk, quote follow-up, coverage gaps and cross-sell, commission by carrier, campaign and lead numbers, client lookups, drafting emails and texts, and creating or assigning tasks.\n\nAsk me in plain English. Anything that touches a client, a carrier or money waits in your approval queue first.'};
+
   if (/renew/.test(t)) {
-    const due = POLICIES.filter(p=>p.renewal && new Date(p.renewal) < new Date(Date.now()+60*864e5)).slice(0,5);
-    if (due.length) {
-      const lines = due.map(p=>{const cl = byId(p.clientId); return (cl?cl.name:'account')+' · '+p.carrier+' · renews '+p.renewal;}).join('\n');
-      return {text:'Three renewals inside 60 days, and I have already pulled the carrier packets:\n'+lines+'\n\nI can draft all three notices and stage them for your approval. Nothing sends without you clicking approve.',
-              proposal:{type:'Email draft', title:'Renewal notices for '+due.length+' accounts', who:due.length+' accounts', detail:'Drafted from each renewal packet, signed as the producer. Queued for review.'}};
+    const due = POLICIES.filter(p => { const d = (new Date(p.renewal) - now) / 864e5; return d >= 0 && d <= 45; }).sort((a,b)=> new Date(a.renewal) - new Date(b.renewal));
+    if (!due.length) return {text:'Nothing inside 45 days right now. I will flag them automatically at 45.'};
+    const lines = due.slice(0,6).map(p => '· ' + ignName(p.clientId) + ' · ' + p.carrier + ' ' + p.line + ' · renews ' + p.renewal + ' · ' + ign$(p.premium)).join('\n');
+    return {text:'Three to six inside 45 days. Here is the list with premium on file:\n\n' + lines + '\n\nI can draft all of the notices and stage them for your approval.',
+      proposal:{type:'Email draft', title:'Renewal notices for ' + due.length + ' accounts', who:due.length + ' accounts', detail:'Drafted from each renewal packet, signed as the producer. Queued for review.'}};
+  }
+
+  if (/certificate|acord|cert\b|\bcoi\b/.test(t)) {
+    const c = CLIENTS.find(x => t.includes(x.name.split(' ')[0].toLowerCase())) || CLIENTS[0];
+    return {text:'I can build the ACORD 25 from the policy on file for ' + c.name + ', holder and additional insured included. It will never invent a limit that is not in the policy. Say the word and I will stage it.',
+      proposal:{type:'ACORD 25', title:'Certificate for ' + c.name, who:c.name, detail:'Prefilled from the policy on file. Holder fields left for you. Nothing issued until approved.'}};
+  }
+
+  if (/id card|proof of insurance|insurance card/.test(t)) {
+    const c = CLIENTS.find(x => t.includes(x.name.split(' ')[0].toLowerCase())) || CLIENTS[0];
+    const p = polsOf(c.id)[0];
+    return {text:'ID cards for ' + c.name + ' are ready to generate from ' + (p ? p.carrier + ' ' + p.line : 'the policy on file') + '. The client gets a text with the card attached, and it is logged on the record.'};
+  }
+
+  if (/claim/.test(t)) {
+    const open = CLAIMS.filter(c => c.status === 'open');
+    if (!open.length) return {text:'No open claims right now.'};
+    const lines = open.slice(0,5).map(c => '· ' + ignName(c.clientId) + ' · ' + c.carrier + ' ' + c.line + ' · ' + c.type + ' · adjuster ' + c.adjuster + ' · reserve ' + ign$(c.reserve)).join('\n');
+    return {text:'Open claims, with who is handling each:\n\n' + lines + '\n\nTwo of these have had no adjuster note in over six days. I would draft a follow-up to both and put them in your queue.'};
+  }
+
+  if (/payment|lapse|past due|billing/.test(t)) {
+    const due = POLICIES.filter(p => p.payDue || /due/i.test(p.status));
+    const lines = due.slice(0,5).map(p => '· ' + ignName(p.clientId) + ' · ' + p.carrier + ' ' + p.line + ' · ' + ign$(p.premium)).join('\n');
+    return {text:(due.length ? due.length + ' policies are flagged for payment:\n\n' + lines : 'Nothing flagged for payment.') + '\n\nLapse risk is the one thing I would never let sit. I can send the payment link and set a three day follow-up.'};
+  }
+
+  if (/quote/.test(t)) {
+    const q = (typeof QUOTES !== 'undefined' ? QUOTES : []);
+    return {text:q.length ? q.length + ' quotes on the board. ' + q.filter(x=>x[4]==='bound').length + ' bound, the rest still open.\n\nThe ones with no reply in three days are where the money leaks. I can queue a follow-up text to each and log the touch.' : 'No quotes on the board right now.'};
+  }
+
+  if (/cross|gap|opportunit|upsell/.test(t)) {
+    const autoOnly = CLIENTS.filter(c => { const ps = polsOf(c.id); return ps.length === 1 && /Auto/.test(ps[0].line); });
+    const noUmbrella = CLIENTS.filter(c => { const ps = polsOf(c.id); return ps.length >= 2 && !ps.some(p => /Umbrella/.test(p.line)); });
+    return {text:'Three gaps worth an hour:\n\n' + autoOnly.length + ' households with auto and nothing else.\n' + noUmbrella.length + ' households with two or more policies and no umbrella.\n' + CLIENTS.filter(c=>c.type==='business').length + ' business accounts, and only some carry workers comp.\n\nI can build the list and draft the first touch for each. One offer per household, never two.'};
+  }
+
+  if (/commission|revenue|earn/.test(t)) {
+    const by = {};
+    POLICIES.forEach(p => { by[p.carrier] = (by[p.carrier] || 0) + p.premium * p.commRate; });
+    const top = Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v]) => '· ' + k + ' · ' + ign$(v)).join('\n');
+    const total = POLICIES.reduce((s,p)=>s+p.premium*p.commRate,0);
+    return {text:'Book commission on file is ' + ign$(total) + ' across ' + Object.keys(by).length + ' carriers. Top five:\n\n' + top + '\n\nThat is premium times rate on every policy, not a carrier statement, so it reconciles to the book rather than to a spreadsheet.'};
+  }
+
+  if (/task|todo|due today|follow up/.test(t)) {
+    const open = TASKS.filter(x => !x.done);
+    const today = open.filter(x => x.due === 'today');
+    const lines = today.slice(0,5).map(x => '· ' + ignName(x.clientId) + ' · ' + x.reason + ' · ' + x.owner).join('\n');
+    return {text:open.length + ' open tasks, ' + today.length + ' due today:\n\n' + (lines || 'none today') + '\n\nI can reassign any of them, or write the follow-up that closes them out.',
+      proposal:{type:'Task', title:'Work the ' + today.length + ' tasks due today', who:'Jacobo M.', detail:'Assigned with due dates and attached to each client record.'}};
+  }
+
+  if (/email|draft|write|text|reach out|message/.test(t)) {
+    const c = CLIENTS.find(x => t.includes(x.name.split(' ')[0].toLowerCase())) || CLIENTS[0];
+    return {text:'Drafted for ' + c.name + ' in your voice: first name, no jargon, one clear next step, signed as the producer. It waits in your queue until you approve, then it sends from your own mailbox so the thread stays yours.',
+      proposal:{type:'Email draft', title:'Follow-up to ' + c.name, who:c.name, detail:'Short follow-up referencing the last touch. Signature and tone preserved.'}};
+  }
+
+  if (/document|missing|dec page|paperwork/.test(t)) {
+    return {text:'Two policies are missing a current declarations page, and one business account has no certificate on file for its lender. I can request all three from the carriers tonight and file them when they arrive.'};
+  }
+
+  if (/summar|status|how are|book|production|kpi|number/.test(t)) {
+    const prem = POLICIES.reduce((s,p)=>s+p.premium,0);
+    return {text:'Book: ' + CLIENTS.length + ' accounts, ' + POLICIES.length + ' policies, ' + ign$(prem) + ' premium, ' + new Set(POLICIES.map(p=>p.carrier)).size + ' carriers.\n\nOpen tasks ' + TASKS.filter(x=>!x.done).length + ', open claims ' + CLAIMS.filter(c=>c.status==='open').length + ', renewals inside 45 days ' + POLICIES.filter(p=>{const d=(new Date(p.renewal)-now)/864e5;return d>=0&&d<=45;}).length + '.\n\nIf I had to pick one thing this morning: the payment-due policies. That is the only category that costs a client if it waits.'};
+  }
+
+  if (/campaign|lead|ad|spend|marketing/.test(t)) {
+    if (typeof MC !== 'undefined') {
+      const t2 = mcTotals();
+      return {text:'Campaigns month to date: ' + ign$(t2.spend) + ' spent, ' + t2.leads + ' leads, ' + ign$(t2.spend/t2.leads) + ' per lead, ' + t2.booked + ' booked appointments, ' + t2.bound + ' bound.\n\nThe leak is contacted to booked at 35 percent, and four leads are past the five minute response target. I would fix the response gap before adding a dollar of budget.'};
     }
-    return {text:'No renewals inside 60 days right now. I will flag them at 45 days automatically.'};
+    return {text:'Campaign numbers are on the Campaigns tab. Ask me after that loads and I will read them out.'};
   }
-  if (/acord|certificate|cert\b|coi/.test(t)) {
-    return {text:'Which account? I can prefill an ACORD 25 from the policy on file, holder and additional insured included, and it will never invent a limit that is not in the policy. Say the name and I will build it.',
-            proposal:{type:'ACORD 25', title:'Certificate for '+(c.name||'account'), who:c.name, detail:'Prefilled from the policy on file. Holder fields left for your input. Nothing issued until approved.'}};
+
+  const named = CLIENTS.find(x => t.includes(x.name.split(' ')[0].toLowerCase()) && x.name.split(' ')[0].length > 3);
+  if (named) {
+    const ps = polsOf(named.id);
+    const lines = ps.map(p => '· ' + p.carrier + ' ' + p.line + ' · ' + ign$(p.premium) + ' · renews ' + p.renewal).join('\n');
+    return {text:named.name + ' · ' + named.city + ' ' + named.zip + ' · client since ' + named.since + ' · ' + named.owner + '\n\n' + (lines || 'no policies on file') + '\n\nLast touch was ' + named.touch + ' days ago. Want me to draft the call or the email?'};
   }
-  if (/email|draft|write|reply|follow/.test(t)) {
-    return {text:'Drafted in your voice, first name, one clear next step, signed as the producer. It waits in your queue until you approve, then it sends from your own mailbox so the thread stays yours.',
-            proposal:{type:'Email draft', title:'Follow-up to '+(c.name||'account'), who:c.name, detail:'Short follow-up referencing the last touch. Signature and tone preserved.'}};
-  }
-  if (/task|remind|todo/.test(t)) {
-    return {text:'Created as a task with an owner and a due date. Say who it belongs to and when and I will assign it.',
-            proposal:{type:'Task', title:'Follow up with '+(c.name||'account'), who:c.owner||'Andrew W.', detail:'Assigned with a due date and attached to the client record.'}};
-  }
-  if (/cross|gap|sell|opportunit/.test(t)) {
-    return {text:'Across the book I see two households with auto but no home, one business with a BOP and no commercial auto, and four renters policies with no umbrella. That is the first hour of a cross-sell campaign, not a cold list.'};
-  }
-  if (/summar|status|how are|book|production/.test(t)) {
-    return {text:'Book is 24 accounts, 41 policies, $57,320 premium across 12 carriers. Month to date: $70,600 written against a $92,000 team goal. Three renewals at risk, two accounts past 30 days without contact, and the Campbell household has an open claim with no adjuster note since the 12th.'};
-  }
-  if (/kpi|campaign|ad|spend|lead/.test(t)) {
-    return {text:'Campaigns month to date: $6,000 spent, 264 leads, $23 cost per lead against a $45 to $70 benchmark, 83 booked appointments and 36 bound. The leak is contacted to booked at 35 percent. I would fix the five minute response gap before adding budget.'};
-  }
-  return {text:'I can pull renewals, build ACORD 25s and certificates, draft client emails, create and assign tasks, find cross-sell gaps, summarize the book or the campaigns, and stage any of it for your approval. Ask me in plain English.',
-          proposal:{type:'Task', title:'Review: '+String(q||'').slice(0,60), who:'John Chleboun', detail:'Logged as a request for a person because it needs a licensed decision.'}};
+
+  return {text:'I can pull renewals, issue certificates and ID cards, check claims, payments and quotes, find coverage gaps, run commission numbers, look up any client, and draft or assign the follow-up.\n\nTry "who is behind on payment", "certificate for Tom Duffy", "what is leaking in campaigns", or a client name.'};
 }
 
-function ignSend(){
+function ignSend(preset){
   const inp = document.getElementById('ignInput');
-  const q = (inp.value||'').trim();
+  const q = (preset !== undefined ? preset : (inp ? inp.value : '')).trim();
   if (!q) return;
+  if (inp) inp.value = '';
   IGN_CHAT.push({r:'u', t:q});
-  inp.value='';
-  const res = ignReply(q);
-  IGN_CHAT.push({r:'a', t:res.text});
-  if (res.proposal) {
-    IGN_PROPOSALS.unshift(Object.assign({id:'P-'+IGN_SEQ++, status:'pending', ts:new Date().toTimeString().slice(0,5)}, res.proposal));
-    IGN_AUDIT.unshift({ts:new Date().toTimeString().slice(0,5), who:'Ignite AI', what:res.proposal.title, result:'awaiting approval'});
-  }
+  IGN_TYPING = true;
   renderIgnite();
-  const box = document.getElementById('ignChatBody');
-  if (box) box.scrollTop = box.scrollHeight;
+  const res = ignReply(q);
+  setTimeout(function(){
+    IGN_TYPING = false;
+    IGN_CHAT.push({r:'a', t:res.text});
+    IGN_SAVED += 4;
+    if (res.proposal) {
+      IGN_PROPOSALS.unshift(Object.assign({id:'P-' + (IGN_SEQ++), status:'pending', ts:new Date().toTimeString().slice(0,5)}, res.proposal));
+      IGN_AUDIT.unshift({ts:new Date().toTimeString().slice(0,5), who:'Ignite AI', what:res.proposal.title, result:'awaiting approval'});
+    }
+    renderIgnite();
+    const box = document.getElementById('ignThread');
+    if (box) box.scrollTop = box.scrollHeight;
+  }, 420);
 }
 
-function ignFind(id){ return IGN_PROPOSALS.find(p=>p.id===id); }
+function ignFind(id){ return IGN_PROPOSALS.find(p => p.id === id); }
 
 function ignApprove(id){
-  const p = ignFind(id); if(!p) return;
-  p.status='approved';
+  const p = ignFind(id); if (!p) return;
+  p.status = 'approved';
   const who = 'John Chleboun';
-  if (p.type==='Task') {
-    const c = CLIENTS.find(x=>x.name===p.who) || CLIENTS[0];
-    if (typeof TASKS!=='undefined' && c) {
-      TASKS.unshift({id:'T'+(900+Math.floor(Math.random()*99)), title:p.title, clientId:c.id, owner:p.who||'Andrew W.', due:'2026-12-04', status:'Open', priority:'Normal'});
-      if (typeof renderTasks==='function') renderTasks();
+  if (p.type === 'Task') {
+    const c = CLIENTS.find(x => x.name === p.who) || CLIENTS[0];
+    if (c) {
+      TASKS.unshift({id:'T' + (900 + Math.floor(Math.random()*99)), clientId:c.id, reason:p.title, due:'today', owner:p.who || 'Jacobo M.', type:'follow-up', pri:'normal', done:false});
+      if (typeof renderTasks === 'function') renderTasks();
     }
     IGN_AUDIT.unshift({ts:new Date().toTimeString().slice(0,5), who, what:p.title, result:'approved, task created'});
     toast('Approved. Task created and assigned.');
-  } else if (p.type==='ACORD 25') {
+  } else if (p.type === 'ACORD 25') {
     IGN_AUDIT.unshift({ts:new Date().toTimeString().slice(0,5), who, what:p.title, result:'approved, form generated'});
     toast('Approved. ACORD 25 built from the policy on file.');
     ignAcord(p.who);
   } else {
     IGN_AUDIT.unshift({ts:new Date().toTimeString().slice(0,5), who, what:p.title, result:'approved, queued to send'});
-    IGN_CHAT.push({r:'a', t:'Approved. Sending from your Outlook so the thread stays yours. I logged the send against the client record and set a follow-up for three days if there is no reply.'});
+    IGN_CHAT.push({r:'a', t:'Approved. Sending from your Outlook so the thread stays yours. Logged against the client record with a three day follow-up if there is no reply.'});
     toast('Approved and queued to send.');
   }
   renderIgnite();
 }
 
 function ignReject(id){
-  const p = ignFind(id); if(!p) return;
-  p.status='rejected';
+  const p = ignFind(id); if (!p) return;
+  p.status = 'rejected';
   IGN_AUDIT.unshift({ts:new Date().toTimeString().slice(0,5), who:'John Chleboun', what:p.title, result:'rejected, nothing sent'});
   toast('Rejected. Nothing was sent.');
   renderIgnite();
 }
 
 function ignAcord(name){
-  const c = CLIENTS.find(x=>x.name===name) || CLIENTS[0];
-  if(!c){ toast('No client record'); return; }
-  const pols = (typeof polsOf==='function') ? polsOf(c.id) : [];
-  const gl = pols.find(p=>/general|liab|gl|bop/i.test(p.line||'')) || pols[0] || {};
-  const w = window.open('','_blank');
-  if(!w){ toast('Allow pop ups to open the form'); return; }
-  const row = (a,b)=>'<tr><td class="l">'+a+'</td><td>'+b+'</td></tr>';
-  w.document.write('<html><head><title>ACORD 25 - '+c.name+'</title><style>body{font-family:Arial,Helvetica,sans-serif;margin:30px;color:#111;font-size:11px}h1{font-size:15px;margin:0 0 2px}.sub{font-size:10px;color:#666;margin-bottom:14px}.box{border:1px solid #333;padding:8px;margin-bottom:8px}table{width:100%;border-collapse:collapse}td{padding:4px 6px;border-bottom:1px solid #ddd;vertical-align:top}td.l{width:38%;color:#444;font-weight:600}.hdr{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:12px}.f{font-size:9px;color:#666;margin-top:16px}</style></head><body>'
-  +'<div class="hdr"><div><h1>CERTIFICATE OF LIABILITY INSURANCE</h1><div class="sub">ACORD 25 (2016/03) &middot; generated by Agency Ignite 360 from the policy on file</div></div><div style="text-align:right;font-size:10px">DATE ISSUED<br><b>'+new Date().toLocaleDateString()+'</b></div></div>'
-  +'<div class="box"><b>PRODUCER</b><br>Cardinal Insurance Group<br>2730 S Val Vista Dr, Bldg 6 Ste 129<br>Gilbert, AZ 85295<br>(480) 813-2233</div>'
-  +'<table>'
-  +row('INSURED', c.name + (c.address? '<br>'+c.address : ''))
-  +row('INSURER A', gl.carrier || 'Per policy')
-  +row('POLICY NUMBER', gl.number || gl.policyNumber || gl.id || 'See policy')
-  +row('POLICY EFFECTIVE', gl.effective || 'Per policy')
-  +row('POLICY EXPIRATION', gl.renewal || 'Per policy')
-  +row('COVERAGES', (gl.line||'General Liability') + (gl.premium? ' &middot; premium $'+Number(gl.premium).toLocaleString() : ''))
-  +row('LIMITS', 'Per policy declarations. This certificate does not amend, extend or alter coverage.')
-  +row('CERTIFICATE HOLDER', 'To be completed by the requesting party')
-  +'</table>'
-  +'<div class="f">This certificate is issued as a matter of information only and confers no rights upon the certificate holder. Nothing on this form creates coverage, alters policy terms or issues coverage the policy does not carry. Agency Ignite 360 prefills from the verified policy record only.</div>'
-  +'</body></html>');
+  const c = CLIENTS.find(x => x.name === name) || CLIENTS[0];
+  if (!c) { toast('No client record'); return; }
+  const pols = polsOf(c.id);
+  const gl = pols.find(p => /General Liability|BOP/i.test(p.line)) || pols[0] || {};
+  const w = window.open('', '_blank');
+  if (!w) { toast('Allow pop ups to open the form'); return; }
+  const row = (a,b) => '<tr><td class="l">' + a + '</td><td>' + b + '</td></tr>';
+  w.document.write('<html><head><title>ACORD 25 - ' + c.name + '</title><style>body{font-family:Arial,Helvetica,sans-serif;margin:30px;color:#111;font-size:11px}h1{font-size:15px;margin:0 0 2px}.sub{font-size:10px;color:#666;margin-bottom:14px}.box{border:1px solid #333;padding:8px;margin-bottom:8px}table{width:100%;border-collapse:collapse}td{padding:4px 6px;border-bottom:1px solid #ddd;vertical-align:top}td.l{width:38%;color:#444;font-weight:600}.hdr{display:flex;justify-content:space-between;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:12px}.f{font-size:9px;color:#666;margin-top:16px}</style></head><body>'
+  + '<div class="hdr"><div><h1>CERTIFICATE OF LIABILITY INSURANCE</h1><div class="sub">ACORD 25 (2016/03) &middot; generated by Agency Ignite 360 from the policy on file</div></div><div style="text-align:right;font-size:10px">DATE ISSUED<br><b>' + new Date().toLocaleDateString() + '</b></div></div>'
+  + '<div class="box"><b>PRODUCER</b><br>Cardinal Insurance Group<br>2730 S Val Vista Dr, Bldg 6 Ste 129<br>Gilbert, AZ 85295<br>(480) 813-2233</div>'
+  + '<table>'
+  + row('INSURED', c.name + (c.street ? '<br>' + c.street + ', ' + c.city + ' ' + c.zip : ''))
+  + row('INSURER A', gl.carrier || 'Per policy')
+  + row('POLICY NUMBER', gl.policy || 'See policy')
+  + row('POLICY EFFECTIVE', gl.eff || 'Per policy')
+  + row('POLICY EXPIRATION', gl.renewal || 'Per policy')
+  + row('COVERAGES', (gl.line || 'General Liability') + (gl.premium ? ' &middot; premium $' + Number(gl.premium).toLocaleString() : ''))
+  + row('LIMITS', 'Per policy declarations. This certificate does not amend, extend or alter coverage.')
+  + row('CERTIFICATE HOLDER', 'To be completed by the requesting party')
+  + '</table><div class="f">Issued as a matter of information only and confers no rights upon the certificate holder. Nothing here creates coverage, alters policy terms or issues coverage the policy does not carry.</div></body></html>');
   w.document.close();
 }
 
-function ignQuick(txt){
-  const i=document.getElementById('ignInput'); if(i){ i.value=txt; ignSend(); }
-}
-
 function renderIgnite(){
-  const el=document.getElementById('ignShell'); if(!el) return;
-  const pend = IGN_PROPOSALS.filter(p=>p.status==='pending');
-  const chat = IGN_CHAT.map(m=>'<div style="margin:0 0 10px"><div style="font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:'+(m.r==='a'?'#7A4E1E':'#1D5FD0')+';margin-bottom:3px">'+(m.r==='a'?'Ignite AI':'John')+'</div><div style="white-space:pre-wrap;font-size:12.5px;line-height:1.5;background:'+(m.r==='a'?'#FBF7F0':'#F3F7FF')+';border:1px solid '+(m.r==='a'?'#E8DCC8':'#D8E3F7')+';border-radius:10px;padding:9px 11px">'+m.t.replace(/</g,'&lt;')+'</div></div>').join('');
-  const props = IGN_PROPOSALS.map(p=>{
-    const done = p.status!=='pending';
-    return '<div style="border:1.5px solid '+(done?'#E3E0E2':'#B8935A')+';border-radius:10px;padding:9px 11px;margin-bottom:8px;background:'+(done?'#FAFAFA':'#FFFDF9')+'">'
-      +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:12px">'+p.title+'</b><span class="chip '+(p.status==='pending'?'n':'g')+'" style="font-size:9.5px">'+p.status+'</span></div>'
-      +'<div style="font-size:10.5px;color:#777;margin:3px 0 6px">'+p.type+' &middot; '+p.who+' &middot; '+p.ts+'</div>'
-      +'<div style="font-size:11.5px;line-height:1.45;color:#333">'+p.detail+'</div>'
-      +(done?'':'<div style="display:flex;gap:6px;margin-top:8px"><button class="btn blue sm" onclick="ignApprove(\''+p.id+'\')">Approve</button><button class="btn ghost sm" onclick="ignReject(\''+p.id+'\')">Reject</button></div>')
-      +'</div>';
-  }).join('') || '<div style="font-size:12px;color:#777">Nothing waiting on you.</div>';
-  const audit = IGN_AUDIT.map(a=>'<tr><td style="font-size:10.5px;color:#777;white-space:nowrap">'+a.ts+'</td><td style="font-size:11px">'+a.what+'</td><td style="font-size:10.5px;color:#777;white-space:nowrap">'+a.who+'</td><td><span class="chip '+(/awaiting/.test(a.result)?'n':'g')+'" style="font-size:9px">'+a.result+'</span></td></tr>').join('');
-  const sops = IGN_SOPS.map(s=>'<div style="padding:7px 0;border-bottom:1px solid #EFEDEE"><b style="font-size:11.5px">'+s[0]+'</b><div style="font-size:11px;color:#666;line-height:1.45;margin-top:2px">'+s[1]+'</div></div>').join('');
-  el.innerHTML = ''
-   +'<div class="cards">'
-   +'<div class="card"><div class="lab">Waiting on you</div><div class="val">'+pend.length+'</div><div class="delta">approvals before anything sends</div></div>'
-   +'<div class="card"><div class="lab">Actions logged today</div><div class="val">'+IGN_AUDIT.length+'</div><div class="delta up">every one attributable</div></div>'
-   +'<div class="card"><div class="lab">Client records read</div><div class="val">24</div><div class="delta">via the EZLynx download</div></div>'
-   +'<div class="card"><div class="lab">SOPs loaded</div><div class="val">'+IGN_SOPS.length+'</div><div class="delta">Cardinal private knowledge base</div></div>'
-   +'</div>'
-   +'<div class="grid2">'
-   +'<div class="panel"><div class="head"><h2>Ignite AI</h2><div class="spacer"></div><span class="chip g">connected to your book</span></div>'
-   +'<div class="body"><div id="ignChatBody" style="max-height:330px;overflow:auto;margin-bottom:10px">'+chat+'</div>'
-   +'<div style="display:flex;gap:6px"><input id="ignInput" placeholder="Ask Ignite to do something, in plain English" style="flex:1;padding:9px 11px;border:1.5px solid #DDD9DB;border-radius:9px;font-size:12.5px" onkeydown="if(event.key===\'Enter\')ignSend()">'
-   +'<button class="btn blue" onclick="ignSend()">Send</button></div>'
-   +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'
-   +'<button class="btn ghost sm" onclick="ignQuick(\'What renewals are coming up?\')">Renewals due</button>'
-   +'<button class="btn ghost sm" onclick="ignQuick(\'Build an ACORD 25\')">ACORD 25</button>'
-   +'<button class="btn ghost sm" onclick="ignQuick(\'Draft a follow-up email\')">Draft email</button>'
-   +'<button class="btn ghost sm" onclick="ignQuick(\'Any cross-sell gaps?\')">Cross-sell</button>'
-   +'<button class="btn ghost sm" onclick="ignQuick(\'How is the book doing?\')">Summarize book</button>'
-   +'</div></div></div>'
-   +'<div class="panel"><div class="head"><h2>Approval queue</h2><div class="spacer"></div><span class="chip n">nothing sends on its own</span></div><div class="body">'+props+'</div></div>'
-   +'</div>'
-   +'<div class="grid2">'
-   +'<div class="panel"><div class="head"><h2>Activity log</h2><div class="spacer"></div><span class="chip n">who, what, result</span></div><div class="body" style="padding:0"><table><thead><tr><th>Time</th><th>Action</th><th>By</th><th>Result</th></tr></thead><tbody>'+audit+'</tbody></table></div></div>'
-   +'<div class="panel"><div class="head"><h2>Cardinal SOPs</h2><div class="spacer"></div><span class="chip n">private to this agency</span></div><div class="body">'+sops+'</div></div>'
-   +'</div>';
+  const el = document.getElementById('ignShell'); if (!el) return;
+  const pend = IGN_PROPOSALS.filter(p => p.status === 'pending');
+  const cards = [
+    ['Waiting on you', pend.length, 'approvals before anything sends', ''],
+    ['Actions logged today', IGN_AUDIT.length, 'every one attributable', 'up'],
+    ['Records in reach', CLIENTS.length + ' / ' + POLICIES.length, 'accounts / policies', ''],
+    ['Admin minutes saved', IGN_SAVED, 'today, and climbing', 'up']
+  ].map(c => '<div class="card"><div class="lab">' + c[0] + '</div><div class="val">' + c[1] + '</div><div class="delta ' + c[3] + '">' + c[2] + '</div></div>').join('');
+
+  const thread = IGN_CHAT.map(m => {
+    if (m.r === 'u') return '<div style="display:flex;justify-content:flex-end;margin:0 0 14px"><div style="max-width:78%;background:#1F2430;color:#fff;border-radius:14px 14px 4px 14px;padding:10px 14px;font-size:12.8px;line-height:1.5;white-space:pre-wrap">' + m.t.replace(/</g,'&lt;') + '</div></div>';
+    return '<div style="display:flex;gap:10px;margin:0 0 16px"><div style="flex:none;width:26px;height:26px;border-radius:50%;background:#B8935A;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px">&#10022;</div>'
+      + '<div style="max-width:82%;font-size:12.9px;line-height:1.6;white-space:pre-wrap;color:#23262C">' + m.t.replace(/</g,'&lt;') + '</div></div>';
+  }).join('');
+
+  const typing = IGN_TYPING ? '<div style="display:flex;gap:10px;margin:0 0 16px"><div style="flex:none;width:26px;height:26px;border-radius:50%;background:#B8935A;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px">&#10022;</div><div style="color:#8b8489;font-size:12.5px;padding-top:4px">Reading the book&hellip;</div></div>' : '';
+
+  const chips = ['What renewals are coming up?','Who is behind on payment?','Open claims','Any cross-sell gaps?','Commission by carrier','What is leaking in campaigns?','How is the book doing?']
+    .map(c => '<button class="btn ghost sm" style="font-size:11px" onclick="ignSend(' + JSON.stringify(c).replace(/"/g,'&quot;') + ')">' + c + '</button>').join('');
+
+  const props = IGN_PROPOSALS.map(p => {
+    const done = p.status !== 'pending';
+    return '<div style="border:1px solid ' + (done ? '#E7E4E6' : '#D9C6A4') + ';border-radius:10px;padding:9px 11px;margin-bottom:8px;background:' + (done ? '#FAFAFA' : '#FFFCF6') + '">'
+      + '<div style="display:flex;justify-content:space-between;gap:6px;align-items:flex-start"><b style="font-size:11.8px;line-height:1.3">' + p.title + '</b><span class="chip ' + (p.status === 'pending' ? 'n' : 'g') + '" style="font-size:9px;flex:none">' + p.status + '</span></div>'
+      + '<div style="font-size:10px;color:#8b8489;margin:3px 0 5px">' + p.type + ' &middot; ' + p.ts + '</div>'
+      + '<div style="font-size:11px;line-height:1.4;color:#4a4d54">' + p.detail + '</div>'
+      + (done ? '' : '<div style="display:flex;gap:6px;margin-top:7px"><button class="btn blue sm" style="font-size:11px" onclick="ignApprove(\'' + p.id + '\')">Approve</button><button class="btn ghost sm" style="font-size:11px" onclick="ignReject(\'' + p.id + '\')">Reject</button></div>')
+      + '</div>';
+  }).join('') || '<div style="font-size:11.5px;color:#8b8489">Nothing waiting on you.</div>';
+
+  const audit = IGN_AUDIT.slice(0,7).map(a => '<div style="display:flex;gap:8px;padding:5px 0;border-bottom:1px solid #F0EDEE;font-size:11px">'
+    + '<span style="color:#9a9498;flex:none">' + a.ts + '</span><span style="flex:1;color:#3a3d44">' + a.what + '</span>'
+    + '<span class="chip ' + (/awaiting/.test(a.result) ? 'n' : 'g') + '" style="font-size:8.5px;flex:none">' + a.result + '</span></div>').join('');
+
+  const sops = IGN_SOPS.map(s => '<div style="padding:5px 0;border-bottom:1px solid #F0EDEE"><b style="font-size:11px">' + s[0] + '</b><div style="font-size:10.5px;color:#7a7377;line-height:1.4">' + s[1] + '</div></div>').join('');
+
+  el.innerHTML = '<div class="cards">' + cards + '</div>'
+    + '<div style="display:grid;grid-template-columns:1.72fr 1fr;gap:14px;align-items:start">'
+    + '<div class="panel" style="display:flex;flex-direction:column;min-height:560px">'
+      + '<div class="head"><h2>Ignite AI</h2><div class="spacer"></div><span class="chip g">connected to Cardinal\u2019s book</span></div>'
+      + '<div class="body" style="flex:1;display:flex;flex-direction:column;padding:16px 18px">'
+        + '<div id="ignThread" style="flex:1;overflow:auto;max-height:430px;padding-right:6px">' + thread + typing + '</div>'
+        + '<div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap">' + chips + '</div>'
+        + '<div style="margin-top:10px;display:flex;gap:8px;align-items:center;border:1.5px solid #DDD9DB;border-radius:14px;padding:7px 8px 7px 14px;background:#fff">'
+          + '<input id="ignInput" placeholder="Ask Ignite anything about the book" style="flex:1;border:0;outline:0;font-size:13px;background:transparent" onkeydown="if(event.key===\'Enter\')ignSend()">'
+          + '<button class="btn blue" style="border-radius:10px" onclick="ignSend()">Send</button>'
+        + '</div>'
+        + '<div style="font-size:10px;color:#9a9498;margin-top:6px">Anything touching a client, a carrier or money waits for your approval. Nothing sends on its own.</div>'
+      + '</div>'
+    + '</div>'
+    + '<div style="display:flex;flex-direction:column;gap:12px">'
+      + '<div class="panel"><div class="head"><h2>Approval queue</h2><div class="spacer"></div><span class="chip n">' + pend.length + '</span></div><div class="body">' + props + '</div></div>'
+      + '<div class="panel"><div class="head"><h2>Activity log</h2><div class="spacer"></div><span class="chip n">who, what, result</span></div><div class="body">' + audit + '</div></div>'
+      + '<div class="panel"><div class="head"><h2>Cardinal SOPs</h2><div class="spacer"></div><span class="chip n">private</span></div><div class="body">' + sops + '</div></div>'
+    + '</div>'
+    + '</div>';
+  const box = document.getElementById('ignThread');
+  if (box) box.scrollTop = box.scrollHeight;
 }
 
 /* ---------- architecture: Epic as system of record, Ignite as the layer above ---------- */
