@@ -96,7 +96,26 @@
 </table>
 <p class="note">The two holiday weeks carry internal work only, roughly 55 hours each rather than 80, because a build that slips in that fortnight is how a February date becomes a March date.</p>
 
-<h2>6. What it does that the five platforms cannot</h2>
+<h2>6. Where the $13,800 goes</h2>
+<p>This is the cash side of the build, and all of it is technical. None of it is a service fee. It is what it costs to run, protect and back up a platform that holds client PII, tested before real client data lands.</p>
+<table>
+  <tr><th style="width:38%">Line</th><th class="r" style="width:13%">Your share</th><th>What it covers</th></tr>
+  <tr><td>Cloud compute and database</td><td class="r">$2,880</td><td>Application servers, managed database and a staging environment for twelve months</td></tr>
+  <tr><td>Storage for recordings and documents</td><td class="r">$720</td><td>Call audio, transcripts, client documents, declarations pages and certificates</td></tr>
+  <tr><td>Independent penetration test and remediation</td><td class="r">$2,750</td><td>Third party test plus two remediation rounds, finished before client data lands</td></tr>
+  <tr><td>Firewall, monitoring and logging</td><td class="r">$1,440</td><td>Blocking attacks, alerting on failure, keeping the audit trail intact</td></tr>
+  <tr><td>Secrets vault and key management</td><td class="r">$600</td><td>API keys and credentials encrypted, never exposed in the browser</td></tr>
+  <tr><td>Deployment pipeline and staging</td><td class="r">$1,200</td><td>Safe deploys, rollback and preview environments</td></tr>
+  <tr><td>Domain, TLS and transactional email</td><td class="r">$360</td><td>Deliverability and trust on every message that leaves the system</td></tr>
+  <tr><td>Contingency</td><td class="r">$3,050</td><td>The surprises that always arrive, held in advance rather than discovered</td></tr>
+  <tr><td>Three months of run cost</td><td class="r">$800</td><td>Live from February 1 without waiting for the first subscription dollar</td></tr>
+  <tr class="tot"><td>Total cash</td><td class="r">$13,800</td><td>Half of the technical cost of the build</td></tr>
+</table>
+<p>The other half of the technical cost is carried on our side, and the build itself, 640 hours, is delivered in kind rather than billed. That is why the cash figure is $13,800 and not the full cost of producing the platform.</p>
+<div class="box"><p style="margin:0"><b>Why the security lines are not optional.</b> This platform holds drivers licences, declarations pages, loss runs, claim notes and recorded calls. A penetration test run after launch is a breach with a report attached. That is why $2,750 of this budget is spent before a single client record is loaded.</p></div>
+<p class="note">Storage is the smallest line on purpose. Three thousand minutes of recorded calls is about 1.4 GB a month, and 326 clients with twenty documents each is about 10 GB. The cost of this platform is the engineering and the security, not the disk. Anyone pricing it on storage is pricing the wrong thing.</p>
+
+<h2>7. What it does that the five platforms cannot</h2>
 <p>Most of the administrative work disappears without touching a carrier's system, because it runs on data the agency already owns.</p>
 <ul>
   <li><b>Renewals and X-dates</b> flagged at 45 days, with the packet pulled and the notice drafted before anyone remembers to look.</li>
@@ -110,7 +129,7 @@
 </ul>
 <p>Carrier facing work stays human in the loop. Ignite opens the portal, prefills what it knows, stages the submission, and a licensed employee reviews and clicks. No stored carrier credentials, no bot logins, no coverage represented by a machine.</p>
 
-<h2>7. Trust and control</h2>
+<h2>8. Trust and control</h2>
 <ul>
   <li>Every AI action touching a client communication, a policy representation, a carrier submission or a financial entry waits for an authorized employee.</li>
   <li>Every action, approval, failure and result is written to an activity log with who and when.</li>
@@ -120,7 +139,7 @@
   <li>ACORD forms are licensed for redistribution before any commercial sale, and the product never creates coverage or issues an unsupported certificate.</li>
 </ul>
 
-<h2>8. What we need from Cardinal</h2>
+<h2>9. What we need from Cardinal</h2>
 <ul>
   <li>Microsoft 365 tenant administrator consent, and Google Workspace if any staff use it.</li>
   <li>The contact at Applied Systems for the vendor application, so Cardinal is named as the requesting customer.</li>
@@ -130,7 +149,7 @@
   <li>Your SOPs and sample communications, plus the beta cohort list.</li>
 </ul>
 
-<h2>9. What you will see, and when</h2>
+<h2>10. What you will see, and when</h2>
 <table>
   <tr><th style="width:15%">Date</th><th>Demonstrable</th></tr>
   <tr><td>December 21</td><td>Ignite AI answering from live agency data. Calls and texts running on our numbers with recording, transcription and the thread on the client record.</td></tr>
@@ -138,7 +157,7 @@
   <tr><td>February 1</td><td>Launch. Approved AI write actions with a full audit trail, the Epic mirror live and verified, a second agency onboarded under its own brand, and the phone system, CRM and verification subscriptions off the invoice.</td></tr>
 </table>
 
-<p>The next step is section eight. Every item on it unblocks work that is otherwise waiting, and the first three decide how much of Epic is live at launch rather than mirrored.</p>
+<p>The next step is section nine. Every item on it unblocks work that is otherwise waiting, and the first three decide how much of Epic is live at launch rather than mirrored.</p>
 
 <div class="sig"><b>Kelsey T</b><br>LNL Solutions<br>lnlsolutions@proton.me &middot; (480) 274-2363</div>
 <div class="foot">Agency Ignite 360 &middot; Scope, workload and build plan &middot; November 30, 2026</div>
