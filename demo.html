@@ -187,6 +187,38 @@ tbody tr:hover{background:#FAFBFD}
 @media(max-width:900px){.zipwrap{grid-template-columns:1fr}}
 #zipMap text{pointer-events:none}
 #zipDetail .card .val{font-size:17px}
+
+#igwBtn{position:fixed;right:22px;bottom:22px;z-index:9000;display:flex;align-items:center;gap:9px;background:#111;color:#fff;border:none;border-radius:999px;padding:11px 17px 11px 13px;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.28);font:600 12.5px/1 Helvetica,Arial,sans-serif;letter-spacing:.01em}
+#igwBtn:hover{transform:translateY(-1px)}
+#igwBtn .mk{width:22px;height:22px;border-radius:7px;background:#fff;color:#111;display:flex;align-items:center;justify-content:center;font-size:13px}
+#igwBadge{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;border-radius:9px;background:#C0392B;color:#fff;font:700 10px/17px Helvetica,Arial,sans-serif;text-align:center;padding:0 4px}
+#igwTip{position:fixed;right:22px;bottom:82px;z-index:8999;background:#fff;border:1px solid #e2e2e6;border-radius:14px;padding:11px 14px;box-shadow:0 12px 34px rgba(0,0,0,.14);font:400 12.5px/1.45 Helvetica,Arial,sans-serif;color:#22262e;max-width:260px;opacity:0;transform:translateY(6px);transition:.28s;pointer-events:none}
+#igwTip.on{opacity:1;transform:none;pointer-events:auto}
+#igwTip b{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#8a8a92;margin-bottom:3px}
+#igw{position:fixed;right:22px;bottom:22px;z-index:9001;width:382px;height:540px;background:#fff;border:1px solid #e4e4e8;border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.26);display:none;flex-direction:column;overflow:hidden;font-family:Helvetica,Arial,sans-serif}
+#igw.on{display:flex}
+#igw .hd{display:flex;align-items:center;gap:9px;padding:13px 14px;border-bottom:1px solid #eee}
+#igw .hd .mk{width:24px;height:24px;border-radius:8px;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px}
+#igw .hd b{font-size:13px;color:#111}
+#igw .hd .ctx{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#8a8a92;border:1px solid #e6e6ea;border-radius:6px;padding:3px 6px;margin-left:auto}
+#igw .hd .x{border:none;background:none;font-size:17px;color:#9a9aa2;cursor:pointer;padding:0 2px;line-height:1}
+#igw .th{flex:1;overflow-y:auto;padding:14px 14px 6px;display:flex;flex-direction:column;gap:10px;background:#fcfcfd}
+#igw .m{max-width:88%;font-size:12.6px;line-height:1.5;padding:9px 12px;border-radius:13px;white-space:pre-wrap}
+#igw .m.a{background:#fff;border:1px solid #e8e8ec;color:#1b1f26;border-bottom-left-radius:4px;align-self:flex-start}
+#igw .m.u{background:#111;color:#fff;border-bottom-right-radius:4px;align-self:flex-end}
+#igw .typ{align-self:flex-start;font-size:11.5px;color:#8a8a92;padding:2px 4px}
+#igw .chips{display:flex;gap:6px;flex-wrap:wrap;padding:6px 14px 0}
+#igw .chips button{border:1px solid #e2e2e6;background:#fff;border-radius:999px;padding:5px 10px;font:500 11px/1 Helvetica,Arial,sans-serif;color:#333;cursor:pointer}
+#igw .chips button:hover{border-color:#111}
+#igw .ft{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #eee;align-items:center}
+#igw .ft input{flex:1;border:1px solid #e2e2e6;border-radius:10px;padding:9px 11px;font:400 12.5px/1 Helvetica,Arial,sans-serif;outline:none}
+#igw .ft input:focus{border-color:#111}
+#igw .ft button{background:#111;color:#fff;border:none;border-radius:10px;padding:9px 13px;font:600 12px/1 Helvetica,Arial,sans-serif;cursor:pointer}
+#igw .bar{display:flex;align-items:center;gap:8px;padding:7px 14px;border-top:1px solid #f0f0f3;background:#fafafb;font-size:10.8px;color:#777}
+#igw .bar a{color:#111;font-weight:600;text-decoration:none;margin-left:auto;cursor:pointer}
+@media(max-width:760px){#igw{width:calc(100vw - 20px);height:66vh;right:10px;bottom:10px}#igwBtn{right:14px;bottom:14px}#igwTip{right:14px;bottom:76px}}
+
+
 </style></head><body>
 <div class="gate" id="gate"><div class="box">
   <div class="mark" style="margin-bottom:12px">C</div>
@@ -1851,6 +1883,95 @@ function capReply(i){
 }
 
 /* ================= Ignite AI: the agency helper every employee uses ================= */
+/* ---------- Ignite AI floating agent ---------- */
+let IGW_SEEN={}, IGW_TIP_T=null;
+const IGW_CTX={dash:'Dashboard',clients:'Clients',policies:'Policies',leads:'Leads',quotes:'Quotes',claims:'Claims',tasks:'Tasks',campaigns:'Campaigns',growth:'Growth',capture:'Capture',ignite:'Ignite AI',arch:'Architecture',email:'Email',messages:'Messages',team:'Team',security:'Security',access:'Users',brand:'Projections',sync:'Data sync'};
+const IGW_SUG={dash:['What needs me today?','Book summary'],clients:['Who is behind on payment?','Coverage gaps'],policies:['Renewals coming up','Commission by carrier'],leads:['Which leads are stale?','Draft a follow-up'],quotes:['Quotes waiting on a decision','Market results'],claims:['Open claims','Claims by adjuster'],tasks:["What's due today?",'Missing documents'],campaigns:['Campaign leaks','Cost per booked'],capture:['Where did leads come from?','Reviews this month'],arch:['Mirror status','Epic certification stage']};
+function igwView(){const el=document.querySelector('.view.on');return el?el.id.replace('v-',''):'dash';}
+function igwBuild(){
+  if(document.getElementById('igw'))return;
+  const tip=document.createElement('div');tip.id='igwTip';document.body.appendChild(tip);
+  const btn=document.createElement('button');btn.id='igwBtn';btn.type='button';
+  btn.innerHTML='<span class="mk">\u2726</span><span>Ignite AI</span><span id="igwBadge" style="display:none">0</span>';
+  btn.onclick=igwOpen;document.body.appendChild(btn);
+  const w=document.createElement('div');w.id='igw';
+  w.innerHTML='<div class="hd"><span class="mk">\u2726</span><b>Ignite AI</b><span class="ctx" id="igwCtx">Dashboard</span><button class="x" onclick="igwClose()">\u00d7</button></div><div class="th" id="igwTh"></div><div class="chips" id="igwChips"></div><div class="ft"><input id="igwIn" placeholder="Ask about a client, a renewal, a claim..." onkeydown="if(event.key===\'Enter\')igwSend()"><button onclick="igwSend()">Send</button></div><div class="bar" id="igwBar"></div>';
+  document.body.appendChild(w);
+  renderIgw();
+}
+function igwOpen(){
+  igwBuild();
+  document.getElementById('igw').classList.add('on');
+  const b=document.getElementById('igwBtn'); if(b) b.style.display='none';
+  const t=document.getElementById('igwTip'); if(t) t.classList.remove('on');
+  renderIgw();
+  const i=document.getElementById('igwIn'); if(i) setTimeout(function(){i.focus();},120);
+}
+function igwClose(){
+  const w=document.getElementById('igw'); if(w) w.classList.remove('on');
+  const b=document.getElementById('igwBtn'); if(b) b.style.display='flex';
+}
+function igwTipShow(msg){
+  igwBuild();
+  const t=document.getElementById('igwTip');
+  t.innerHTML='<b>Ignite agent</b>'+msg;
+  t.classList.add('on');
+  clearTimeout(IGW_TIP_T);
+  IGW_TIP_T=setTimeout(function(){t.classList.remove('on');},7000);
+}
+function igwOnView(v){
+  igwBuild();
+  const w=document.getElementById('igw');
+  if(w&&w.classList.contains('on')){renderIgw();return;}
+  if(IGW_SEEN[v])return;
+  IGW_SEEN[v]=1;
+  igwTipShow('How can I assist on '+((IGW_CTX[v]||v))+'?');
+}
+
+function renderIgw(){
+  const w=document.getElementById('igw'); if(!w)return;
+  const v=igwView();
+  const ctx=document.getElementById('igwCtx'); if(ctx) ctx.textContent=(IGW_CTX[v]||v);
+  const th=document.getElementById('igwTh');
+  if(th){
+    const msgs=(typeof IGN_CHAT!=='undefined'?IGN_CHAT:[]).slice(-8);
+    th.innerHTML=msgs.map(function(m){return '<div class="m '+(m.r==='u'?'u':'a')+'">'+String(m.t).replace(/</g,'&lt;')+'</div>';}).join('')
+      +(typeof IGN_TYPING!=='undefined'&&IGN_TYPING?'<div class="typ">Reading the book\u2026</div>':'');
+    th.scrollTop=th.scrollHeight;
+  }
+  const ch=document.getElementById('igwChips');
+  if(ch){
+    const s=IGW_SUG[v]||['What can you do?','Book summary'];
+    ch.innerHTML=s.map(function(q){return '<button onclick="igwSend(\''+q.replace(/'/g,'')+'\')">'+q+'</button>';}).join('');
+  }
+  const pending=(typeof IGN_PROPOSALS!=='undefined'?IGN_PROPOSALS.filter(function(p){return p.status==='pending';}).length:0);
+  const bar=document.getElementById('igwBar');
+  if(bar) bar.innerHTML='<span>'+(pending?pending+' waiting for your approval':'Nothing waiting on you')+'</span><a onclick="igwGo()">Open full Ignite AI</a>';
+  const bd=document.getElementById('igwBadge');
+  if(bd){bd.textContent=pending;bd.style.display=pending?'block':'none';}
+}
+function igwGo(){ igwClose(); if(typeof go==='function') go('ignite'); }
+function igwSend(preset){
+  const inp=document.getElementById('igwIn');
+  const q=(preset!==undefined?preset:(inp?inp.value:'')).trim();
+  if(!q)return;
+  if(inp)inp.value='';
+  if(typeof ignSend!=='function')return;
+  ignSend(q);
+  renderIgw();
+  setTimeout(renderIgw,500);
+  setTimeout(renderIgw,1100);
+}
+(function(){
+  const _go=window.go;
+  if(typeof _go==='function'){
+    window.go=function(v){ _go(v); try{igwOnView(v);}catch(e){} };
+  }
+  document.addEventListener('DOMContentLoaded',function(){ setTimeout(igwBuild,900); });
+  setTimeout(function(){ try{igwBuild();}catch(e){} },1400);
+})();
+
+
 const IGN_CHAT = [
   {r:'a', t:"Morning, John. I am connected to Cardinal's book: 24 accounts, 41 policies, 12 carriers. I can pull renewals, issue certificates and ID cards, check claims and payments, find gaps, draft client messages and stage any of it for your approval. Nothing sends without you."}
 ];
