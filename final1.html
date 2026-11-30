@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Agency Ignite 360 - Scope, Workload and Build Plan</title>
+<style>
+  @page { size: Letter; margin: 18mm 17mm 16mm 17mm; }
+  body { font-family: Georgia, 'Times New Roman', serif; color: #16181c; font-size: 10.2pt; line-height: 1.5; margin: 0; }
+  .head { border-bottom: 2.5px solid #111; padding-bottom: 9px; margin-bottom: 16px; }
+  .brand { font-family: Helvetica, Arial, sans-serif; font-size: 8.3pt; letter-spacing: .22em; text-transform: uppercase; color: #6a6a72; font-weight: 700; }
+  h1 { font-family: Helvetica, Arial, sans-serif; font-size: 19pt; margin: 6px 0 4px; letter-spacing: -.01em; }
+  .meta { font-family: Helvetica, Arial, sans-serif; font-size: 8.4pt; color: #6a6a72; }
+  h2 { font-family: Helvetica, Arial, sans-serif; font-size: 10.2pt; text-transform: uppercase; letter-spacing: .1em; margin: 16px 0 6px; padding-bottom: 3px; border-bottom: 1px solid #ddd; }
+  h3 { font-family: Helvetica, Arial, sans-serif; font-size: 9.6pt; margin: 11px 0 3px; }
+  p { margin: 0 0 7px; }
+  ul { margin: 3px 0 8px; padding-left: 16px; }
+  li { margin-bottom: 2.5px; }
+  table { width: 100%; border-collapse: collapse; margin: 5px 0 9px; font-family: Helvetica, Arial, sans-serif; font-size: 8.6pt; }
+  th { text-align: left; background: #f3f2f0; padding: 5px 7px; border-bottom: 1.5px solid #ccc; font-weight: 700; }
+  td { padding: 4.5px 7px; border-bottom: 1px solid #e7e5e2; vertical-align: top; }
+  .r { text-align: right; }
+  .tot td { font-weight: 700; border-top: 1.5px solid #bbb; background: #faf9f7; }
+  .box { border-left: 3px solid #111; background: #faf9f7; padding: 8px 11px; margin: 8px 0 10px; }
+  .note { font-size: 8.8pt; color: #55565c; font-style: italic; }
+  .sig { margin-top: 16px; padding-top: 9px; border-top: 1px solid #ddd; font-family: Helvetica, Arial, sans-serif; font-size: 8.5pt; color: #444; }
+  .foot { margin-top: 12px; font-family: Helvetica, Arial, sans-serif; font-size: 7.5pt; color: #8a8a92; text-align: center; }
+  .pb { page-break-before: always; }
+</style></head><body>
+
+<div class="head">
+  <div class="brand">LNL Solutions &middot; Agency Ignite 360</div>
+  <h1>Scope, Workload and Build Plan</h1>
+  <div class="meta">Prepared for John Chleboun, Cardinal Insurance Group &middot; November 30, 2026 &middot; launch February 1, 2027</div>
+</div>
+
+<p>John,</p>
+
+<p>This is the working document for what we build, what it takes, and how it is running on February 1 whether or not Applied has cleared the Epic connection by then. It replaces the earlier drafts so there is one version of the truth.</p>
+
+<h2>1. What this is, in one paragraph</h2>
+<p>Agency Ignite 360 is the layer an agency actually works in all day. Clients, policies, quotes, claims, payments, tasks, documents, campaigns, calling, texting, recording, transcription, follow-ups, ACORD forms, certificates, reviews and AI assistance in one place, on one record, instead of five subscriptions that never speak to each other. Cardinal is the first agency on it, and the same platform is built from day one to carry other agencies under their own brand.</p>
+
+<h2>2. What it replaces</h2>
+<table>
+  <tr><th style="width:24%">Today</th><th style="width:34%">What it does</th><th>What Ignite does instead</th></tr>
+  <tr><td>InsuredMine</td><td>Sales CRM, drips, texting, reviews</td><td>Leads, pipeline, sequences, texting, reviews, plus campaign attribution that ties every lead to a bound policy</td></tr>
+  <tr><td>Lightspeed</td><td>Phone system, calls, voicemail, texting</td><td>Calls, recording, transcription with speaker separation, summaries and text threads written straight onto the client record</td></tr>
+  <tr><td>Canopy Connect</td><td>Carrier verification</td><td>A verification link the client opens, with the declarations page read and written onto the record</td></tr>
+  <tr><td>InsuredMine Twilio line</td><td>The texting pipe</td><td>One provider for voice and text, so the two stop being separate bills</td></tr>
+  <tr><td>Applied Epic</td><td>System of record, the book</td><td><b>Stays exactly where it is.</b> Ignite is the layer above it, not a replacement</td></tr>
+</table>
+<p class="note">The point is not fewer logos. It is that a client, a call, a text, a quote and a certificate all sit on one record, so the reporting is real instead of reconstructed.</p>
+
+<h2>3. Running on February 1 without waiting on Applied</h2>
+<p>Epic remains the system of record. What we are asking Applied for is vendor certification plus the agency-side SDK-API license, so Ignite can read and write Epic records over their REST API. That is their queue, not ours, and I will not put it in front of the launch.</p>
+<p>So from day one, Ignite runs on a <b>nightly mirror of the book</b>: the Epic report export lands in Ignite every night at 02:00, and Ignite owns every workflow above it. That means on February 1 Cardinal is running the full platform, not a partial one.</p>
+<table>
+  <tr><th style="width:46%">Runs in Ignite from February 1</th><th>Waits on Applied</th></tr>
+  <tr><td>Clients, contacts, policies and renewals mirrored nightly from Epic</td><td>Live read and write to Epic records</td></tr>
+  <tr><td>Calls, recording, transcription, summaries, text threads</td><td>Real-time record updates pushed back into Epic</td></tr>
+  <tr><td>Outreach, follow-up sequences, campaigns and attribution</td><td>Epic-side activity and task creation</td></tr>
+  <tr><td>Quotes, ACORD 25, 125, 126, certificates, ID cards</td><td>Two-way document sync inside Epic</td></tr>
+  <tr><td>Reviews, verification links, documents, tasks</td><td>&nbsp;</td></tr>
+  <tr><td>Ignite AI with approvals, audit log and agency SOPs</td><td>&nbsp;</td></tr>
+</table>
+<div class="box"><p style="margin:0"><b>When the certification clears</b>, the nightly mirror is replaced by a live connection and the seam disappears. Nothing else in the product changes, no retraining, no rebuild. <b>The date does not move either way.</b></p></div>
+
+<h2>4. The workload: 640 build hours</h2>
+<p>This is a single senior builder working full time across the nine weeks, front loaded on foundation and hardened before launch. Hours below are build effort, not elapsed time.</p>
+<table>
+  <tr><th style="width:52%">Workstream</th><th class="r" style="width:14%">Hours</th><th>What it produces</th></tr>
+  <tr><td>Discovery, scope and data model</td><td class="r">40</td><td>Entity design, tenant model, field mapping</td></tr>
+  <tr><td>CRM core</td><td class="r">120</td><td>Clients, policies, quotes, claims, payments, tasks, documents</td></tr>
+  <tr><td>Marketing, campaigns and attribution</td><td class="r">70</td><td>Campaign cockpit, cost per lead and per member, funnel, creative, scorecard</td></tr>
+  <tr><td>Calling, texting, recording, transcription</td><td class="r">60</td><td>Numbers, call flow, recordings, speaker split, text threads, KPIs</td></tr>
+  <tr><td>Capture, verification and reviews</td><td class="r">45</td><td>Lead sources, verification links, declaration extraction, review engine</td></tr>
+  <tr><td>Ignite AI, approvals and audit</td><td class="r">80</td><td>Assistant on real records, approval queue, activity log, SOP grounding</td></tr>
+  <tr><td>Email and calendar integration</td><td class="r">55</td><td>Microsoft 365 and Google, client matching, drafts in the mailbox, approve to send</td></tr>
+  <tr><td>AMS sync: Epic mirror and EZLynx</td><td class="r">70</td><td>Nightly export ingest, common data model, REST connection when approved</td></tr>
+  <tr><td>Documents, ACORD and certificates</td><td class="r">45</td><td>ACORD 25, 125, 126 prefill, certificate issue, version history</td></tr>
+  <tr><td>Security, roles and multi-tenancy</td><td class="r">40</td><td>Tenant isolation, permissions, encryption, audit trail, secrets</td></tr>
+  <tr><td>QA, click audit and polish</td><td class="r">15</td><td>Every control exercised on both portals, no dead buttons</td></tr>
+  <tr class="tot"><td>Total</td><td class="r">640</td><td>Roughly 16 standard working weeks, compressed into nine</td></tr>
+</table>
+
+<h2>5. How that time is allotted week by week</h2>
+<table>
+  <tr><th style="width:8%">Week</th><th style="width:17%">Dates</th><th class="r" style="width:9%">Hours</th><th>What lands, and what you can see</th></tr>
+  <tr><td>1</td><td>Dec 1 to 7</td><td class="r">70</td><td>Tenant model, roles, data model, production environment, secrets vault. Applied application filed day one so their clock starts.</td></tr>
+  <tr><td>2</td><td>Dec 8 to 14</td><td class="r">80</td><td>CRM, leads, campaigns and producer performance live. Numbers bought, calls and texts landing on records with recording and transcription.</td></tr>
+  <tr><td>3</td><td>Dec 15 to 21</td><td class="r">75</td><td>Microsoft 365 and Google connected, every message matched to a client.</td></tr>
+  <tr><td>4</td><td>Dec 22 to 28</td><td class="r">55</td><td>Ignite AI on real data with read actions, approval queue and audit log. Holiday week, internal work only.</td></tr>
+  <tr><td>5</td><td>Dec 29 to Jan 4</td><td class="r">55</td><td>AI drafting replies in each employee's own mailbox, signature preserved, approve to send.</td></tr>
+  <tr><td>6</td><td>Jan 5 to 11</td><td class="r">80</td><td>ACORD 25, 125 and 126 plus certificates. Independent penetration test begins.</td></tr>
+  <tr><td>7</td><td>Jan 12 to 18</td><td class="r">80</td><td>Renewals and remarketing automation, the internal automation engine, documents.</td></tr>
+  <tr><td>8</td><td>Jan 19 to 25</td><td class="r">85</td><td>Epic mirror live and verified against the book. Remediation closed and retested. Epic REST slot held.</td></tr>
+  <tr><td>9</td><td>Jan 26 to Feb 1</td><td class="r">60</td><td>Onboarding, a second agency live under its own brand, launch.</td></tr>
+  <tr class="tot"><td colspan="2">Total build effort</td><td class="r">640</td><td>Average 71 hours a week, front loaded and tapering into hardening</td></tr>
+</table>
+<p class="note">The two holiday weeks carry internal work only, roughly 55 hours each rather than 80, because a build that slips in that fortnight is how a February date becomes a March date.</p>
+
+<h2>6. What it does that the five platforms cannot</h2>
+<p>Most of the administrative work disappears without touching a carrier's system, because it runs on data the agency already owns.</p>
+<ul>
+  <li><b>Renewals and X-dates</b> flagged at 45 days, with the packet pulled and the notice drafted before anyone remembers to look.</li>
+  <li><b>Certificates and ACORD 25</b> issued same day from verified policy data, holder wording checked against the requirement.</li>
+  <li><b>ID cards</b> generated and texted to the client, logged on the record.</li>
+  <li><b>Missing documents</b> detected and requested from the carrier automatically.</li>
+  <li><b>Submission packets and quote comparisons</b> assembled from what is already on file.</li>
+  <li><b>Coverage gaps and cross-sell</b> identified by household, one offer at a time, never two in a conversation.</li>
+  <li><b>Commission exceptions and duplicates</b> surfaced before they become a reconciliation problem.</li>
+  <li><b>Follow-up sequences</b> that run whether or not anyone remembers, with every touch on the record.</li>
+</ul>
+<p>Carrier facing work stays human in the loop. Ignite opens the portal, prefills what it knows, stages the submission, and a licensed employee reviews and clicks. No stored carrier credentials, no bot logins, no coverage represented by a machine.</p>
+
+<h2>7. Trust and control</h2>
+<ul>
+  <li>Every AI action touching a client communication, a policy representation, a carrier submission or a financial entry waits for an authorized employee.</li>
+  <li>Every action, approval, failure and result is written to an activity log with who and when.</li>
+  <li>Separate data per agency from day one, so a second tenant can never see Cardinal's book even if the code is wrong.</li>
+  <li>API keys in an encrypted vault, never in the browser. Independent penetration test before real client data lands.</li>
+  <li>Cardinal's SOPs, tone and escalation rules live in a private knowledge base no other agency can see.</li>
+  <li>ACORD forms are licensed for redistribution before any commercial sale, and the product never creates coverage or issues an unsupported certificate.</li>
+</ul>
+
+<h2>8. What we need from Cardinal</h2>
+<ul>
+  <li>Microsoft 365 tenant administrator consent, and Google Workspace if any staff use it.</li>
+  <li>The contact at Applied Systems for the vendor application, so Cardinal is named as the requesting customer.</li>
+  <li>Epic report export access for the nightly mirror, until REST is approved.</li>
+  <li>The ACORD licensing contact.</li>
+  <li>Letter of authorization and a recent invoice for the numbers we port from the current phone system.</li>
+  <li>Your SOPs and sample communications, plus the beta cohort list.</li>
+</ul>
+
+<h2>9. What you will see, and when</h2>
+<table>
+  <tr><th style="width:15%">Date</th><th>Demonstrable</th></tr>
+  <tr><td>December 21</td><td>Ignite AI answering from live agency data. Calls and texts running on our numbers with recording, transcription and the thread on the client record.</td></tr>
+  <tr><td>January 11</td><td>AI drafting replies in each employee's own mailbox for approval. ACORD prefill and certificates in production. Campaign and producer reporting a client could be shown.</td></tr>
+  <tr><td>February 1</td><td>Launch. Approved AI write actions with a full audit trail, the Epic mirror live and verified, a second agency onboarded under its own brand, and the phone system, CRM and verification subscriptions off the invoice.</td></tr>
+</table>
+
+<p>The next step is section eight. Every item on it unblocks work that is otherwise waiting, and the first three decide how much of Epic is live at launch rather than mirrored.</p>
+
+<div class="sig"><b>Kelsey T</b><br>LNL Solutions<br>lnlsolutions@proton.me &middot; (480) 274-2363</div>
+<div class="foot">Agency Ignite 360 &middot; Scope, workload and build plan &middot; November 30, 2026</div>
+
+</body></html>
