@@ -202,6 +202,7 @@ tbody tr:hover{background:#FAFBFD}
     <nav class="navi" id="nav">
       <button data-v="dash" class="on"><span class="ic">▦</span><span>Dashboard</span></button>
       <button data-v="ignite"><span class="ic">✦</span><span>Ignite AI</span></button>
+      <button data-v="arch"><span class="ic">⧉</span><span>Architecture</span></button>
       <button data-v="leads"><span class="ic">◈</span><span>Leads</span></button>
       <button data-v="clients"><span class="ic">◉</span><span>Clients</span></button>
       <button data-v="quotes"><span class="ic">✎</span><span>Quotes</span></button>
@@ -540,6 +541,8 @@ tbody tr:hover{background:#FAFBFD}
       </div>
       </div>
     </section>
+
+    <section class="view" id="v-arch"><div id="archShell"></div></section>
 
     <section class="view" id="v-ignite"><div id="ignShell"></div></section>
 
@@ -1051,6 +1054,7 @@ function unlock(){
   if(v===CODE){document.getElementById('gate').remove();renderAll();}
   else toast('That code is not right');
 }
+NAV.arch=['Architecture','Epic stays the record, Ignite is the layer above it'];
 NAV.ignite=['Ignite AI','Ask in plain English, it acts on your book, nothing sends without you'];
 NAV.capture=['Capture & reputation','Every lead source, client verification and review in one place'];
 function go(v){
@@ -1059,7 +1063,7 @@ function go(v){
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   document.getElementById('ttl').textContent=NAV[v][0];
   document.getElementById('sub').textContent=NAV[v][1];
-  const R={dash:renderDash,leads:renderLeads,clients:renderClients,quotes:renderQuotes,policies:renderPolicies,claims:renderClaims,payments:renderPayments,commissions:renderComms,tasks:renderTasks,email:renderEmail,access:renderAccess,team:renderTeam,messages:renderMessages,calls:renderCalls,campaigns:renderCampaigns,growth:renderGrowth,sync:renderSync,ignite:renderIgnite,capture:renderCapture,security:renderSecurity,brand:renderProjections};
+  const R={dash:renderDash,leads:renderLeads,clients:renderClients,quotes:renderQuotes,policies:renderPolicies,claims:renderClaims,payments:renderPayments,commissions:renderComms,tasks:renderTasks,email:renderEmail,access:renderAccess,team:renderTeam,messages:renderMessages,calls:renderCalls,campaigns:renderCampaigns,growth:renderGrowth,sync:renderSync,arch:renderArch,ignite:renderIgnite,capture:renderCapture,security:renderSecurity,brand:renderProjections};
   if(R[v])R[v]();
 }
 function quickSearch(v){
@@ -2027,6 +2031,92 @@ function renderIgnite(){
    +'<div class="panel"><div class="head"><h2>Activity log</h2><div class="spacer"></div><span class="chip n">who, what, result</span></div><div class="body" style="padding:0"><table><thead><tr><th>Time</th><th>Action</th><th>By</th><th>Result</th></tr></thead><tbody>'+audit+'</tbody></table></div></div>'
    +'<div class="panel"><div class="head"><h2>Cardinal SOPs</h2><div class="spacer"></div><span class="chip n">private to this agency</span></div><div class="body">'+sops+'</div></div>'
    +'</div>';
+}
+
+/* ---------- architecture: Epic as system of record, Ignite as the layer above ---------- */
+const ARCH_STAGES = [
+  {n:'Application filed with Applied', st:'done', d:'Dec 1, 2026 · vendor certification plus agency SDK-API license'},
+  {n:'Sandbox access', st:'next', d:'Self-serve app registration, OAuth against Epic test data'},
+  {n:'Technical review', st:'wait', d:'Applied reviews scope, security posture and data handling'},
+  {n:'Production access', st:'wait', d:'Partnership agreement and license in hand, live tenant'}
+];
+const ARCH_LOG = [
+  {t:'02:00', what:'Nightly Epic mirror', rows:'326 accounts, 609 policies, 51 carriers', res:'clean'},
+  {t:'02:00', what:'Nightly Epic mirror', rows:'326 accounts, 609 policies, 51 carriers', res:'clean'},
+  {t:'02:00', what:'Nightly Epic mirror', rows:'325 accounts, 608 policies, 51 carriers', res:'2 updates'},
+  {t:'02:00', what:'Nightly Epic mirror', rows:'325 accounts, 607 policies, 51 carriers', res:'1 new policy'}
+];
+const ARCH_PROV = [
+  {n:'Epic', role:'System of record', st:'Mirror', note:'Book, policies, accounting, downloads'},
+  {n:'Telnyx', role:'Voice and SMS', st:'Ready', note:'Dial tone, numbers, texting, E911'},
+  {n:'Deepgram', role:'Transcription', st:'Ready', note:'Speaker split, summary, sentiment'},
+  {n:'Microsoft 365', role:'Email and calendar', st:'Pending consent', note:'Mail sync, drafts in the mailbox'},
+  {n:'Google Workspace', role:'Email and calendar', st:'Pending consent', note:'Same, for Google staff'},
+  {n:'ACORD', role:'Forms license', st:'Application', note:'25, 125, 126 and certificates'}
+];
+
+function archStage(i){
+  const s = ARCH_STAGES[i];
+  if (s.st === 'wait') return toast('Finish the earlier stage first');
+  s.st = 'done';
+  if (ARCH_STAGES[i+1]) ARCH_STAGES[i+1].st = 'next';
+  renderArch();
+  toast('Advanced: ' + s.n);
+}
+function archRun(){
+  const accts = 326 + Math.floor(Math.random()*3);
+  const pols = 609 + Math.floor(Math.random()*4);
+  ARCH_LOG.unshift({t:new Date().toTimeString().slice(0,5), what:'Manual Epic mirror', rows:accts+' accounts, '+pols+' policies, 51 carriers', res:'clean'});
+  renderArch();
+  toast('Mirror complete: '+accts+' accounts, '+pols+' policies pulled from Epic');
+}
+function renderArch(){
+  const el = document.getElementById('archShell'); if(!el) return;
+  const done = ARCH_STAGES.filter(s=>s.st==='done').length;
+  const cards = [
+    ['System of record','Epic','the book stays where it is',''],
+    ['Certification stage',done+' of 4','Applied vendor program',''],
+    ['Last mirror','02:00','nightly from Epic export','up'],
+    ['Records in Ignite','326 / 609','accounts / policies mirrored','']
+  ].map(c=>'<div class="card"><div class="lab">'+c[0]+'</div><div class="val">'+c[1]+'</div><div class="delta '+c[3]+'">'+c[2]+'</div></div>').join('');
+
+  const stages = ARCH_STAGES.map((s,i)=>{
+    const cls = s.st==='done' ? 'g' : s.st==='next' ? 'b' : 'n';
+    return '<tr><td><b>'+s.n+'</b><div style="font-size:11px;color:#8b8489">'+s.d+'</div></td>'
+      +'<td><span class="chip '+cls+'">'+(s.st==='done'?'complete':s.st==='next'?'in progress':'waiting')+'</span></td>'
+      +'<td><button class="btn sm ghost" onclick="archStage('+i+')">'+(s.st==='next'?'Advance':'Open')+'</button></td></tr>';
+  }).join('');
+
+  const provs = ARCH_PROV.map(p=>'<tr><td><b>'+p.n+'</b></td><td style="font-size:11.5px">'+p.role+'</td>'
+    +'<td><span class="chip '+(p.st==='Ready'?'g':p.st==='Mirror'?'b':'y')+'">'+p.st+'</span></td>'
+    +'<td style="font-size:11px;color:#6d666b">'+p.note+'</td></tr>').join('');
+
+  const logs = ARCH_LOG.map(l=>'<tr><td style="font-size:10.5px;color:#777;white-space:nowrap">'+l.t+'</td>'
+    +'<td style="font-size:11.5px">'+l.what+'</td><td style="font-size:11px">'+l.rows+'</td>'
+    +'<td><span class="chip '+(l.res==='clean'?'g':'n')+'" style="font-size:9px">'+l.res+'</span></td></tr>').join('');
+
+  el.innerHTML = '<div class="cards">'+cards+'</div>'
+    +'<div class="grid2">'
+    +'<div class="panel"><div class="head"><h2>How Ignite sits around Epic</h2><div class="spacer"></div><span class="chip n">Epic stays</span></div><div class="body" style="padding:0">'
+    +'<table><thead><tr><th>Stage</th><th>Status</th><th></th></tr></thead><tbody>'+stages+'</tbody></table>'
+    +'<div class="body"><div class="note">Until production access clears, Ignite mirrors the book from Epic\u2019s report export every night at 02:00 and owns every workflow above it. When REST is approved the mirror is replaced by a live connection and nothing else in the product changes.</div></div>'
+    +'</div></div>'
+    +'<div class="panel"><div class="head"><h2>What connects to what</h2><div class="spacer"></div><span class="chip g">one pane</span></div><div class="body" style="padding:0">'
+    +'<table><thead><tr><th>Provider</th><th>Job</th><th>Status</th><th>Notes</th></tr></thead><tbody>'+provs+'</tbody></table></div></div>'
+    +'</div>'
+    +'<div class="panel"><div class="head"><h2>Epic mirror</h2><div class="spacer"></div><span class="chip n">02:00 nightly</span><button class="btn sm" onclick="archRun()">Run mirror now</button></div>'
+    +'<div class="body" style="padding:0"><table><thead><tr><th>Time</th><th>Run</th><th>Records</th><th>Result</th></tr></thead><tbody>'+logs+'</tbody></table></div></div>'
+    +'<div class="grid2">'
+    +'<div class="panel"><div class="head"><h2>The single pane is the record</h2></div><div class="body" style="font-size:12px;line-height:1.6">'
+    +'<p style="margin:0 0 8px">Ignite owns the client, the policy, the task, the history and the capture. A carrier portal visit is a two minute errand opened from inside the record, and whatever it produces, a declarations page, a quote, an ID card, lands back on that record by itself.</p>'
+    +'<p style="margin:0">Ignite never stores carrier credentials. The employee signs in as themselves, the way they always have, and the document comes back to us.</p></div></div>'
+    +'<div class="panel"><div class="head"><h2>What stays where</h2></div><div class="body" style="padding:0"><table><thead><tr><th>Data</th><th>Lives in</th></tr></thead><tbody>'
+    +'<tr><td>Book, policies, accounting, downloads</td><td><b>Epic</b></td></tr>'
+    +'<tr><td>Clients, leads, campaigns, tasks, notes</td><td><b>Ignite</b></td></tr>'
+    +'<tr><td>Calls, recordings, transcripts, texts</td><td><b>Ignite</b>, audio on our storage</td></tr>'
+    +'<tr><td>Documents and certificates</td><td><b>Ignite</b>, mirrored by link</td></tr>'
+    +'<tr><td>Email threads</td><td><b>Microsoft or Google</b>, matched in Ignite</td></tr>'
+    +'</tbody></table></div></div></div>';
 }
 
 function renderCampaigns(){

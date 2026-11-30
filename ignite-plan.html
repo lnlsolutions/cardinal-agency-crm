@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Agency Ignite 360 - Build Plan</title>
+<style>
+  @page { size: Letter; margin: 20mm 18mm 18mm 18mm; }
+  body { font-family: Georgia, 'Times New Roman', serif; color: #16181c; font-size: 10.4pt; line-height: 1.52; margin: 0; }
+  .head { border-bottom: 2.5px solid #111; padding-bottom: 10px; margin-bottom: 18px; }
+  .brand { font-family: Helvetica, Arial, sans-serif; font-size: 8.4pt; letter-spacing: .22em; text-transform: uppercase; color: #6a6a72; font-weight: 700; }
+  h1 { font-family: Helvetica, Arial, sans-serif; font-size: 19pt; margin: 7px 0 4px; letter-spacing: -.01em; }
+  .meta { font-family: Helvetica, Arial, sans-serif; font-size: 8.5pt; color: #6a6a72; }
+  h2 { font-family: Helvetica, Arial, sans-serif; font-size: 10.4pt; text-transform: uppercase; letter-spacing: .1em; margin: 17px 0 6px; padding-bottom: 4px; border-bottom: 1px solid #ddd; }
+  p { margin: 0 0 7px; }
+  ul { margin: 3px 0 8px; padding-left: 17px; }
+  li { margin-bottom: 2.5px; }
+  table { width: 100%; border-collapse: collapse; margin: 5px 0 9px; font-family: Helvetica, Arial, sans-serif; font-size: 8.8pt; }
+  th { text-align: left; background: #f3f2f0; padding: 5px 7px; border-bottom: 1.5px solid #ccc; font-weight: 700; }
+  td { padding: 5px 7px; border-bottom: 1px solid #e7e5e2; vertical-align: top; }
+  .box { border-left: 3px solid #111; background: #faf9f7; padding: 8px 12px; margin: 8px 0 10px; }
+  .sig { margin-top: 18px; padding-top: 10px; border-top: 1px solid #ddd; font-family: Helvetica, Arial, sans-serif; font-size: 8.6pt; color: #444; }
+  .foot { margin-top: 14px; font-family: Helvetica, Arial, sans-serif; font-size: 7.6pt; color: #8a8a92; text-align: center; }
+</style></head><body>
+
+<div class="head">
+  <div class="brand">LNL Solutions &middot; Agency Ignite 360</div>
+  <h1>Build Plan</h1>
+  <div class="meta">Cardinal Insurance Group as the first agency &middot; launch February 1, 2027 &middot; November 30, 2026</div>
+</div>
+
+<h2>1. What this is</h2>
+<p>Agency Ignite 360 is the operating layer an agency works in all day: clients, policies, quotes, campaigns, calls, texts, documents, AI assistance and reporting in one place, instead of five subscriptions that never speak to each other. Cardinal is the first agency on it, and the same platform is built from day one to carry other agencies under their own brand.</p>
+
+<h2>2. How it sits around Epic</h2>
+<p>Epic stays. It is the system of record for the book, and nothing about this build asks Cardinal to leave it.</p>
+<table>
+  <tr><th style="width:26%">Question</th><th>Answer</th></tr>
+  <tr><td>What we are asking Applied for</td><td>Vendor certification plus the agency-side SDK-API license, so Ignite can read and write Epic records through their REST API. We are not asking to resell Epic seats. Cardinal keeps its own subscription.</td></tr>
+  <tr><td>What that is not</td><td>A distributor agreement, or a replacement for Epic. Ignite is the layer above it.</td></tr>
+  <tr><td>While approval is pending</td><td>Ignite mirrors the book nightly from Epic's report export and owns every workflow above it. One seam, no waiting, no dependency on Applied's calendar.</td></tr>
+  <tr><td>When it clears</td><td>The REST connection replaces the nightly export, and the seam disappears. Nothing else in the product changes.</td></tr>
+</table>
+<div class="box"><p style="margin:0"><b>The commitment:</b> the application is filed December 1, and you get its status in writing every week until it closes. February 1 does not move because of it.</p></div>
+
+<h2>3. One pane, not five</h2>
+<p>The single pane is the record, not the portal. Ignite owns the client, the policy, the task, the history and the capture. A carrier portal visit becomes a two minute errand opened from inside the record, and whatever it produces, a declarations page, a quote, an ID card, lands back on that record by itself.</p>
+<p>What that means in practice: no hunting for which system holds the note, no retyping a policy number, no spreadsheet reconciling two CRMs, and no employee keeping a carrier login anywhere but their own head, because Ignite never stores carrier credentials.</p>
+
+<h2>4. What ships by February 1</h2>
+<table>
+  <tr><th style="width:16%">Week</th><th style="width:17%">Dates</th><th>What lands</th></tr>
+  <tr><td>1</td><td>Dec 1 to 7</td><td>Tenant model, roles, data model, production environment, secrets vault. Applied application filed.</td></tr>
+  <tr><td>2</td><td>Dec 8 to 14</td><td>CRM, leads, campaigns and producer performance live. Calls and texts on our numbers with recording and transcription on the record.</td></tr>
+  <tr><td>3</td><td>Dec 15 to 21</td><td>Microsoft 365 and Google connected, every message matched to a client.</td></tr>
+  <tr><td>4 to 5</td><td>Dec 22 to Jan 4</td><td>Ignite AI live on real data with the approval queue and audit log, then drafting replies in each employee's own mailbox for approval. Holiday weeks, internal work.</td></tr>
+  <tr><td>6</td><td>Jan 5 to 11</td><td>ACORD 25, 125 and 126 plus certificates from verified records. Independent penetration test begins.</td></tr>
+  <tr><td>7</td><td>Jan 12 to 18</td><td>Renewals and remarketing automation, the internal automation engine, documents.</td></tr>
+  <tr><td>8</td><td>Jan 19 to 25</td><td>Epic mirror live, Epic REST slot held, remediation closed and retested.</td></tr>
+  <tr><td>9</td><td>Jan 26 to Feb 1</td><td>Onboarding, a second agency live under its own brand, launch.</td></tr>
+</table>
+
+<h2>5. The automation engine</h2>
+<p>Most of the administrative work disappears without touching a carrier's system, because it runs on data the agency already owns: renewals and X-dates, missing document detection, ID card generation, certificates issued from held policy data, submission packet and quote comparison assembly, coverage gap and cross-sell flags, task creation, follow-up sequences, commission exception preparation, duplicate detection and certificate holder management.</p>
+<p>Carrier facing work stays human in the loop: Ignite opens the portal, prefills what it knows, stages the submission, and a licensed employee reviews and clicks. No stored carrier credentials, no bot logins, no coverage represented by a machine.</p>
+
+<h2>6. Trust and control</h2>
+<ul>
+  <li>Every AI action that touches a client communication, a policy representation, a carrier submission or a financial entry waits for an authorized employee.</li>
+  <li>Every action, approval, failure and result is written to an activity log with who and when.</li>
+  <li>Separate data per agency from day one, so a second tenant can never see Cardinal's book even if the code is wrong.</li>
+  <li>API keys in an encrypted vault, never in the browser. Independent penetration test before real client data lands.</li>
+  <li>Cardinal's own SOPs and tone live in a private knowledge base that no other agency can see.</li>
+</ul>
+
+<h2>7. What we need from Cardinal</h2>
+<ul>
+  <li>Microsoft 365 tenant administrator consent, and Google Workspace if any staff use it.</li>
+  <li>The contact at Applied Systems for the vendor application.</li>
+  <li>The ACORD licensing contact.</li>
+  <li>Epic report export access for the nightly mirror, until REST is approved.</li>
+  <li>Letter of authorization and a recent invoice for the numbers we port.</li>
+  <li>Your SOPs and sample communications, plus the beta cohort list.</li>
+</ul>
+
+<h2>8. What you will see</h2>
+<table>
+  <tr><th style="width:16%">Date</th><th>Demonstrable</th></tr>
+  <tr><td>December 21</td><td>Ignite AI answering from live agency data. Calls and texts running on our numbers, everything on the client record.</td></tr>
+  <tr><td>January 11</td><td>AI drafting replies in each employee's own mailbox for approval. ACORD prefill and certificates in production.</td></tr>
+  <tr><td>February 1</td><td>Launch. Approved AI write actions with a full audit trail, the Epic mirror live, a second agency onboarded under its own brand, and Lightspeed, InsuredMine and Canopy off the invoice.</td></tr>
+</table>
+
+<p>The next step is the list in section seven. Every item on it unblocks work that is otherwise waiting, and the first two are the ones that decide how much of Epic is live at launch.</p>
+
+<div class="sig">
+  <b>Kelsey T</b><br>LNL Solutions<br>lnlsolutions@proton.me &middot; (480) 274-2363
+</div>
+<div class="foot">Agency Ignite 360 &middot; Build Plan &middot; November 30, 2026</div>
+
+</body></html>
