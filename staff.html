@@ -641,11 +641,11 @@ tbody tr:hover{background:#FAFBFD}
       <div class="panel"><div class="head"><h2>Projection calculator</h2><div class="spacer"></div><span class="chip n">adjust any number</span></div>
         <div class="body">
           <div class="grid3">
-            <div class="field"><label>Tier 1 monthly, dollars</label><input id="pT1" type="number" value="649" oninput="calcProj()"></div>
+            <div class="field"><label>Tier 1 monthly, dollars</label><input id="pT1" type="number" value="529" oninput="calcProj()"></div>
             <div class="field"><label>Tier 1 agencies</label><input id="pN1" type="number" value="28" oninput="calcProj()"></div>
-            <div class="field"><label>Tier 2 monthly, dollars</label><input id="pT2" type="number" value="1499" oninput="calcProj()"></div>
+            <div class="field"><label>Tier 2 monthly, dollars</label><input id="pT2" type="number" value="1299" oninput="calcProj()"></div>
             <div class="field"><label>Tier 2 agencies</label><input id="pN2" type="number" value="17" oninput="calcProj()"></div>
-            <div class="field"><label>Tier 3 monthly, dollars</label><input id="pT3" type="number" value="3299" oninput="calcProj()"></div>
+            <div class="field"><label>Tier 3 monthly, dollars</label><input id="pT3" type="number" value="2899" oninput="calcProj()"></div>
             <div class="field"><label>Tier 3 agencies</label><input id="pN3" type="number" value="5" oninput="calcProj()"></div>
             <div class="field"><label>Support and onboarding, monthly</label><input id="pC1" type="number" value="3200" oninput="calcProj()"></div>
             <div class="field"><label>Sales and marketing, monthly</label><input id="pC2" type="number" value="2600" oninput="calcProj()"></div>
@@ -1979,9 +1979,9 @@ function renderSecurity(){
 
 /* ---------- projections ---------- */
 const TIERS=[
- {n:'Tier 1 · Private agent or firm',who:'1 to 3 licensed agents, one location',fee:0,price:649,stack:857,inc:'One login, client records pulled from Epic, portal quoting, ID cards, certificates, renewals, drips, client portal under their brand'},
- {n:'Tier 2 · Multi-agent agency',who:'4 to 15 agents, producers and CSRs',fee:0,price:1499,stack:1986,inc:'Everything in tier 1, roles and permissions, out-of-office coverage, ad and lead reporting, nightly Epic book sync'},
- {n:'Tier 3 · Enterprise',who:'16 or more agents, multi-location, or white label resale',fee:0,price:3299,stack:4138,inc:'Everything in tier 2, white-label branding and domain, tenant isolation, audit exports, priority support and onboarding'}
+ {n:'Tier 1 · Private agent or firm',who:'1 to 3 licensed agents, one location',fee:0,price:529,stack:857,inc:'One login, client records pulled from Epic, portal quoting, ID cards, certificates, renewals, drips, client portal under their brand'},
+ {n:'Tier 2 · Multi-agent agency',who:'4 to 15 agents, producers and CSRs',fee:0,price:1299,stack:1986,inc:'Everything in tier 1, roles and permissions, out-of-office coverage, ad and lead reporting, nightly Epic book sync'},
+ {n:'Tier 3 · Enterprise',who:'16 or more agents, multi-location, or white label resale',fee:0,price:2899,stack:4138,inc:'Everything in tier 2, white-label branding and domain, tenant isolation, audit exports, priority support and onboarding'}
 ];
 function renderProjections(){
   const k=[['Tier 1 membership',money(499)+' + '+money(199)+'/mo','startup fee plus monthly',''],['Blended member',money(1249)+' + '+money(504)+'/mo','at a 60/30/10 mix','up'],
@@ -1999,7 +1999,7 @@ function renderProjections(){
   document.getElementById('mrrBody').innerHTML=mix.map(m=>{
     const [a,b,c]=m[1].split('/').map(Number),n=m[0];
     const t1=Math.round(n*a/100),t2=Math.round(n*b/100),t3=n-t1-t2;
-    const mrr=t1*199+t2*649+t3*1900;
+    const mrr=t1*529+t2*1299+t3*2899;
     return `<tr><td><b>${n} agencies</b></td><td class="num" style="font-size:11.5px">${t1} / ${t2} / ${t3}</td>
     <td class="num">${money(mrr)}</td><td class="num">${money(mrr*12)}</td></tr>`}).join('');
   const costs=[['Support and onboarding',3200],['Sales and marketing',2600],['Maintenance, 20 hours',1200],['Security and tooling',520]];
@@ -2570,8 +2570,8 @@ function calcProj(){
     <td class="num">${money(m*12)}</td><td class="num">${money(p)}</td><td class="num">${pb?pb+' mo':'—'}</td></tr>`}).join('');
 }
 function renderProjections(){
-  const k=[['Tier 1 membership',money(649)+'/mo','flat monthly, no startup fee',''],['Blended member',money(1203)+'/mo','at a 55/35/10 mix','up'],
-    ['Breakeven','7 agencies','about 42 users',''],['Revenue at 50 agencies',money(60150)+'/mo',money(721800)+' a year','up']];
+  const k=[['Tier 1 membership',money(529)+'/mo','flat monthly, no startup fee',''],['Blended member',money(1036)+'/mo','at a 55/35/10 mix','up'],
+    ['Breakeven','8 agencies','about 72 users',''],['Revenue at 50 agencies',money(49790)+'/mo',money(597480)+' a year','up']];
   document.getElementById('projKpis').innerHTML=k.map(x=>`<div class="card"><div class="lab">${x[0]}</div><div class="val">${x[1]}</div><div class="delta ${x[3]}">${x[2]}</div></div>`).join('');
   document.getElementById('tierBody').innerHTML=TIERS.map(t=>{const save=Math.round((1-t.price/t.stack)*100);
     return `<tr><td><b>${t.n}</b><div style="font-size:11px;color:var(--muted)">${t.who}</div></td>
@@ -2590,7 +2590,7 @@ function renderProjections(){
   const costs=[['Support and onboarding',3200],['Sales and marketing',2600],['Maintenance, 20 hours',1200],['Security and tooling',520]];
   const tot=costs.reduce((s,c)=>s+c[1],0);
   document.getElementById('costBars').innerHTML=costs.map(c=>`<div class="bar"><span>${c[0]}</span><div class="track"><div class="fill" style="width:${Math.round(c[1]/tot*100)}%"></div></div><span class="n">${money(c[1])}</span></div>`).join('');
-  document.getElementById('costNote').innerHTML=`<b>${money(tot)}</b> per month fixed, against <b>${money(1103)}</b> kept per agency at the 55/35/10 mix. Breakeven is <b>7 agencies</b>, about 63 users. At 25 agencies the service earns <b>${money(25075)}</b> a month and keeps <b>${money(15055)}</b>. The ${money(66000)} build is repaid by July 2027.`;
+  document.getElementById('costNote').innerHTML=`<b>${money(tot)}</b> per month fixed, against <b>${money(936)}</b> kept per agency at the 55/35/10 mix. Breakeven is <b>8 agencies</b>, about 72 users. At 25 agencies the service earns <b>${money(24895)}</b> a month and keeps <b>${money(14875)}</b>. The ${money(66000)} build is repaid by July 2027.`;
   calcProj();
 }
 function useTier(i){
