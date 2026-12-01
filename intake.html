@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cardinal Insurance Group · Your quote questions</title>
+<style>
+  :root{--side:#0E1726;--ink:#16181c;--muted:#6b7280;--line:#e5e7eb;--blue:#1d4ed8;--bg:#f6f7f9}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}
+  .top{background:var(--side);color:#fff;padding:16px 18px}
+  .top .mk{width:30px;height:30px;border-radius:8px;background:#fff;color:var(--side);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;float:left;margin-right:10px}
+  .top b{font-size:15px;display:block;letter-spacing:.01em}
+  .top span{font-size:11.5px;color:#9fb0c8;display:block;margin-top:2px}
+  .wrap{max-width:620px;margin:0 auto;padding:16px 14px 40px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 16px 6px;margin-bottom:12px}
+  h1{font-size:19px;margin:0 0 6px;letter-spacing:-.01em}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 14px}
+  h2{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:#22314a;margin:0 0 10px;font-weight:800}
+  label{display:block;font-size:12px;font-weight:700;color:#374151;margin:0 0 4px}
+  .f{margin-bottom:12px}
+  input,select{width:100%;padding:11px 12px;border:1px solid #d5dae1;border-radius:9px;font-size:15px;background:#fff;color:var(--ink)}
+  input:focus,select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(29,78,216,.12)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .hint{font-size:11px;color:var(--muted);margin-top:4px}
+  .bad{border-color:#dc2626 !important;box-shadow:0 0 0 3px rgba(220,38,38,.1) !important}
+  .consent{display:flex;gap:9px;align-items:flex-start;margin:0 0 12px;font-size:12.5px;color:#374151}
+  .consent input{width:17px;height:17px;margin-top:2px;flex:0 0 auto}
+  button{font:700 15px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;border:none;border-radius:10px;padding:14px 16px;cursor:pointer;width:100%}
+  .go{background:var(--side);color:#fff}
+  .go:disabled{opacity:.45;cursor:not-allowed}
+  .alt{background:#fff;color:var(--side);border:1px solid #cfd6df;margin-top:9px}
+  .foot{text-align:center;font-size:11px;color:var(--muted);margin-top:14px;line-height:1.6}
+  .done{display:none}
+  .code{width:100%;height:120px;font:500 11px/1.4 ui-monospace,Menlo,monospace;padding:10px;border:1px solid var(--line);border-radius:9px;background:#f9fafb;resize:none}
+  .ok{background:#ecfdf3;border:1px solid #a7e3c0;color:#14532d;padding:11px 13px;border-radius:10px;font-size:13px;margin-bottom:12px}
+  @media(max-width:430px){.row{grid-template-columns:1fr}}
+</style></head><body>
+<div class="top"><div class="mk">C</div><b>Cardinal Insurance Group</b><span id="whoLine">A few questions so we can quote you accurately</span></div>
+<div class="wrap">
+
+  <div id="form">
+    <div class="card">
+      <h1 id="h1">Your quote questions</h1>
+      <p class="sub" id="subline">About two minutes. Everything you type goes straight to your agent, and nothing is shared with a carrier until you approve the quote.</p>
+      <h2>Who you are</h2>
+      <div class="f"><label for="i_name">Full name</label><input id="i_name" autocomplete="name" placeholder="First and last"></div>
+      <div class="row">
+        <div class="f"><label for="i_phone">Mobile</label><input id="i_phone" inputmode="tel" autocomplete="tel" placeholder="(480) 000-0000"></div>
+        <div class="f"><label for="i_email">Email</label><input id="i_email" type="email" autocomplete="email" placeholder="name@email.com"></div>
+      </div>
+      <div class="row">
+        <div class="f"><label for="i_addr">Street address</label><input id="i_addr" autocomplete="street-address" placeholder="Street, city"></div>
+        <div class="f"><label for="i_zip">ZIP</label><input id="i_zip" inputmode="numeric" autocomplete="postal-code" placeholder="85234" maxlength="5"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 id="lineHead">Your vehicle</h2>
+      <div id="qs"></div>
+    </div>
+
+    <div class="card">
+      <h2>Before you send</h2>
+      <label class="consent"><input type="checkbox" id="c_auth"><span>I authorize Cardinal Insurance Group to quote my insurance and to check the reports a carrier needs to price it.</span></label>
+      <label class="consent"><input type="checkbox" id="c_text"><span>You can text me about this quote. Message rates may apply, reply STOP to opt out.</span></label>
+      <div class="f" style="margin-top:2px">
+        <button class="go" id="send" onclick="submitForm()">Send to my agent</button>
+        <button class="alt" onclick="byPhone()">I would rather do this by phone</button>
+      </div>
+      <div class="hint" id="status"></div>
+    </div>
+    <div class="foot">Cardinal Insurance Group · your information is used only to prepare this quote.</div>
+  </div>
+
+  <div id="done" class="done">
+    <div class="card">
+      <div class="ok" id="okLine">Thank you. Your answers are in.</div>
+      <h1>One last step</h1>
+      <p class="sub">Copy the code below and send it back to your agent by text or email. It carries your answers, and it is the only thing they need from you.</p>
+      <textarea class="code" id="codeBox" readonly onclick="this.select()"></textarea>
+      <div class="f" style="margin-top:10px"><button class="go" onclick="copyCode()">Copy my code</button></div>
+      <div class="hint" id="copyMsg"></div>
+    </div>
+    <div class="foot">If anything changes, call your agent and they will update it for you.</div>
+  </div>
+
+</div>
+<script>
+var Q = {"Auto": [{"k": "year", "l": "Vehicle year", "t": "num", "ph": "2021"}, {"k": "make", "l": "Make", "t": "text", "ph": "Toyota"}, {"k": "model", "l": "Model", "t": "text", "ph": "Camry SE"}, {"k": "vin", "l": "VIN", "t": "text", "ph": "4T1B11HK..."}, {"k": "miles", "l": "Annual miles", "t": "num", "ph": "12000"}, {"k": "prior", "l": "Prior insurance", "t": "sel", "o": ["Yes, continuous", "Yes, lapse", "No"]}, {"k": "viol", "l": "Violations, 3 years", "t": "sel", "o": ["None", "One", "Two or more"]}], "Home": [{"k": "built", "l": "Year built", "t": "num", "ph": "2004"}, {"k": "sqft", "l": "Square feet", "t": "num", "ph": "2100"}, {"k": "constr", "l": "Construction", "t": "sel", "o": ["Frame", "Stucco on frame", "Masonry", "Manufactured"]}, {"k": "roof", "l": "Roof age, years", "t": "num", "ph": "8"}, {"k": "claims", "l": "Claims, 5 years", "t": "sel", "o": ["None", "One", "Two or more"]}, {"k": "occ", "l": "Occupancy", "t": "sel", "o": ["Primary", "Secondary", "Rental"]}, {"k": "pool", "l": "Pool or trampoline", "t": "sel", "o": ["No", "Yes"]}]};
+var REF='', LINE='Auto', BY='';
+(function(){
+  var p=new URLSearchParams(location.search);
+  REF=(p.get('ref')||'').toUpperCase(); LINE=p.get('line')||'Auto'; BY=p.get('by')||'';
+  if(!Q[LINE])LINE='Auto';
+  if(BY) document.getElementById('whoLine').textContent='Prepared by '+BY+' · Cardinal Insurance Group';
+  document.getElementById('h1').textContent=(LINE==='Home')?'Your home quote questions':'Your auto quote questions';
+  document.getElementById('lineHead').textContent=(LINE==='Home')?'Your property':'Your vehicle';
+  var nm=p.get('name'); if(nm)document.getElementById('i_name').value=nm;
+  render();
+})();
+function render(){
+  var box=document.getElementById('qs');
+  box.innerHTML=Q[LINE].map(function(f){
+    var id='q_'+f.k, body;
+    if(f.t==='sel'){
+      body='<select id="'+id+'"><option value="">Select</option>'+f.o.map(function(o){return '<option>'+o+'</option>'}).join('')+'</select>';
+    } else {
+      body='<input id="'+id+'" '+(f.t==='num'?'inputmode="numeric"':'')+' placeholder="'+(f.ph||'')+'">';
+    }
+    var hint=f.k==='vin'?'17 characters, on the windshield or your registration.':(f.k==='roof'?'Years since the roof was last replaced.':'');
+    return '<div class="f"><label for="'+id+'">'+f.l+'</label>'+body+(hint?'<div class="hint">'+hint+'</div>':'')+'</div>';
+  }).join('');
+}
+function mark(el,bad){ if(!el)return; el.classList.toggle('bad',!!bad); }
+function submitForm(){
+  var req=[['i_name','your name'],['i_phone','a mobile number'],['i_zip','your ZIP']];
+  var bad=[];
+  req.forEach(function(r){var el=document.getElementById(r[0]);var v=(el.value||'').trim();mark(el,!v);if(!v)bad.push(r[1]);});
+  var zip=document.getElementById('i_zip'); if((zip.value||'').trim() && !/^\d{5}$/.test(zip.value.trim())){mark(zip,true);bad.push('a five digit ZIP');}
+  var phone=document.getElementById('i_phone'); if((phone.value||'').replace(/\D/g,'').length<10){mark(phone,true);bad.push('a ten digit mobile number');}
+  var vin=document.getElementById('q_vin'); if(vin&&(vin.value||'').trim()&&vin.value.trim().length!==17){mark(vin,true);bad.push('a 17 character VIN');}
+  var unanswered=Q[LINE].filter(function(f){var el=document.getElementById('q_'+f.k);return el&&!(el.value||'').trim();});
+  if(unanswered.length){ unanswered.forEach(function(f){mark(document.getElementById('q_'+f.k),true)}); bad.push(unanswered.length+' more answer'+(unanswered.length>1?'s':'')); }
+  if(!document.getElementById('c_auth').checked) bad.push('your authorization at the bottom');
+  if(bad.length){ document.getElementById('status').innerHTML='Still needed: '+bad.join(', ')+'.'; return; }
+  var payload={ref:REF,line:LINE,by:BY,at:new Date().toISOString(),
+    contact:{name:document.getElementById('i_name').value.trim(),phone:document.getElementById('i_phone').value.trim(),
+      email:document.getElementById('i_email').value.trim(),addr:document.getElementById('i_addr').value.trim(),zip:document.getElementById('i_zip').value.trim()},
+    answers:{},consent:{quote:true,text:document.getElementById('c_text').checked}};
+  Q[LINE].forEach(function(f){var el=document.getElementById('q_'+f.k); if(el&&el.value)payload.answers[f.k]=el.value.trim();});
+  var code=btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+  try{localStorage.setItem('cardinal_intake_'+(REF||'LOCAL'),code)}catch(e){}
+  document.getElementById('codeBox').value=code;
+  document.getElementById('form').style.display='none';
+  document.getElementById('done').style.display='block';
+  document.getElementById('okLine').innerHTML='<b>Thank you, '+(payload.contact.name.split(' ')[0]||'there')+'.</b> Your answers are saved on this device.';
+  window.scrollTo(0,0);
+}
+function copyCode(){
+  var t=document.getElementById('codeBox'); t.select();
+  try{navigator.clipboard.writeText(t.value);document.getElementById('copyMsg').textContent='Copied. Send it to your agent and you are done.'}
+  catch(e){document.getElementById('copyMsg').textContent='Press and hold the code above to copy it.'}
+}
+function byPhone(){
+  var msg=document.getElementById('status');
+  msg.innerHTML='No problem. Call or text your agent'+(BY?(' at '+BY):'')+' and they will take the answers over the phone. Nothing you typed is lost.';
+}
+</script></body></html>

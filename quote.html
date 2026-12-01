@@ -95,6 +95,21 @@ footer{padding:0 20px 22px;font-size:11px;color:var(--muted);line-height:1.6}
         <div class="hintline">Contact details first, so the lead exists in Ignite and can be followed up even if the quote is never finished.</div>
       </div></div>
 
+    <div class="panel"><div class="head"><h2>Send the questions to the client</h2><div class="spacer"></div><span class="chip b" id="cliChip">optional</span></div>
+      <div class="body">
+        <div class="grid2">
+          <div class="field"><label>Client link</label><input id="cliLink" readonly placeholder="Generate a link to text or email the client" onfocus="this.select()"></div>
+          <div class="field"><label>Or paste the code they send back</label><input id="cliCode" placeholder="Paste the client's code" oninput="cliPasteHint()"></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px">
+          <button class="btn blue sm" onclick="cliMake()">Make the link</button>
+          <button class="btn ghost sm" onclick="cliCopy()">Copy link</button>
+          <button class="btn ghost sm" onclick="cliImport()">Import their answers</button>
+          <button class="btn ghost sm" onclick="cliOpen()">Open it as the client</button>
+        </div>
+        <div class="hintline" id="cliNote">The client answers the facts only, contact details, vehicle or property, drivers and claims. Coverage, limits and anything underwriting needs stays with you. Their link is good for one quote.</div>
+      </div></div>
+
     <div class="panel"><div class="head"><h2>2 · What each carrier needs</h2><div class="spacer"></div><span class="chip" id="needChip"></span></div>
       <div class="body" id="fields"></div>
       <div class="body" id="packetBox" style="display:none;border-top:1px solid var(--line)"></div>
@@ -599,6 +614,8 @@ function setLine(){
   renderFields();
   document.getElementById('needChip').textContent=(FIELDS[line()]||[]).length+' questions';
   renderMarkets(); renderAsks(); renderFactors(); sync();
+  try{cliScan();}catch(e){}
+
 }
 function sync(){
   const nm=val('name');
@@ -634,6 +651,61 @@ function renderAsks(){
         +'<td><span class="chip '+(m[2]==='api'?'g':m[2]==='download'?'b':'a')+'">'+m[2]+'</span></td>'
         +'<td style="font-size:11px;color:var(--muted)">'+(fs.join(', ')||'applicant only')+'</td></tr>';
     }).join('')+'</tbody></table><div class="note" style="margin-top:9px">Ordered the way the book is: by premium written. '+BOOK_TOTAL+'.</div>';
+}
+var CLI_REF='';
+function cliToast(m){try{if(typeof toast==='function'){toast(m);return}}catch(e){}var n=document.getElementById('cliNote');if(n)n.innerHTML='<b>'+m+'</b>';}
+function cliSlug(){return Math.random().toString(36).slice(2,8).toUpperCase()}
+function cliMake(){
+  if(!CLI_REF)CLI_REF=cliSlug();
+  var nm=(val('name')||'').trim();
+  var url='intake.html?ref='+CLI_REF+'&line='+encodeURIComponent(line())+(BY?'&by='+encodeURIComponent(BY):'')+(nm?'&name='+encodeURIComponent(nm):'');
+  document.getElementById('cliLink').value=new URL(url,location.href).href;
+  document.getElementById('cliChip').textContent='link ready';
+  document.getElementById('cliChip').className='chip g';
+  document.getElementById('cliNote').innerHTML='Link ready for <b>'+(nm||'this client')+'</b> on '+line()+'. Text or email it, they answer on their phone, and the code they send back imports here.';
+}
+function cliCopy(){
+  var el=document.getElementById('cliLink');
+  if(!el.value){cliMake()}
+  el.select();
+  try{navigator.clipboard.writeText(el.value);cliToast('Client link copied')}catch(e){cliToast('Select the link and copy it')}
+}
+function cliOpen(){
+  var el=document.getElementById('cliLink');
+  if(!el.value){cliMake()}
+  window.open(el.value,'ignite_intake','width=520,height=900');
+}
+function cliPasteHint(){
+  var v=(document.getElementById('cliCode').value||'').trim();
+  document.getElementById('cliNote').textContent=v.length>20?'Code looks complete. Press Import their answers.':'Paste the whole code the client sent back.';
+}
+function cliImport(){
+  var raw=(document.getElementById('cliCode').value||'').trim();
+  if(!raw){cliToast('Paste the client code first');return}
+  var d=null;
+  try{d=JSON.parse(decodeURIComponent(escape(atob(raw))))}catch(e){try{d=JSON.parse(atob(raw))}catch(e2){d=null}}
+  if(!d||!d.contact){cliToast('That code did not read. Ask the client to send it again');return}
+  if(d.line&&d.line!==line()){document.getElementById('f_line').value=d.line;setLine();}
+  renderFields();
+  var c=d.contact, n=0;
+  if(c.name)document.getElementById('f_name').value=c.name;
+  if(c.phone)document.getElementById('f_phone').value=c.phone;
+  if(c.email)document.getElementById('f_email').value=c.email;
+  if(c.addr)document.getElementById('f_addr').value=c.addr;
+  if(c.zip)document.getElementById('f_zip').value=c.zip;
+  Object.keys(d.answers||{}).forEach(function(k){var el=document.getElementById('f_'+k);if(el){el.value=d.answers[k];n++}});
+  renderMarkets();renderFactors();renderAsks();sync();
+  document.getElementById('cliChip').textContent='answers in';
+  document.getElementById('cliChip').className='chip g';
+  document.getElementById('cliNote').innerHTML='<b>'+n+' answers imported</b> from the client'+(d.consent&&d.consent.text?' with text permission':'')+'. Check the packet, fill what only you can answer, then submit to the carriers.';
+  cliToast(n+' client answers imported');
+  if(typeof act==='function'){try{act(null,'quote','Client completed the questionnaire for '+(c.name||'a lead')+' ('+n+' answers)')}catch(e){}}
+}
+function cliScan(){
+  try{
+    var keys=Object.keys(localStorage).filter(function(k){return k.indexOf('cardinal_intake_')===0});
+    if(keys.length){var code=localStorage.getItem(keys[keys.length-1]);document.getElementById('cliCode').value=code;cliPasteHint();}
+  }catch(e){}
 }
 function renderMarkets(){
   const box=document.getElementById('markets'); if(!box)return;
