@@ -113,11 +113,11 @@ footer{padding:0 20px 22px;font-size:11px;color:var(--muted);line-height:1.6}
 </div>
 
 <div class="bar">
-  <div class="gate"><input type="checkbox" id="lic" style="width:auto" onchange="sync()"><label for="lic" style="margin:0;text-transform:none;letter-spacing:0;font-size:11.5px;font-weight:600;color:#22314A">I am the licensed producer submitting these to the carriers</label></div>
+  <div class="gate" id="attest"><span class="chip g">licensed</span><span id="attestTxt">Submitting as a licensed producer</span></div>
   <div class="spacer"></div>
   <div class="stat" id="barStat">Fill the applicant block to start.</div>
   <button class="blue big" id="sendBtn" onclick="send()" disabled>Send to Ignite</button>
-</div>
+
 <footer>Working rendition. Each carrier response is simulated and labelled as returned by that carrier, because the price has to come from the carrier, never from us. Live, the same button either calls the carrier's quote API where Cardinal holds an appointment, or opens the carrier portal with the packet prefilled for a licensed producer to submit. Nothing binds here: a person reviews and submits, and the carrier issues the quote.</footer>
 
 <script>
@@ -208,6 +208,96 @@ const FIELDS={
   {k:'bldg',l:'Building owned',t:'sel',o:['Leased','Owned'],need:['The Hartford','Nationwide General']},
   {k:'alarm',l:'Central alarm',t:'sel',o:['Yes','No'],need:['The Hartford','Colonial General']},
   {k:'class',l:'Business type',t:'text',ph:'Retail, office, salon',need:['The Hartford','Colonial General','Burns & Wilcox AZ']}
+ ]
+};
+
+
+/* ---------- what each carrier actually requires, carrier by carrier ---------- */
+const REQ={
+ 'Auto':{
+  'National General':['year','make','model','miles','prior','viol','sr22'],
+  'Foremost':['year','make','model','prior','viol','sr22'],
+  'Bristol West':['year','make','model','prior','viol'],
+  'Progressive':['year','make','model','vin','miles','prior','viol','cov'],
+  'Safeco':['year','make','model','vin','miles','prior','viol','cov'],
+  'Liberty Mutual':['year','make','model','miles','viol','cov'],
+  'Travelers':['year','make','model','miles','prior','viol','cov','safe_driver'],
+  'GEICO':['year','make','model','vin','miles','prior','viol','cov','prior_carrier','months_continuous']
+ },
+ 'Home':{
+  'Foremost':['built','sqft','constr','roof','dwell','claims','occ'],
+  'Openly':['built','sqft','constr','roof','dwell','claims','pool','roof_type'],
+  'Pacific Specialty':['built','constr','roof','dwell','claims','pool','wind'],
+  'American Strategic':['built','sqft','constr','roof','dwell','claims','occ','pool','wind'],
+  'Liberty Mutual':['built','sqft','roof','dwell','claims','pool'],
+  'Travelers':['built','roof','dwell','claims','occ'],
+  'Safeco':['built','sqft','constr','roof','dwell','claims','pool','updates'],
+  'Homebound':['built','sqft','constr','dwell']
+ },
+ 'Renters':{
+  'Foremost':['pp','liab','claims','bldg'],
+  'American Strategic':['pp','liab','claims'],
+  'National General':['pp','claims','bldg'],
+  'Safeco':['pp','liab','claims','bldg']
+ },
+ 'Landlord / Dwelling Fire':{
+  'Steadily':['built','dwell','roof','rent','occ','claims','prior_carrier'],
+  'Foremost':['built','dwell','roof','occ','claims','constr'],
+  'American Modern Home':['built','dwell','roof','occ','constr'],
+  'Pacific Specialty':['built','dwell','roof','claims','constr'],
+  'Safeco':['built','dwell','roof','rent','occ','claims']
+ },
+ 'Umbrella':{
+  'Foremost':['under','limit','claims'],
+  'Markel':['under','limit','assets','homes','claims'],
+  'Mount Vernon Fire / USLI':['under','limit','assets','homes'],
+  'Safeco':['under','limit','claims'],
+  'Liberty Mutual':['under','limit','assets','claims'],
+  'American Strategic':['under','limit','claims'],
+  'National General':['under','limit']
+ },
+ 'Collector Vehicle':{
+  'Hagerty':['year','make','agreed','use','storage','miles'],
+  'American Modern Home':['year','make','agreed','storage']
+ },
+ 'Commercial Auto':{
+  'Progressive':['fein','units','gvw','radius','cargo','drivers'],
+  'The Hartford':['fein','units','gvw','radius','cargo'],
+  'National General':['fein','units','gvw','radius','drivers'],
+  'Burns & Wilcox AZ':['fein','gvw','cargo','drivers']
+ },
+ 'General Liability':{
+  'The Hartford':['fein','class','rev','payroll','sub','limit'],
+  'Colonial General':['fein','class','rev','limit'],
+  'American Summit':['fein','rev','sub'],
+  'Burns & Wilcox AZ':['fein','class','payroll','sub']
+ },
+ 'Workers Comp':{
+  'The Hartford':['fein','class','mod','officers','state'],
+  'Colonial General':['fein','class','officers'],
+  'Burns & Wilcox AZ':['fein','class','mod']
+ },
+ 'BOP':{
+  'The Hartford':['fein','sqft','rev','bldg','alarm','class'],
+  'Nationwide General':['fein','sqft','rev','bldg'],
+  'Colonial General':['fein','sqft','rev','alarm','class'],
+  'Burns & Wilcox AZ':['fein','class','rev']
+ }
+};
+
+/* questions only one or two carriers on that line ask */
+const EXTRA={
+ 'Auto':[
+  {k:'prior_carrier',l:'Prior carrier',t:'text',ph:'Safeco',only:['GEICO']},
+  {k:'months_continuous',l:'Months continuous with prior carrier',t:'num',ph:'24',only:['GEICO']},
+  {k:'safe_driver',l:'Safe driver course completed',t:'sel',o:['No','Yes'],only:['Travelers']}
+ ],
+ 'Home':[
+  {k:'roof_type',l:'Roof material',t:'sel',o:['Asphalt shingle','Tile','Metal','Flat'],only:['Openly']},
+  {k:'updates',l:'Wiring, plumbing and roof updated',t:'sel',o:['All three','Some','None'],only:['Safeco']}
+ ],
+ 'Landlord / Dwelling Fire':[
+  {k:'prior_carrier',l:'Prior carrier',t:'text',ph:'Foremost',only:['Steadily']}
  ]
 };
 
@@ -409,9 +499,14 @@ function money(n){return '$'+Math.round(n).toLocaleString('en-US')}
 function val(k){const el=document.getElementById('f_'+k);return el?el.value:''}
 function filled(k){const v=val(k);return v!==''&&v!==null}
 function line(){return document.getElementById('f_line').value}
-function ans(){const o={};Object.keys(FIELDS).forEach(l=>{});(FIELDS[line()]||[]).forEach(f=>{o[f.k]=val(f.k)});return o}
-function needFor(c){return Array.from(NEEDMAP[c]||[]).filter(k=>(FIELDS[line()]||[]).some(f=>f.k===k))}
-function fname(k){const f=(FIELDS[line()]||[]).find(x=>x.k===k);return f?f.l.toLowerCase():k}
+function ans(){const o={};(FIELDS[line()]||[]).concat(EXTRA[line()]||[]).forEach(f=>{o[f.k]=val(f.k)});return o}
+function fieldByKey(k){return (FIELDS[line()]||[]).concat(EXTRA[line()]||[]).find(f=>f.k===k)}
+function needFor(c){
+  const R=(REQ[line()]||{})[c];
+  if(R)return R.filter(k=>fieldByKey(k));
+  return Array.from(NEEDMAP[c]||[]).filter(k=>fieldByKey(k));
+}
+function fname(k){const f=fieldByKey(k);return f?f.l.toLowerCase():k}
 function declineFor(c){
   const rules=DECLINE[c]; if(!rules)return null;
   const fn=rules[line()]; if(!fn)return null;
@@ -421,32 +516,37 @@ function hash(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0
 
 function setLine(){
   RESULT={};CHOSEN=null;RUNNING={};
-  document.getElementById('fields').innerHTML=(FIELDS[line()]||[]).map(f=>{
+  const one=f=>{
     const id='f_'+f.k;
     const body=f.t==='sel'
       ? '<select id="'+id+'" onchange="sync()"><option value="">Select</option>'+f.o.map(o=>'<option>'+o+'</option>').join('')+'</select>'
       : '<input id="'+id+'" '+(f.t==='num'?'inputmode="numeric"':'')+' placeholder="'+(f.ph||'')+'" oninput="sync()">';
-    return '<div class="field"><label>'+f.l+'</label>'+body+'<div class="hintline">asked by '+(f.need||[]).join(', ')+'</div></div>';
-  }).join('');
-  document.getElementById('needChip').textContent=(FIELDS[line()]||[]).length+' questions';
+    const who=(f.need||f.only||[]).join(', ');
+    return '<div class="field"><label>'+f.l+'</label>'+body+'<div class="hintline">'+(f.only?'only '+who+' asks this':'asked by '+who)+'</div></div>';
+  };
+  const base=(FIELDS[line()]||[]).map(one).join('');
+  const ex=(EXTRA[line()]||[]);
+  const extra=ex.length?'<div style="margin-top:4px;padding-top:10px;border-top:1px solid var(--line)"><div style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#22314A;margin-bottom:8px">On this line, only some carriers ask these</div>'+ex.map(one).join('')+'</div>':'';
+  document.getElementById('fields').innerHTML=base+extra;
+  document.getElementById('needChip').textContent=((FIELDS[line()]||[]).length+ex.length)+' questions';
   renderMarkets(); renderAsks(); renderFactors(); sync();
 }
 function sync(){
   const nm=val('name');
   document.getElementById('whoChip').textContent=nm?('quoting '+nm.split(' ')[0]):'new applicant';
-  const lic=document.getElementById('lic').checked;
   renderMarkets(); renderFactors(); renderCompare();
   const got=Object.keys(RESULT).length;
   const open=(MARKETS[line()]||[]).filter(m=>!declineFor(m[0]));
   const ready=open.filter(m=>needFor(m[0]).every(filled)).length;
   document.getElementById('mktChip').textContent=got?got+' returned':(ready?ready+' ready':'nothing sent');
   const send=document.getElementById('sendBtn');
-  send.disabled=!(CHOSEN&&lic);
+  send.disabled=!CHOSEN;
   document.getElementById('barStat').textContent=!nm?'Fill the applicant block to start.'
     :got&&!CHOSEN?'Pick the quote you want on the record.'
-    :CHOSEN&&!lic?'Confirm you are the licensed producer on the submit.'
     :CHOSEN?'Ready: '+CHOSEN.carrier+' at '+money(CHOSEN.premium)+'.'
-    :ready+' of '+open.length+' open markets have what they need.';
+    :ready+' of '+open.length+' open markets have their own checklist met.';
+  const at=document.getElementById('attestTxt');
+  if(at)at.textContent='Submitting as '+BY+', licensed producer on the '+line().toLowerCase()+' submission.';
 }
 function renderFactors(){
   const r=rate(); const box=document.getElementById('factorPanel'); if(!box)return;
@@ -548,7 +648,7 @@ function choose(carrier){
   renderMarkets(); renderCompare(); sync();
 }
 function send(){
-  if(!CHOSEN||!document.getElementById('lic').checked)return;
+  if(!CHOSEN)return;
   const quotes=Object.values(RESULT).map(r=>({carrier:r.carrier,code:((MARKETS[line()]||[]).find(x=>x[0]===r.carrier)||[])[1]||'',premium:r.premium,qn:r.qn,secs:r.secs}));
   const payload={client:val('name')||'New applicant',line:line(),carrier:CHOSEN.carrier,code:CHOSEN.code,premium:CHOSEN.premium,qn:CHOSEN.qn,
     phone:val('phone'),email:val('email'),zip:val('zip'),addr:val('addr'),dob:val('dob'),
