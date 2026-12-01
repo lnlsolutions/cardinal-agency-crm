@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Agency Ignite 360 - Quoting</title>
+<style>
+  @page { size: Letter; margin: 20mm 18mm 16mm 18mm; }
+  body { font-family: Georgia, 'Times New Roman', serif; color: #16181c; font-size: 10.3pt; line-height: 1.5; margin: 0; }
+  .head { border-bottom: 2.5px solid #111; padding-bottom: 10px; margin-bottom: 16px; }
+  .brand { font-family: Helvetica, Arial, sans-serif; font-size: 8.4pt; letter-spacing: .22em; text-transform: uppercase; color: #6a6a72; font-weight: 700; }
+  h1 { font-family: Helvetica, Arial, sans-serif; font-size: 19pt; margin: 7px 0 4px; letter-spacing: -.01em; }
+  .meta { font-family: Helvetica, Arial, sans-serif; font-size: 8.5pt; color: #6a6a72; }
+  h2 { break-after: avoid; page-break-after: avoid; font-family: Helvetica, Arial, sans-serif; font-size: 10.2pt; text-transform: uppercase; letter-spacing: .1em; margin: 15px 0 6px; padding-bottom: 4px; border-bottom: 1px solid #ddd; }
+  p { margin: 0 0 7px; }
+  ul { margin: 3px 0 8px; padding-left: 17px; break-inside: avoid; }
+  li { margin-bottom: 2.5px; }
+  table { width: 100%; border-collapse: collapse; margin: 5px 0 9px; font-family: Helvetica, Arial, sans-serif; font-size: 8.6pt; }
+  th { text-align: left; background: #f3f2f0; padding: 5px 7px; border-bottom: 1.5px solid #ccc; font-weight: 700; }
+  td { padding: 4.5px 7px; border-bottom: 1px solid #e7e5e2; vertical-align: top; }
+  .num { text-align: right; }
+  .box { border-left: 3px solid #111; background: #faf9f7; padding: 8px 12px; margin: 8px 0 10px; }
+  .code { font-family: 'Courier New', monospace; font-size: 8.4pt; }
+  .foot { margin-top: 12px; font-family: Helvetica, Arial, sans-serif; font-size: 7.4pt; color: #8a8a92; text-align: center; }
+  .sig { margin-top: 14px; padding-top: 9px; border-top: 1px solid #ddd; font-family: Helvetica, Arial, sans-serif; font-size: 8.5pt; color: #444; }
+</style></head><body>
+
+<div class="head">
+  <div class="brand">LNL Solutions &middot; Agency Ignite 360</div>
+  <h1>Quoting, without EZLynx</h1>
+  <div class="meta">Cardinal Insurance Group &middot; November 30, 2026 &middot; what is built, how it works, what it needs from you</div>
+</div>
+
+<h2>1. What you are looking at</h2>
+<p>Everything described here is a working rendition of the product we are constructing, not the finished system. It is built so far on my own server, cloud, storage and backups, so you can use it, break it and judge it before anything is committed. It moves onto Cardinal's own environment once we both commit to moving it forward in the direction you have laid out.</p>
+
+<h2>2. Running now</h2>
+<table>
+  <tr><th style="width:30%">What</th><th style="width:44%">Link</th><th>Code</th></tr>
+  <tr><td>Your view, owner and manager</td><td>lnlsolutions.github.io/cardinal-agency-crm/demo.html</td><td class="code">cardinal2026</td></tr>
+  <tr><td>Andrew's view, producer</td><td>lnlsolutions.github.io/cardinal-agency-crm/staff.html</td><td class="code">andrew2026</td></tr>
+  <tr><td>Public quote funnel</td><td>lnlsolutions.github.io/cardinal-insurance-site</td><td>none</td></tr>
+</table>
+<p>The blue <b>New quote</b> button, top right of either portal, opens the quoting workbench. It is the piece this document is about.</p>
+
+<h2>3. What EZLynx is actually doing</h2>
+<p>Three jobs, and only one of them is real work:</p>
+<ul>
+  <li><b>The book.</b> Which client holds which policy. Epic already owns this, and Ignite mirrors it nightly from Epic's export.</li>
+  <li><b>Carrier downloads.</b> Renewals, endorsements and cancellations arriving from carriers. That is an Epic function and stays with Epic.</li>
+  <li><b>Comparative rating.</b> The one genuine capability, and the one we are replacing.</li>
+</ul>
+
+<h2>4. How the workbench works</h2>
+<table>
+  <tr><th style="width:6%">#</th><th style="width:30%">Step</th><th>What happens</th></tr>
+  <tr><td>1</td><td>Who is being quoted</td><td>Name, mobile, email, ZIP and address first, so the lead exists in Ignite and can be followed up even if the quote is never finished.</td></tr>
+  <tr><td>2</td><td>What each carrier needs</td><td>One screen holding the questions your carriers actually ask, with each carrier named against every field. Nothing is asked for the sake of asking, and one answer serves every carrier that wants it.</td></tr>
+  <tr><td>3</td><td>Send to the markets</td><td>Each carrier card shows its Epic code, how it is reached, its appetite line and what it writes in your book. Where an API is in place it submits directly; everywhere else the packet is prefilled and opens in the carrier's own portal.</td></tr>
+  <tr><td>4</td><td>The carrier returns the number</td><td>The price comes back from the carrier with its quote number and response time. We never invent a number. A licensed person reviews and submits, and the carrier issues the quote.</td></tr>
+</table>
+<p>What lands on the record: the applicant and every answer, each carrier it went to and when, the number each one returned with its code, and a 48-hour follow-up task for whoever started it. The carrier code is written with the quote so it matches the Epic import.</p>
+
+<h2>5. Your markets, ordered the way your book is</h2>
+<p>These are the ten carriers carrying the most premium in your AMS, with the Epic codes from your carrier screen.</p>
+<table>
+  <tr><th>Carrier</th><th>Code</th><th class="num">Policies</th><th class="num">Premium</th><th>Reach in the build</th></tr>
+  <tr><td>National General</td><td class="code">NATGEN</td><td class="num">5</td><td class="num">$31,273</td><td>Portal</td></tr>
+  <tr><td>Foremost</td><td class="code">FOREM1</td><td class="num">26</td><td class="num">$28,602</td><td>Portal</td></tr>
+  <tr><td>Pacific Specialty</td><td class="code">PACSP1</td><td class="num">13</td><td class="num">$26,614</td><td>Portal</td></tr>
+  <tr><td>Bristol West</td><td class="code">BRWGRP</td><td class="num">4</td><td class="num">$23,620</td><td>Portal</td></tr>
+  <tr><td>Openly</td><td class="code">OPEIN1</td><td class="num">10</td><td class="num">$19,964</td><td>Quote API</td></tr>
+  <tr><td>Progressive</td><td class="code">PROGRE</td><td class="num">11</td><td class="num">$19,695</td><td>Quote API</td></tr>
+  <tr><td>Steadily</td><td class="code">STEAD1</td><td class="num">5</td><td class="num">$18,747</td><td>Quote API</td></tr>
+  <tr><td>American Strategic</td><td class="code">AMERSI</td><td class="num">6</td><td class="num">$11,594</td><td>Portal</td></tr>
+  <tr><td>Liberty Mutual</td><td class="code">LIBMU1</td><td class="num">6</td><td class="num">$11,104</td><td>Portal</td></tr>
+  <tr><td>GEICO</td><td class="code">GEICO1</td><td class="num">4</td><td class="num">$8,684</td><td>Quote API</td></tr>
+</table>
+<p>The rest of the book sits behind the same screen: The Hartford, Burns &amp; Wilcox, Colonial General, American Summit, American Modern, Homebound, Nationwide General and the long tail. A quote API is switched on only where Cardinal holds the appointment and the carrier grants access. Everywhere else the portal path works today and needs nothing from anybody.</p>
+
+<h2>6. The three paths, and when each one applies</h2>
+<table>
+  <tr><th style="width:26%">Path</th><th style="width:22%">What it gives</th><th>What it needs</th></tr>
+  <tr><td><b>Assisted quoting</b><br>(built, running)</td><td>Every carrier in your book, from one screen, from day one</td><td>Nothing from any carrier. This is why it ships first.</td></tr>
+  <tr><td><b>Carrier quote APIs</b><br>(per carrier)</td><td>The price inside Ignite in seconds, no portal visit</td><td>Cardinal's appointment with that carrier, plus their developer access. Requested carrier by carrier, strongest first.</td></tr>
+  <tr><td><b>Licensed rating engine</b><br>(later, if it earns it)</td><td>Multi-carrier comparison on one screen</td><td>A partnership agreement, minimums and per-quote fees, and it only prices carriers on that engine's panel. Worth it only if the long tail proves to be a real share of quotes.</td></tr>
+</table>
+<div class="box"><p style="margin:0"><b>The sequence I recommend:</b> launch on assisted quoting, add quote APIs for the three or four carriers that produce most of your new business, and decide on a rating engine after your own quote data says whether the long tail matters. Nothing in the product changes when a market moves from portal to API, because one normalized quote record sits behind all of it.</p></div>
+
+<h2>7. What I need from you</h2>
+<ul>
+  <li><b>Carrier codes confirmed</b> for the seven names whose codes were not on the screen you sent: The Hartford, Burns &amp; Wilcox, Colonial General, American Summit, American Modern, Homebound and Nationwide General.</li>
+  <li><b>Which carriers you are appointed with</b> for personal auto, home and landlord. That decides where a quote API request is worth filing first.</li>
+  <li><b>Your last hundred new-business quotes</b>, by carrier if it exports. That is the number that tells us whether the long tail justifies a rating engine, and I would rather answer it with your data than my opinion.</li>
+</ul>
+<p>Send the first two and the workbench is finished around your book. The third changes what we build after launch, not whether we launch.</p>
+
+<div class="sig">Kelsey T &middot; LNL Solutions &middot; lnlsolutions@proton.me &middot; (480) 274-2363</div>
+<div class="foot">Agency Ignite 360 &middot; working rendition &middot; November 30, 2026</div>
+</body></html>

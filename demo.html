@@ -4402,7 +4402,7 @@ function newQuote(){
 function ingestQuote(q){
   if(!q||!q.line)return;
   const c=CLIENTS.find(x=>x.name===q.client)||CLIENTS[0];
-  QUOTES.push({id:'Q'+(900+QUOTES.length+1),clientId:c.id,line:q.line,carrier:q.carrier,premium:q.premium,status:'sent',sent:q.sent||'today'});
+  QUOTES.push({id:'Q'+(900+QUOTES.length+1),clientId:c.id,line:q.line,carrier:q.carrier,code:q.code||'',premium:q.premium,status:'sent',sent:q.sent||'today'});
   TASKS.push({id:'T'+Date.now(),clientId:c.id,reason:'Quote delivered on '+q.line+' with '+q.carrier+', follow up in 48 hours',due:'tomorrow',owner:(q.by||CURRENT_USER),type:'quote',pri:'high',done:false});
   log('Quote received from the workbench: '+q.line+' · '+q.carrier+' · '+money(q.premium));
   if(typeof renderQuotes==='function')renderQuotes();
