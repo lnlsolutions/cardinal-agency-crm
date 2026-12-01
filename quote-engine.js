@@ -16,7 +16,11 @@
       ['Safeco', 'SAFECO', 'download', 'Preferred, clean record and continuous prior', 'writes auto in the book', 0.96],
       ['Liberty Mutual', 'LIBMU1', 'portal', 'Preferred, multi-policy discount', '6 policies · $11,104', 1.07],
       ['Travelers', 'TRAVEL', 'api', 'Preferred, multi-policy and safe driver', 'writes auto in the book', 1.03],
-      ['GEICO', 'GEICO1', 'api', 'Preferred, clean record, continuous prior', '4 policies · $8,684', 0.92]
+      ['GEICO', 'GEICO1', 'api', 'Preferred, clean record, continuous prior', '4 policies · $8,684', 0.92],
+      ['Farmers', 'FARMER', 'portal', 'Farmers appointment, standard personal lines and multi-policy', 'writes auto on the site', 1.16],
+      ['Auto-Owners', 'AUTOWN', 'download', 'Preferred, independent agency with strong claims reputation', 'writes auto on the site', 1.09],
+      ['Mutual of Enumclaw', 'MUTENU', 'portal', 'Regional mutual, preferred personal auto', 'writes auto on the site', 1.13],
+      ['Sanborns', 'SANBOR', 'portal', 'Mexico auto and tourist coverage for US-plated vehicles', 'Mexico travel add-on', 0.82],
     ],
     'Home': [
       ['Foremost', 'FOREM1', 'portal', 'Manufactured and specialty dwelling', '26 policies · $28,602', 1.08],
@@ -26,20 +30,27 @@
       ['Liberty Mutual', 'LIBMU1', 'portal', 'Preferred, multi-policy discount', '6 policies · $11,104', 1.05],
       ['Travelers', 'TRAVEL', 'api', 'Preferred, newer roof', 'writes home in the book', 1.02],
       ['Safeco', 'SAFECO', 'download', 'Preferred, standard construction', 'writes home in the book', 0.98],
-      ['Homebound', '', 'portal', 'New construction and custom build', 'in the book, code to confirm', 1.00]
+      ['Homebound', '', 'portal', 'New construction and custom build', 'in the book, code to confirm', 1.00],
+      ['Farmers', 'FARMER', 'portal', 'Farmers appointment, standard and preferred homes', 'writes home on the site', 1.14],
+      ['Auto-Owners', 'AUTOWN', 'download', 'Preferred, frame and masonry, roof under 20 years', 'writes home on the site', 1.06],
+      ['Mutual of Enumclaw', 'MUTENU', 'portal', 'Regional mutual, preferred homes with wildfire review', 'writes home on the site', 1.11],
     ],
     'Renters': [
       ['Foremost', 'FOREM1', 'portal', 'Standard tenant, prior claims ok', '26 policies · $28,602', 1.00],
       ['American Strategic', 'AMERSI', 'portal', 'Preferred tenant', '6 policies · $11,594', 1.08],
       ['National General', 'NATGEN', 'portal', 'Standard, prior lapse ok', '5 policies · $31,273', 1.12],
-      ['Safeco', 'SAFECO', 'download', 'Preferred tenant, auto bundle credit', 'writes renters in the book', 0.94]
+      ['Safeco', 'SAFECO', 'download', 'Preferred tenant, auto bundle credit', 'writes renters in the book', 0.94],
+      ['Farmers', 'FARMER', 'portal', 'Farmers appointment, tenant policies', 'writes renters on the site', 1.15],
+      ['Auto-Owners', 'AUTOWN', 'download', 'Preferred, tenant policies with auto', 'writes renters on the site', 1.04],
     ],
     'Landlord / Dwelling Fire': [
       ['Steadily', 'STEAD1', 'api', 'Landlord, tenant occupied or vacant', '5 policies · $18,747', 1.00],
       ['Foremost', 'FOREM1', 'portal', 'Dwelling fire, manufactured', '26 policies · $28,602', 1.10],
       ['American Modern Home', '', 'portal', 'Specialty and vacant dwelling', 'in the book, code to confirm', 1.05],
       ['Pacific Specialty', 'PACSP1', 'portal', 'High value and coastal', '13 policies · $26,614', 1.28],
-      ['Safeco', 'SAFECO', 'download', 'Standard rental dwelling', 'writes landlord in the book', 1.02]
+      ['Safeco', 'SAFECO', 'download', 'Standard rental dwelling', 'writes landlord in the book', 1.02],
+      ['Farmers', 'FARMER', 'portal', 'Farmers appointment, tenant-occupied rentals', 'writes landlord on the site', 1.17],
+      ['Auto-Owners', 'AUTOWN', 'download', 'Preferred, tenant-occupied 1 to 4 units', 'writes landlord on the site', 1.08],
     ],
     'Umbrella': [
       ['Foremost', 'FOREM1', 'portal', 'Personal umbrella, underlying not required', '26 policies · $28,602', 1.00],
@@ -48,17 +59,21 @@
       ['Safeco', 'SAFECO', 'download', 'Umbrella with auto and home with us', 'writes umbrella in the book', 1.05],
       ['Liberty Mutual', 'LIBMU1', 'portal', 'Preferred, underlying with us', '6 policies · $11,104', 1.10],
       ['American Strategic', 'AMERSI', 'portal', 'Standard, underlying with us', '6 policies · $11,594', 1.15],
-      ['National General', 'NATGEN', 'portal', 'Standard', '5 policies · $31,273', 1.20]
+      ['National General', 'NATGEN', 'portal', 'Standard', '5 policies · $31,273', 1.20],
+      ['Auto-Owners', 'AUTOWN', 'download', 'Personal umbrella with the household underlying', 'writes umbrella on the site', 1.02],
+      ['Farmers', 'FARMER', 'portal', 'Personal umbrella, 1M to 5M', 'writes umbrella on the site', 1.09],
     ],
     'Collector Vehicle': [
       ['Hagerty', 'HAG', 'portal', 'Collector and classic, agreed value', 'writes collector in the book', 1.00],
-      ['American Modern Home', '', 'portal', 'Collector, daily driver and special interest', 'in the book, code to confirm', 1.15]
+      ['American Modern Home', '', 'portal', 'Collector, daily driver and special interest', 'in the book, code to confirm', 1.15],
+      ['Auto-Owners', 'AUTOWN', 'download', 'Classic and collector, agreed value, limited use', 'writes collector on the site', 1.05],
     ],
     'Commercial Auto': [
       ['Progressive', 'PROGRE', 'api', 'Fleet and commercial', '11 policies · $19,695', 1.00],
       ['The Hartford', 'THEHA1', 'portal', 'Local radius, small fleet', 'in the book', 1.08],
       ['National General', 'NATGEN', 'portal', 'Light commercial', '5 policies · $31,273', 1.16],
-      ['Burns & Wilcox AZ', '', 'portal', 'Wholesale, hard-to-place', 'in the book, code to confirm', 1.42]
+      ['Burns & Wilcox AZ', '', 'portal', 'Wholesale, hard-to-place', 'in the book, code to confirm', 1.42],
+      ['Mutual of Enumclaw', 'MUTENU', 'portal', 'Small fleet, local radius, preferred', 'writes commercial on the site', 1.12],
     ],
     'General Liability': [
       ['The Hartford', 'THEHA1', 'portal', 'Contractors and services', 'in the book', 1.00],
@@ -75,7 +90,8 @@
       ['The Hartford', 'THEHA1', 'portal', 'Retail, office, salon', 'in the book', 1.00],
       ['Nationwide General', '', 'portal', 'Standard small business', 'in the book, code to confirm', 1.08],
       ['Colonial General', '', 'portal', 'Specialty programs', 'in the book, code to confirm', 1.15],
-      ['Burns & Wilcox AZ', '', 'portal', 'Wholesale and E&S', 'in the book, code to confirm', 1.40]
+      ['Burns & Wilcox AZ', '', 'portal', 'Wholesale and E&S', 'in the book, code to confirm', 1.40],
+      ['Mutual of Enumclaw', 'MUTENU', 'portal', 'Small business, retail office and service', 'writes commercial on the site', 1.1],
     ]
   };
 
