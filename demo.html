@@ -703,9 +703,9 @@ tbody tr:hover{background:#FAFBFD}
           <div class="grid3">
             <div class="field"><label>Tier 1 monthly, dollars</label><input id="pT1" type="number" value="569" oninput="calcProj()"></div>
             <div class="field"><label>Tier 1 agencies</label><input id="pN1" type="number" value="28" oninput="calcProj()"></div>
-            <div class="field"><label>Tier 2 monthly, dollars</label><input id="pT2" type="number" value="1599" oninput="calcProj()"></div>
+            <div class="field"><label>Tier 2 monthly, dollars</label><input id="pT2" type="number" value="1499" oninput="calcProj()"></div>
             <div class="field"><label>Tier 2 agencies</label><input id="pN2" type="number" value="17" oninput="calcProj()"></div>
-            <div class="field"><label>Tier 3 monthly, dollars</label><input id="pT3" type="number" value="3499" oninput="calcProj()"></div>
+            <div class="field"><label>Tier 3 monthly, dollars</label><input id="pT3" type="number" value="3299" oninput="calcProj()"></div>
             <div class="field"><label>Tier 3 agencies</label><input id="pN3" type="number" value="5" oninput="calcProj()"></div>
             <div class="field"><label>Support and onboarding, monthly</label><input id="pC1" type="number" value="3200" oninput="calcProj()"></div>
             <div class="field"><label>Sales and marketing, monthly</label><input id="pC2" type="number" value="2600" oninput="calcProj()"></div>
@@ -723,9 +723,9 @@ tbody tr:hover{background:#FAFBFD}
           <table><thead><tr><th>End of April 2027</th><th class="num">Low</th><th class="num">Base</th><th class="num">High</th></tr></thead><tbody>
             <tr><td>Users</td><td class="num">50</td><td class="num">175</td><td class="num">300</td></tr>
             <tr><td>Agencies at 6 seats each</td><td class="num">8</td><td class="num">29</td><td class="num">50</td></tr>
-            <tr><td>MRR</td><td class="num">$9,780</td><td class="num">$35,452</td><td class="num"><b>$61,125</b></td></tr>
-            <tr><td>Blended per agency</td><td class="num">$1,223</td><td class="num">$1,223</td><td class="num">$1,223</td></tr>
-            <tr><td>Monthly profit, recurring</td><td class="num">$1,460</td><td class="num">$25,032</td><td class="num">$48,605</td></tr>
+            <tr><td>MRR</td><td class="num">$10,072</td><td class="num">$33,991</td><td class="num"><b>$57,910</b></td></tr>
+            <tr><td>Blended per agency</td><td class="num">$1,158</td><td class="num">$1,158</td><td class="num">$1,158</td></tr>
+            <tr><td>Monthly profit, recurring</td><td class="num">$1,752</td><td class="num">$23,571</td><td class="num">$45,390</td></tr>
           </tbody></table>
           <table style="margin-top:12px"><thead><tr><th>Month, high case</th><th class="num">Users</th><th class="num">Agencies</th><th class="num">Revenue</th><th class="num">Net</th><th class="num">Cumulative</th></tr></thead><tbody>
             <tr><td>February 2027</td><td class="num">50</td><td class="num">8</td><td class="num">$8,792</td><td class="num">-$4,028</td><td class="num">-$4,028</td></tr>
@@ -2754,9 +2754,9 @@ function renderSecurity(){
 
 /* ---------- projections ---------- */
 const TIERS=[
- {n:'Tier 1 · Private agent or firm',who:'1 to 3 licensed agents, one location',fee:0,price:569,stack:786,inc:'One login, client records pulled from EZLynx, portal quoting, ID cards, certificates, renewals, drips, client portal under their brand'},
- {n:'Tier 2 · Multi-agent agency',who:'4 to 15 agents, producers and CSRs',fee:0,price:1599,stack:1689,inc:'Everything in tier 1, roles and permissions, out-of-office coverage, ad and lead reporting, nightly EZLynx sync'},
- {n:'Tier 3 · Enterprise',who:'16 or more agents, multi-location, or white label resale',fee:0,price:3499,stack:3724,inc:'Everything in tier 2, white-label branding and domain, tenant isolation, audit exports, priority support and onboarding'}
+ {n:'Tier 1 · Private agent or firm',who:'1 to 3 licensed agents, one location',fee:0,price:569,stack:857,inc:'One login, client records pulled from EZLynx, portal quoting, ID cards, certificates, renewals, drips, client portal under their brand'},
+ {n:'Tier 2 · Multi-agent agency',who:'4 to 15 agents, producers and CSRs',fee:0,price:1499,stack:1986,inc:'Everything in tier 1, roles and permissions, out-of-office coverage, ad and lead reporting, nightly EZLynx sync'},
+ {n:'Tier 3 · Enterprise',who:'16 or more agents, multi-location, or white label resale',fee:0,price:3299,stack:4138,inc:'Everything in tier 2, white-label branding and domain, tenant isolation, audit exports, priority support and onboarding'}
 ];
 function renderProjections(){
   const k=[['Tier 1 membership',money(499)+' + '+money(199)+'/mo','startup fee plus monthly',''],['Blended member',money(1249)+' + '+money(504)+'/mo','at a 60/30/10 mix','up'],
@@ -3488,8 +3488,8 @@ function calcProj(){
     <td class="num">${money(m*12)}</td><td class="num">${money(p)}</td><td class="num">${pb?pb+' mo':'—'}</td></tr>`}).join('');
 }
 function renderProjections(){
-  const k=[['Tier 1 membership',money(569)+'/mo','flat monthly, no startup fee',''],['Blended member',money(1223)+'/mo','at a 55/35/10 mix','up'],
-    ['Breakeven','7 agencies','about 42 users',''],['Revenue at 50 agencies',money(61125)+'/mo',money(733500)+' a year','up']];
+  const k=[['Tier 1 membership',money(569)+'/mo','flat monthly, no startup fee',''],['Blended member',money(1158)+'/mo','at a 55/35/10 mix','up'],
+    ['Breakeven','8 agencies','about 48 users',''],['Revenue at 50 agencies',money(57910)+'/mo',money(694920)+' a year','up']];
   document.getElementById('projKpis').innerHTML=k.map(x=>`<div class="card"><div class="lab">${x[0]}</div><div class="val">${x[1]}</div><div class="delta ${x[3]}">${x[2]}</div></div>`).join('');
   document.getElementById('tierBody').innerHTML=TIERS.map(t=>{const save=Math.round((1-t.price/t.stack)*100);
     return `<tr><td><b>${t.n}</b><div style="font-size:11px;color:var(--muted)">${t.who}</div></td>
@@ -3508,7 +3508,7 @@ function renderProjections(){
   const costs=[['Support and onboarding',3200],['Sales and marketing',2600],['Maintenance, 20 hours',1200],['Security and tooling',520]];
   const tot=costs.reduce((s,c)=>s+c[1],0);
   document.getElementById('costBars').innerHTML=costs.map(c=>`<div class="bar"><span>${c[0]}</span><div class="track"><div class="fill" style="width:${Math.round(c[1]/tot*100)}%"></div></div><span class="n">${money(c[1])}</span></div>`).join('');
-  document.getElementById('costNote').innerHTML=`<b>${money(tot)}</b> per month fixed, against <b>${money(1123)}</b> kept per agency at the 55/35/10 mix. Breakeven is <b>7 agencies</b>, about 63 users. At 25 agencies the service earns <b>${money(25075)}</b> a month and keeps <b>${money(15055)}</b>. The ${money(66000)} build is repaid by July 2027.`;
+  document.getElementById('costNote').innerHTML=`<b>${money(tot)}</b> per month fixed, against <b>${money(1058)}</b> kept per agency at the 55/35/10 mix. Breakeven is <b>8 agencies</b>, about 63 users. At 25 agencies the service earns <b>${money(25075)}</b> a month and keeps <b>${money(15055)}</b>. The ${money(66000)} build is repaid by July 2027.`;
   calcProj();
 }
 function useTier(i){
