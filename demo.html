@@ -441,7 +441,7 @@ tbody tr:hover{background:#FAFBFD}
       <div class="cols">
         <div>
           <div class="panel"><div class="head"><h2>Today's Tasks</h2><div class="spacer"></div>
-            <div class="scope"><button id="scopeMine" class="on" onclick="taskScope('mine')">My tasks</button><button id="scopeAll" onclick="taskScope('all')">Everyone</button></div>
+            <select id="taskWho" class="assignsel" style="min-width:190px;font-weight:700" onchange="taskPick(this.value)"></select>
             <span class="chip n" id="taskCount"></span><button class="btn sm blue" onclick="taskModal()">New task</button></div>
             <div class="body" style="padding:0"><table><thead><tr><th>Client</th><th>Task</th><th>Due</th><th>Assigned to</th><th></th></tr></thead><tbody id="taskBody"></tbody></table></div>
             <div class="body"><div class="note" id="taskScopeNote"></div></div></div>
@@ -449,14 +449,6 @@ tbody tr:hover{background:#FAFBFD}
             <div class="body" style="padding:0"><table><thead><tr><th>Client</th><th>Policy</th><th class="num">Amount</th><th>Status</th><th></th></tr></thead><tbody id="lapseBody"></tbody></table></div></div>
         </div>
         <div>
-          <div class="panel"><div class="head"><h2>Coverage while out</h2><div class="spacer"></div><span class="chip n">out of office</span></div>
-            <div class="body">
-              <div class="field"><label>Who is out</label><select id="oooWho"><option>Jacobo M.</option><option>Dana R.</option><option>Steve L.</option><option>Kayla B.</option></select></div>
-              <div class="field"><label>Covered by</label><select id="oooBy"><option>Dana R.</option><option>Steve L.</option><option>Kayla B.</option><option>Jacobo M.</option></select></div>
-              <div class="field"><label>Until</label><input id="oooUntil" type="date" value="2026-12-02"></div>
-              <button class="btn blue sm" onclick="setCoverage()">Assign coverage</button>
-              <div class="note" id="covNote">No coverage set. Tasks assigned to someone who is out are held, not silently missed.</div>
-            </div></div>
           <div class="panel"><div class="head"><h2>Activity log</h2><div class="spacer"></div><span class="chip n">today</span></div>
             <div class="body"><div class="tl" id="actLog"></div></div></div>
         </div>
@@ -538,38 +530,33 @@ tbody tr:hover{background:#FAFBFD}
       </div>
       <div class="panel" style="margin-top:12px"><div class="head"><h2>Lightspeed connection</h2></div><div class="body" id="lsConn"></div></div>
     </section>
-        <section class="view" id="v-messages">
-      <div class="panel"><div class="head"><h2>Team</h2><div class="spacer"></div><span class="chip g">5 online</span>
-        <button class="btn ghost sm" onclick="shareClientTo()">Share a client</button>
-        <button class="btn blue sm" onclick="startCall('Team huddle')">Start video call</button></div>
-        <div class="body"><div class="presence" id="presence"></div></div></div>
-      <div class="panel" style="padding:0"><div class="chatgrid">
-        <div class="mcol" style="padding:8px">
+            <section class="view" id="v-messages">
+      <div class="panel" style="padding:0"><div class="chatgrid" style="grid-template-columns:290px 1fr">
+        <div class="mcol" style="padding:8px;border-right:1px solid var(--line)">
           <div class="mlabel">Direct messages</div>
           <div id="dmList"></div>
           <div class="mlabel" style="margin-top:12px">Channels</div>
           <div id="chanList"></div>
-          <div class="note" style="margin-top:10px">Internal only. Nothing here reaches a client. Pass a client to a teammate and a task opens on their list.</div>
+          <div id="passedMini"></div>
+          <div class="note" style="margin-top:10px">Internal only. Click a name to see what that person is working on right now. Passing a client opens a task on their list.</div>
         </div>
         <div class="mcol" style="padding:0;display:flex;flex-direction:column">
-          <div style="padding:11px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:9px">
-            <div><b id="chanTitle"></b><div style="font-size:11.5px;color:var(--muted)" id="chanSub"></div></div>
-            <div class="spacer"></div><span class="chip n" id="threadMeta"></span>
+          <div id="threadBox" style="display:flex;flex-direction:column;flex:1;min-height:0">
+            <div style="padding:11px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:9px">
+              <div><b id="chanTitle" style="cursor:pointer"></b><div style="font-size:11.5px;color:var(--muted)" id="chanSub"></div></div>
+              <div class="spacer"></div>
+              <button class="btn ghost sm" onclick="passToTeammate()">Pass a client</button>
+              <button class="btn ghost sm" onclick="shareClientTo()">Share a client</button>
+              <button class="btn blue sm" onclick="startCall('Team huddle')">Video call</button>
+            </div>
+            <div class="msgs" id="msgs" style="flex:1"></div>
+            <div style="padding:9px 12px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center">
+              <input id="chatInput" class="search" placeholder="Message the team, Enter to send" onkeydown="if(event.key==='Enter')sendChat()" style="flex:1;max-width:none">
+              <button class="btn ghost sm" onclick="attachToChat()">Attach</button>
+              <button class="btn blue sm" onclick="sendChat()">Send</button>
+            </div>
           </div>
-          <div class="msgs" id="msgs" style="flex:1"></div>
-          <div style="padding:9px 12px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center">
-            <input id="chatInput" class="search" placeholder="Message the team, Enter to send" onkeydown="if(event.key==='Enter')sendChat()" style="flex:1;max-width:none">
-            <button class="btn ghost sm" onclick="shareClientTo()">Client</button>
-            <button class="btn ghost sm" onclick="attachToChat()">Attach</button>
-            <button class="btn blue sm" onclick="sendChat()">Send</button>
-          </div>
-        </div>
-        <div class="mcol">
-          <div class="mlabel">Passed to me</div><div id="passedList"></div>
-          <div class="mlabel" style="margin-top:14px">Upcoming</div><div id="meetList"></div>
-          <div class="note" id="callRecap" style="margin-top:10px"></div>
-          <div class="mlabel" style="margin-top:14px">Video rooms</div>
-          <div class="note">Opens in the browser, no download. Screen share, participants and a running timer, recording off by default. Leaving drops a recap into the thread.</div>
+          <div id="personBox" style="display:none;flex:1;overflow:auto"></div>
         </div>
       </div></div>
     </section>
@@ -1060,7 +1047,7 @@ const PROD=['Jacobo M.','Dana R.','Steve L.','Kayla B.'];
 /* every task can be assigned to any person in the agency, owner included */
 const AGENCY_TEAM=['John Chleboun','Andrew Whitehead'].concat(PROD);
 const CURRENT_USER='John Chleboun';
-let TASK_SCOPE='mine';
+let TASK_SCOPE='mine',TASK_VIEW=null;
 
 let CLIENTS=[],POLICIES=[],TASKS=[],CLAIMS=[],QUOTES=[],ACTLOG=[],SYNCLOG=[],COVERAGE=null,SELECTED_CLIENT=null,DRAWER_TAB='overview',CLIENT_FILTER='all',POL_FILTER='all',MARKETS=[],SELECTED_CAMP=0;
 
@@ -1374,7 +1361,7 @@ function log(m){ACTLOG.unshift([new Date().toTimeString().slice(0,5),m]);renderT
 
 function unlock(){
   const v=(document.getElementById('gateCode').value||'').trim().toLowerCase();
-  if(v===CODE){document.getElementById('gate').remove();renderAll();}
+  if(v===CODE){document.getElementById('gate').remove();renderAll();try{igwOnView(igwView());}catch(e){}}
   else toast('That code is not right');
 }
 NAV.arch=['Architecture','Epic stays the record, Ignite is the layer above it'];
@@ -1963,13 +1950,8 @@ function renderPolicies(){
     <td class="num">${money(v.prem*v.rate)}</td><td><span class="chip ${k2==='Travelers'?'a':'g'}">${k2==='Travelers'?'pending':'paid'}</span></td></tr>`).join('');
 }
 /* ---------- tasks ---------- */
-function taskScope(s){
-  TASK_SCOPE=s;
-  const a=document.getElementById('scopeMine'), b=document.getElementById('scopeAll');
-  if(a)a.classList.toggle('on',s==='mine');
-  if(b)b.classList.toggle('on',s==='all');
-  renderTasks();
-}
+function taskPick(v){TASK_VIEW=v;renderTasks();}
+function taskScope(s){TASK_VIEW=(s==='all')?'__all':CURRENT_USER;renderTasks();}
 function myTasks(){ return TASKS.filter(t=>!t.done&&t.owner===CURRENT_USER); }
 function assignTask(id,who){
   const t=TASKS.find(x=>x.id===id); if(!t||!who||who===t.owner)return;
@@ -1979,17 +1961,28 @@ function assignTask(id,who){
   renderTasks(); renderDash();
 }
 function renderTasks(){
+  if(!TASK_VIEW)TASK_VIEW=CURRENT_USER;
+  const sel=document.getElementById('taskWho');
+  if(sel){sel.innerHTML='<option value="'+CURRENT_USER+'">My tasks ('+CURRENT_USER.split(' ')[0]+')</option>'
+    +AGENCY_TEAM.filter(p=>p!==CURRENT_USER).map(p=>'<option value="'+p+'">'+p+'</option>').join('')
+    +'<option value="__all">Everyone</option>';
+    sel.value=TASK_VIEW;}
   const mine=myTasks();
-  const open=(TASK_SCOPE==='mine')?mine:TASKS.filter(t=>!t.done);
-  const k=[['Open tasks',open.length,'across 4 producers',''],['Due today',open.filter(t=>t.due==='today').length,'before 5pm','dn'],
-    ['Overdue',2,'first contact and a renewal','dn'],['Completed today',6,'calls, texts and documents','up']];
+  const all=TASKS.filter(t=>!t.done);
+  const open=TASK_VIEW==='__all'?all:all.filter(t=>t.owner===TASK_VIEW);
+  const who=TASK_VIEW==='__all'?'the agency':(TASK_VIEW===CURRENT_USER?'you':TASK_VIEW);
+  const k=[['Open tasks',open.length,TASK_VIEW==='__all'?'across the whole team':'on '+(TASK_VIEW===CURRENT_USER?'your':TASK_VIEW.split(' ')[0]+"'s")+' plate',''],
+    ['Due today',open.filter(t=>t.due==='today').length,'before 5pm','dn'],
+    ['Overdue',open.filter(t=>t.due==='overdue'||t.pri==='high').length,'priority or late','dn'],
+    ['Completed today',TASKS.filter(t=>t.done&&(TASK_VIEW==='__all'||t.owner===TASK_VIEW)).length+(TASK_VIEW==='__all'?6:0),'calls, texts and documents','up']];
   document.getElementById('taskKpis').innerHTML=k.map(x=>`<div class="card"><div class="lab">${x[0]}</div><div class="val">${x[1]}</div><div class="delta ${x[3]}">${x[2]}</div></div>`).join('');
-  document.getElementById('taskCount').textContent=open.length+(TASK_SCOPE==='mine'?' mine':' open');
-  const others=TASKS.filter(t=>!t.done&&t.owner!==CURRENT_USER).length;
+  document.getElementById('taskCount').textContent=open.length+' open';
   const sn=document.getElementById('taskScopeNote');
-  if(sn)sn.innerHTML=TASK_SCOPE==='mine'
-    ? 'Showing work assigned to <b>'+CURRENT_USER+'</b>. '+others+' open task'+(others===1?'':'s')+' sit with the rest of the team. Change the dropdown on any row to hand a task to Andrew or anyone else, and it leaves your list.'
-    : 'Showing every open task in the agency. Assigning one to a teammate removes it from the other person\'s list and puts it on the new owner\'s dashboard.';
+  if(sn)sn.innerHTML=TASK_VIEW==='__all'
+    ? 'Showing every open task in the agency. Change the dropdown on any row to hand it to someone else and it moves to their list.'
+    : (TASK_VIEW===CURRENT_USER
+      ? 'Showing work assigned to <b>'+CURRENT_USER+'</b>. Pick a teammate in the menu above to see what is on their plate today.'
+      : 'Showing what <b>'+TASK_VIEW+'</b> has on their plate today. Change the dropdown on a row to take it or hand it to someone else.');
   document.getElementById('taskBody').innerHTML=open.map(t=>{const c=byId(t.clientId);
     return `<tr><td><b>${c.name}</b><div style="font-size:11px;color:var(--muted)">${t.type}</div></td>
     <td style="font-size:12px">${t.reason}${t.pri==='high'?' <span class="pill">priority</span>':''}</td>
@@ -2003,7 +1996,6 @@ function renderTasks(){
     return `<tr><td><b>${c.name}</b></td><td>${p.carrier} ${p.line}</td><td class="num">${money(p.premium/12)}</td>
     <td><span class="chip r">card expired</span></td><td><button class="btn sm ghost" onclick="payNow('${p.id}')">Take payment</button></td></tr>`}).join('')
     ||'<tr><td colspan="5" style="color:var(--muted)">No payments at risk.</td></tr>';
-  document.getElementById('covNote').textContent=COVERAGE?`${COVERAGE.who} is out until ${COVERAGE.until}. ${COVERAGE.by} receives those tasks and approvals route to them.`:'No coverage set. Tasks assigned to someone who is out are held, not silently missed.';
   document.getElementById('actLog').innerHTML=ACTLOG.slice(0,8).map(a=>`<div class="ev"><b>${a[1]}</b><div class="w">${a[0]}</div></div>`).join('');
 }
 function doneTask(id){
@@ -2225,6 +2217,7 @@ function igwOpen(){
   const i=document.getElementById('igwIn'); if(i) setTimeout(function(){i.focus();},120);
 }
 function igwClose(){
+  try{IGW_DISMISS[igwView()]=1;}catch(e){}
   const w=document.getElementById('igw'); if(w) w.classList.remove('on');
   const b=document.getElementById('igwBtn'); if(b) b.style.display='flex';
 }
@@ -2236,13 +2229,33 @@ function igwTipShow(msg){
   clearTimeout(IGW_TIP_T);
   IGW_TIP_T=setTimeout(function(){t.classList.remove('on');},7000);
 }
+function igwModalOpen(){
+  const m=document.getElementById('modal'); if(m&&m.classList.contains('open'))return true;
+  const g=document.getElementById('gate'); if(g&&getComputedStyle(g).display!=='none'&&g.offsetParent!==null)return true;
+  const c=document.getElementById('call'); if(c&&c.classList.contains('on'))return true;
+  return false;
+}
+let IGW_AUTO_T=null, IGW_DISMISS={};
 function igwOnView(v){
   igwBuild();
   const w=document.getElementById('igw');
+  clearTimeout(IGW_AUTO_T);
+  if(v==='ignite'){ if(w&&w.classList.contains('on'))igwClose(); const b=document.getElementById('igwBtn'); if(b)b.style.display='none'; return; }
   if(w&&w.classList.contains('on')){renderIgw();return;}
-  if(IGW_SEEN[v])return;
-  IGW_SEEN[v]=1;
-  igwTipShow('How can I assist on '+((IGW_CTX[v]||v))+'?');
+  const b=document.getElementById('igwBtn'); if(b)b.style.display='flex';
+  IGW_AUTO_T=setTimeout(function(){
+    if(igwView()!==v)return;
+    if(IGW_DISMISS[v])return;
+    if(igwModalOpen()){ IGW_AUTO_T=setTimeout(function(){ if(igwView()===v&&!IGW_DISMISS[v]&&!igwModalOpen())igwOpenAuto(); },2000); return; }
+    igwOpenAuto();
+  },2500);
+}
+function igwOpenAuto(){
+  const w=document.getElementById('igw'); if(!w||w.classList.contains('on'))return;
+  w.classList.add('on');
+  const b=document.getElementById('igwBtn'); if(b)b.style.display='none';
+  const t=document.getElementById('igwTip'); if(t)t.classList.remove('on');
+  renderIgw();
 }
 
 function renderIgw(){
@@ -2285,7 +2298,7 @@ function igwSend(preset){
     window.go=function(v){ _go(v); try{igwOnView(v);}catch(e){} };
   }
   document.addEventListener('DOMContentLoaded',function(){ setTimeout(igwBuild,900); });
-  setTimeout(function(){ try{igwBuild();}catch(e){} },1400);
+  setTimeout(function(){ try{igwBuild();igwOnView(igwView());}catch(e){} },300);
 })();
 
 
@@ -3743,7 +3756,7 @@ const MEETINGS=[
   {t:'Carrier integration standup',when:'Tomorrow 9:00 AM',who:'Kelsey, Steve',live:0}
 ];
 let CH=0, IN_CALL=false, CALL_T=0, CALL_H=null, MUTED=false, CAM=false;
-/* ---------- internal team messenger: direct messages, channels, client handoffs ---------- */
+/* ---------- internal team messenger: direct messages, channels, handoffs, teammate activity ---------- */
 function handoffs(){try{return JSON.parse(localStorage.getItem('ignite_handoffs_v1')||'[]')}catch(e){return []}}
 function addHandoff(o){const a=handoffs();a.push(o);try{localStorage.setItem('ignite_handoffs_v1',JSON.stringify(a))}catch(e){}}
 function importHandoffs(){handoffs().filter(h=>h.to===CURRENT_USER).forEach(h=>{if(!TASKS.some(t=>t.id===h.id))TASKS.push({id:h.id,clientId:h.clientId,reason:h.reason,due:'today',owner:h.to,type:'handoff',pri:'high',done:false})})}
@@ -3759,11 +3772,20 @@ const MSG_THREADS=(()=>{
     {w:CURRENT_USER,t:'8:02 AM',x:'Check the quote desk, two are waiting on carrier answers.'}];
   return all;
 })();
-let MSG_CUR='ch|'+TEAMCHANS[0].id;
+let MSG_CUR='ch|'+TEAMCHANS[0].id, PERSON_SEL=null;
 function threadById(id){return MSG_THREADS.find(t=>t.id===id)}
 function markRead(id){const m=readMap();const t=threadById(id);if(t){m[id]=t.msgs.length;try{localStorage.setItem('ignite_msg_read',JSON.stringify(m))}catch(e){}}}
 function unreadOf(t){if(t.id===MSG_CUR)return 0;const m=readMap();return Math.max(0,t.msgs.length-(m[t.id]||0))}
-function lastOf(t){const m=t.msgs[t.msgs.length-1];if(!m)return 'No messages yet';return (m.w.split(' ')[0]+': '+(m.card?'[client] ':'')+m.x).slice(0,52)}
+function lastOf(t){const m=t.msgs[t.msgs.length-1];if(!m)return 'No messages yet';return (m.w.split(' ')[0]+': '+(m.card?'[client] ':'')+m.x).slice(0,50)}
+function personOf(n){return TEAM.find(p=>p.n===n)||{n:n,r:'Teammate',s:'Available',c:'var(--green)'}}
+function perfFor(n){try{const q=n.split(' ');const key=q[0]+' '+(q[1]||'')[0]+'.';return (typeof PROD_PERF!=='undefined'?PROD_PERF:[]).find(p=>p.n===key)||null}catch(e){return null}}
+function doingNow(n){
+  const p=personOf(n), cl=CLIENTS.filter(c=>c.owner===n);
+  if(/call/i.test(p.s))return 'On a call with '+(cl[0]?cl[0].name:'a client')+', logged and running';
+  if(/huddle/i.test(p.s))return 'In a huddle, back at the desk shortly';
+  if(/focus/i.test(p.s))return 'Focused block, notifications paused';
+  return 'At the desk, '+(cl.length?cl.length+' client'+(cl.length===1?'':'s')+' on the book':'no clients assigned yet');
+}
 function cardHTML(cid,note){
   const c=byId(cid)||{name:'Client',city:'',tag:''};
   const prem=POLICIES.filter(p=>p.clientId===cid).reduce((s,p)=>s+p.premium,0);
@@ -3773,44 +3795,73 @@ function cardHTML(cid,note){
    +(note?'<div style="font-size:12px;margin-top:5px">'+note+'</div>':'')
    +'<div style="font-size:11.5px;color:var(--muted);margin-top:4px">'+(prem?money(prem)+' premium':'no premium yet')+' &middot; '+qs+' quote'+(qs===1?'':'s')+' &middot; owner '+(c.owner||'-')+'</div>'
    +'<div style="margin-top:7px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm ghost" onclick="openClient(\''+cid+'\')">Open record</button>'
-   +'<button class="btn sm ghost" onclick="passClient(\''+cid+'\')">Pass to teammate</button>'
-   +'<button class="btn sm ghost" onclick="quoteFor(\''+cid+'\')">Quote</button></div></div>';
+   +'<button class="btn sm ghost" onclick="passClient(\''+cid+'\')">Pass to a teammate</button></div></div>';
 }
 function renderMessages(){
-  document.getElementById('presence').innerHTML=TEAM.map(p=>'<div class="pchip"><div class="av">'+p.n.split(' ').map(x=>x[0]).join('')+'</div><div><div style="font-weight:700">'+p.n+'</div><div style="font-size:10px;color:var(--muted)">'+p.r+' &middot; '+p.s+'</div></div><i style="background:'+p.c+'"></i></div>').join('');
-  const dm=MSG_THREADS.filter(t=>t.kind==='dm'),chs=MSG_THREADS.filter(t=>t.kind==='ch');
-  const item=t=>{const u=unreadOf(t);
-    return '<div class="folder '+(t.id===MSG_CUR?'on':'')+'" onclick="openThread(\''+t.id+'\')"><div style="min-width:0;width:100%">'
-      +'<div style="display:flex;align-items:center;gap:6px"><span>'+t.n+'</span>'+(u?'<span class="chip r">'+u+'</span>':'')+'</div>'
-      +'<div style="font-size:10.5px;color:var(--muted);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+lastOf(t)+'</div></div></div>'};
+  const dm=MSG_THREADS.filter(t=>t.kind==='dm'), chs=MSG_THREADS.filter(t=>t.kind==='ch');
+  const item=t=>{const u=unreadOf(t), p=t.kind==='dm'?personOf(t.n):null;
+    return '<div class="folder '+(t.id===MSG_CUR&&!PERSON_SEL?'on':'')+'" onclick="openThread(\''+t.id+'\')"><div style="min-width:0;width:100%">'
+      +'<div style="display:flex;align-items:center;gap:6px">'+(p?'<i style="width:7px;height:7px;border-radius:50%;background:'+p.c+';display:inline-block"></i>':'')
+      +'<span>'+t.n+'</span>'+(u?'<span class="chip r" style="margin-left:auto">'+u+'</span>':'')+'</div>'
+      +'<div style="font-size:10.5px;color:var(--muted);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(p?p.s+' &middot; ':'')+lastOf(t)+'</div></div></div>'};
   document.getElementById('dmList').innerHTML=dm.map(item).join('');
   document.getElementById('chanList').innerHTML=chs.map(item).join('');
-  const c=threadById(MSG_CUR)||MSG_THREADS[0];
-  document.getElementById('chanTitle').textContent=c.n;
-  document.getElementById('chanSub').textContent=c.d||'';
-  document.getElementById('threadMeta').textContent=c.kind==='dm'?'direct message':'team channel';
-  document.getElementById('msgs').innerHTML=c.msgs.map(m=>{
-    const mine=m.w===CURRENT_USER;
-    return '<div class="msg'+(mine?' mine':'')+'"><div class="av">'+m.w.split(' ').map(x=>x[0]).join('')+'</div><div><div class="who">'+m.w+'<span class="tm">'+m.t+'</span></div>'
-      +'<div class="tx">'+m.x+'</div>'+(m.card?cardHTML(m.card,''):'')+'</div></div>';
-  }).join('')||'<div class="note">No messages in here yet. Say something.</div>';
-  const box=document.getElementById('msgs'); box.scrollTop=box.scrollHeight;
-  markRead(c.id);
+  const passed=TASKS.filter(t=>t.type==='handoff'&&t.owner===CURRENT_USER&&!t.done);
+  const pm=document.getElementById('passedMini');
+  if(pm)pm.innerHTML=passed.length?'<div class="note" style="margin-top:10px;background:#FFF4F2;border-color:#F3C8C2"><b>Passed to you: '+passed.length+'</b><div style="margin-top:5px;font-size:11.5px">'+passed.slice(0,3).map(t=>((byId(t.clientId)||{}).name||'Client')).join(', ')+'</div><div style="margin-top:6px"><button class="btn sm ghost" onclick="go(\'tasks\')">Open tasks</button></div></div>':'';
+  const box=document.getElementById('threadBox'), pb=document.getElementById('personBox');
+  if(PERSON_SEL){ if(box)box.style.display='none'; if(pb){pb.style.display='block';pb.innerHTML=personHTML(PERSON_SEL);} }
+  else {
+    if(box)box.style.display='flex'; if(pb)pb.style.display='none';
+    const c=threadById(MSG_CUR)||MSG_THREADS[0];
+    const ttl=document.getElementById('chanTitle');
+    ttl.textContent=c.n;
+    ttl.onclick=c.kind==='dm'?()=>openTeammate(c.n):null;
+    ttl.title=c.kind==='dm'?'See what '+c.n+' is working on':'';
+    document.getElementById('chanSub').textContent=(c.kind==='dm'?personOf(c.n).s+' &middot; ':'')+(c.d||'');
+    document.getElementById('chanSub').innerHTML=(c.kind==='dm'?personOf(c.n).s+' &middot; ':'')+(c.d||'');
+    document.getElementById('msgs').innerHTML=c.msgs.map(m=>{
+      const mine=m.w===CURRENT_USER;
+      return '<div class="msg'+(mine?' mine':'')+'"><div class="av">'+m.w.split(' ').map(x=>x[0]).join('')+'</div><div><div class="who">'+m.w+'<span class="tm">'+m.t+'</span></div>'
+        +'<div class="tx">'+m.x+'</div>'+(m.card?cardHTML(m.card,''):'')+'</div></div>';
+    }).join('')||'<div class="note">No messages in here yet. Say something.</div>';
+    const mb=document.getElementById('msgs'); mb.scrollTop=mb.scrollHeight;
+    markRead(c.id);
+  }
   const total=MSG_THREADS.reduce((s,t)=>s+unreadOf(t),0);
   const badge=document.getElementById('msgBadge');
   if(badge){badge.textContent=total;badge.style.display=total?'inline-block':'none';}
-  document.getElementById('meetList').innerHTML=MEETINGS.map(m=>'<div class="pol" style="background:#fff">'
-    +'<div class="r1"><span class="car">'+m.t+'</span><span class="chip '+(m.live?'g':'n')+'">'+(m.live?'starting':'scheduled')+'</span></div>'
-    +'<div class="meta">'+m.when+' &middot; '+m.who+'</div><div class="acts"><button onclick="startCall(\''+m.t.replace(/'/g,'')+'\')">Join video room</button></div></div>').join('');
-  document.getElementById('callRecap').innerHTML='<b>Last call:</b> '+(CALL_RECAPS.length?CALL_RECAPS[0]:'Daily huddle, 12 min, 5 attendees, recap posted to # front-desk.');
-  const mine=TASKS.filter(t=>t.type==='handoff'&&t.owner===CURRENT_USER&&!t.done);
-  const pl=document.getElementById('passedList');
-  if(pl)pl.innerHTML=mine.length?mine.map(t=>{const cl=byId(t.clientId)||{name:'Client'};
-    return '<div class="pol" style="background:#fff"><div class="r1"><span class="car">'+cl.name+'</span><span class="chip r">passed</span></div>'
-    +'<div class="meta">'+t.reason+'</div><div class="acts"><button onclick="openClient(\''+t.clientId+'\')">Pick it up</button></div></div>'}).join('')
-    :'<div class="note">Nothing passed to you right now.</div>';
 }
-function openThread(id){MSG_CUR=id;const t=threadById(id);if(t&&t.kind==='ch'){const i=TEAMCHANS.findIndex(x=>('ch|'+x.id)===id);if(i>=0)CH=i;}renderMessages();}
+function personHTML(n){
+  const p=personOf(n), perf=perfOf(n);
+  const cl=CLIENTS.filter(c=>c.owner===n);
+  const open=TASKS.filter(t=>t.owner===n&&!t.done);
+  const prem=cl.reduce((s,c)=>s+POLICIES.filter(x=>x.clientId===c.id).reduce((a,b)=>a+b.premium,0),0);
+  const stat=(l,v,s)=>'<div style="flex:1;min-width:104px;background:#F7F9FC;border:1px solid var(--line);border-radius:9px;padding:8px 10px"><div style="font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:800">'+l+'</div><div style="font-size:17px;font-weight:800;margin-top:2px">'+v+'</div><div style="font-size:10.5px;color:var(--muted)">'+s+'</div></div>';
+  return '<div style="padding:14px 16px">'
+   +'<div style="display:flex;align-items:center;gap:10px"><div class="av" style="width:38px;height:38px;font-size:14px">'+n.split(' ').map(x=>x[0]).join('')+'</div>'
+   +'<div><div style="font-size:16px;font-weight:800">'+n+'</div><div style="font-size:11.5px;color:var(--muted)">'+p.r+'</div></div>'
+   +'<div class="spacer"></div><span class="chip g">'+p.s+'</span></div>'
+   +'<div style="margin-top:12px;background:#FFF8E8;border:1px solid #F0DFB8;color:#6B5320;border-radius:9px;padding:9px 11px;font-size:12.5px"><b>Right now:</b> '+doingNow(n)+'</div>'
+   +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'
+   +stat('Calls out',perf?perf.out:'-','this month')+stat('Calls in',perf?perf.inn:'-','this month')
+   +stat('Connect rate',perf?Math.round(perf.conn/perf.out*100)+'%':'-','of dials')+stat('Talk time',perf?Math.round(perf.talk/60)+'h':'-','this month')
+   +stat('Open tasks',open.length,'assigned to them')+stat('Book',cl.length?money(prem):'$0',cl.length+' client'+(cl.length===1?'':'s'))+'</div>'
+   +'<div style="margin-top:14px"><div class="mlabel">What they are working today</div>'
+   +(open.length?open.slice(0,5).map(t=>{const c=byId(t.clientId)||{name:'Client'};
+      return '<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)"><span class="chip '+(t.pri==='high'?'r':'n')+'">'+t.due+'</span><div style="flex:1;font-size:12.5px"><b>'+c.name+'</b> &middot; '+t.reason+'</div><button class="btn sm ghost" onclick="openClient(\''+t.clientId+'\')">Open</button></div>'}).join('')
+      :'<div class="note">Nothing open on their list right now.</div>')
+   +'</div>'
+   +'<div style="margin-top:14px"><div class="mlabel">Clients on their book</div>'
+   +(cl.length?cl.slice(0,6).map(c=>'<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)"><div style="flex:1;font-size:12.5px"><b>'+c.name+'</b> <span style="color:var(--muted)">'+(c.city||'')+'</span></div><button class="btn sm ghost" onclick="openClient(\''+c.id+'\')">Open</button></div>').join('')
+      :'<div class="note">No clients assigned.</div>')
+   +'</div>'
+   +'<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn blue sm" onclick="openThread(\'dm|'+n+'\')">Message '+n.split(' ')[0]+'</button>'
+   +'<button class="btn ghost sm" onclick="passToTeammate(\''+n+'\')">Pass a client to '+n.split(' ')[0]+'</button>'
+   +'<button class="btn ghost sm" onclick="openThread(\'dm|'+n+'\')">Back to messages</button></div></div>';
+}
+function openTeammate(n){if(!n){const t=threadById(MSG_CUR);if(!t||t.kind!=='dm'){toast('Open a direct message first, or pick a name on the left');return;}n=t.n;}PERSON_SEL=n;renderMessages();}
+function openThread(id){PERSON_SEL=null;MSG_CUR=id;const t=threadById(id);if(t&&t.kind==='ch'){const i=TEAMCHANS.findIndex(x=>('ch|'+x.id)===id);if(i>=0)CH=i;}renderMessages();}
 function sendChat(){
   const el=document.getElementById('chatInput');const v=(el.value||'').trim();
   if(!v){toast('Type a message first');return;}
@@ -3825,7 +3876,7 @@ function sendChat(){
       :/call|phone|text/i.test(v)?'Calling now, I will log the notes in the record.'
       :'Understood.';
     th.msgs.push({w:th.n,t:tstamp(),x:line});
-    msgSave(); if(MSG_CUR===th.id)renderMessages(); else renderMessages();
+    msgSave();renderMessages();
     if(MSG_CUR!==th.id)toast(th.n.split(' ')[0]+' replied');
   },2400);
 }
@@ -3837,25 +3888,31 @@ function attachToChat(){
 function quoteFor(cid){const c=byId(cid)||{};window.open('quote.html?by='+encodeURIComponent(CURRENT_USER)+(c.name?'&name='+encodeURIComponent(c.name):''),'ignite_quote','width=1120,height=880,menubar=no,toolbar=no');}
 function shareClientTo(){
   const names=CLIENTS.slice(0,40).map(c=>'<option value="'+c.id+'">'+c.name+' &middot; '+(c.city||'')+'</option>').join('');
-  const to=TEAM.filter(p=>p.n!==CURRENT_USER).map(p=>'<option>'+p.n+'</option>').join('');
-  shellModal('Share a client in the team thread','Internal only, nothing here reaches the client. Pass it to a teammate and a task opens on their list.',
+  shellModal('Share a client in the thread','Internal only, nothing here reaches the client.',
     '<div class="field"><label>Client</label><select id="shClient">'+names+'</select></div>'
    +'<div class="field"><label>Note for the team</label><input id="shNote" placeholder="What the next person needs to know"></div>'
-   +'<div class="field"><label>Pass it to (optional)</label><select id="shPass"><option value="">Nobody, just post it</option>'+to+'</select></div>'
    +'<div style="display:flex;gap:8px;margin-top:10px"><button class="btn blue" onclick="shareGo()">Post to thread</button><button class="btn ghost" onclick="closeModal()">Cancel</button></div>');
 }
 function shareGo(){
   const cid=document.getElementById('shClient').value;
   const note=(document.getElementById('shNote').value||'').trim();
-  const pass=document.getElementById('shPass').value;
   closeModal();
-  if(pass){passClient(cid,pass,note);return;}
   const t=threadById(MSG_CUR);
   t.msgs.push({w:CURRENT_USER,t:tstamp(),x:note||'Sharing this client for the team.',card:cid});
   msgSave();renderMessages();
   act(cid,'messages','Shared '+((byId(cid)||{}).name||'a client')+' in '+t.n);
   toast('Posted to '+t.n);
 }
+function passToTeammate(who){
+  const names=CLIENTS.slice(0,40).map(c=>'<option value="'+c.id+'">'+c.name+' &middot; '+(c.city||'')+'</option>').join('');
+  const to=TEAM.filter(p=>p.n!==CURRENT_USER).map(p=>'<option'+(p.n===who?' selected':'')+'>'+p.n+'</option>').join('');
+  shellModal('Pass a client to a teammate','The client moves to their book, a task opens on their list, and the card lands in their direct messages.',
+    '<div class="field"><label>Client</label><select id="ptClient">'+names+'</select></div>'
+   +'<div class="field"><label>Pass to</label><select id="ptWho">'+to+'</select></div>'
+   +'<div class="field"><label>What they need to do</label><input id="ptNote" placeholder="Pick up the quote, call about the renewal"></div>'
+   +'<div style="display:flex;gap:8px;margin-top:10px"><button class="btn blue" onclick="passGo2()">Pass it</button><button class="btn ghost" onclick="closeModal()">Cancel</button></div>');
+}
+function passGo2(){passClient(document.getElementById('ptClient').value,document.getElementById('ptWho').value,document.getElementById('ptNote').value);}
 function passClient(cid,who,note){
   if(!who){
     const to=TEAM.filter(p=>p.n!==CURRENT_USER).map(p=>'<option>'+p.n+'</option>').join('');
@@ -3870,6 +3927,7 @@ function passClient(cid,who,note){
   const id='H'+Date.now();
   addHandoff({id:id,clientId:cid,reason:reason,to:who,from:CURRENT_USER,at:new Date().toISOString()});
   TASKS.push({id:id,clientId:cid,reason:reason,due:'today',owner:who,type:'handoff',pri:'high',done:false});
+  try{c.owner=who;}catch(e){}
   const t=threadById('dm|'+who)||threadById(MSG_CUR);
   if(t)t.msgs.push({w:CURRENT_USER,t:tstamp(),x:'Passing this to you. '+reason,card:cid});
   msgSave();closeModal();
