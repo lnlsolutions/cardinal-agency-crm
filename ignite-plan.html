@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>Agency Ignite 360 - Build Plan</title>
+<html><head><meta charset="utf-8"><title>Agency Ignite 360 - Build Plan and cost breakdown</title>
 <style>
   @page { size: Letter; margin: 20mm 18mm 18mm 18mm; }
   body { font-family: Georgia, 'Times New Roman', serif; color: #16181c; font-size: 10.4pt; line-height: 1.52; margin: 0; }
@@ -22,7 +22,7 @@
 <div class="head">
   <div class="brand">LNL Solutions &middot; Agency Ignite 360</div>
   <h1>Build Plan</h1>
-  <div class="meta">Cardinal Insurance Group as the first agency &middot; launch February 1, 2027 &middot; November 30, 2026</div>
+  <div class="meta">Cardinal Insurance Group as the first agency &middot; launch February 1, 2027 &middot; updated December 1, 2026</div>
 </div>
 
 <h2>1. What this is</h2>
@@ -89,9 +89,50 @@
 
 <p>The next step is the list in section seven. Every item on it unblocks work that is otherwise waiting, and the first two are the ones that decide how much of Epic is live at launch.</p>
 
+<h2>9. The 640 hours, and what they are worth</h2>
+<p>The build is 640 hours of engineering. Those hours are contributed as our share of the build investment rather than invoiced to you by the hour. That is not a deferred invoice and it is not free: it is how the platform gets built without putting the whole cost on Cardinal at the start.</p>
+<table>
+<tr><th>Workstream</th><th class="r">Hours</th><th>What it covers</th></tr>
+<tr><td>Discovery, scope and data model</td><td class="r">40</td><td>Entity design, tenant model, field mapping, the decisions that are expensive to change later</td></tr>
+<tr><td>CRM core</td><td class="r">120</td><td>Clients, policies, quotes, claims, payments, tasks, documents, activity</td></tr>
+<tr><td>Marketing, campaigns and attribution</td><td class="r">70</td><td>Campaign cockpit, attribution spine, funnel, speed to lead, creative, scorecard, client report</td></tr>
+<tr><td>Calling, texting, recording, transcription</td><td class="r">60</td><td>Telnyx webhooks, recordings, Deepgram diarization, text threads, KPI rollup</td></tr>
+<tr><td>Capture, verification and reviews</td><td class="r">45</td><td>Lead sources, client verification links, declaration extraction, review engine</td></tr>
+<tr><td>Ignite AI, approvals and audit</td><td class="r">80</td><td>Assistant with system access, proposal queue, approval gates, activity log, SOP grounding</td></tr>
+<tr><td>Email and calendar integration</td><td class="r">55</td><td>Microsoft Graph and Google, client matching, drafts in the employee mailbox, approve to send</td></tr>
+<tr><td>AMS sync</td><td class="r">70</td><td>Epic connection, common internal model, Epic REST when approved</td></tr>
+<tr><td>Documents, ACORD and certificates</td><td class="r">45</td><td>ACORD 25, 125, 126 prefill, certificate issuance, version history</td></tr>
+<tr><td>Security, roles and multi-tenancy</td><td class="r">40</td><td>Tenant isolation, permissions, encryption, audit trail, secrets handling</td></tr>
+<tr><td>QA, click audit and polish</td><td class="r">15</td><td>Every control exercised on both portals, zero dead buttons</td></tr>
+<tr class="tot"><td>Total build</td><td class="r">640</td><td>Roughly 16 working weeks for one senior builder</td></tr>
+</table>
+<p>At the rates this work is normally bought at it runs between $64,000 and $128,000, before any licensing or integration fees. It is contributed as our share rather than billed to you by the hour.</p>
+<table>
+<tr><th>Rate</th><th class="r">640 hours</th><th>Read</th></tr>
+<tr><td>Independent contractor, $100/hr</td><td class="r">$64,000</td><td>Ordinary freelance rate for this stack</td></tr>
+<tr><td>Small software firm, $150/hr</td><td class="r">$96,000</td><td>Plus project management and discovery billed separately</td></tr>
+<tr><td>Specialist insurtech shop, $200/hr</td><td class="r">$128,000</td><td>Before any licensing or integration fees</td></tr>
+</table>
+
+<h2>10. Where Cardinal's $13,800 goes</h2>
+<p>Cardinal's cash contribution is $13,800. It covers a little over half of the systems and security block, itemised line by line below. The balance of the systems cost, the whole of the engineering hours and the contingency stay with us.</p>
+<table>
+<tr><th>Line</th><th class="r">Cardinal's share</th><th>What it buys</th></tr>
+<tr><td>Cloud compute and database</td><td class="r">$3,060</td><td>Application servers, managed database and staging for the first agency</td></tr>
+<tr><td>Build structure and configuration</td><td class="r">$3,240</td><td>Tenant structure, carrier panel, Epic mirror, the environment Cardinal runs in</td></tr>
+<tr><td>Independent penetration test</td><td class="r">$2,920</td><td>Third party test plus two remediation rounds before client PII lands</td></tr>
+<tr><td>WAF, monitoring, logging and uptime</td><td class="r">$1,530</td><td>Blocking attacks, alerting on failure, keeping the audit trail</td></tr>
+<tr><td>CI/CD, staging and tooling</td><td class="r">$1,270</td><td>Safe deploys, rollback and preview environments</td></tr>
+<tr><td>Object storage and backups</td><td class="r">$760</td><td>Recordings, documents, nightly backups and restore testing</td></tr>
+<tr><td>Secrets vault and key management</td><td class="r">$640</td><td>API keys and carrier credentials never touch client-side code</td></tr>
+<tr><td>Domain, TLS and transactional email</td><td class="r">$380</td><td>Deliverability and trust</td></tr>
+<tr><td><b>Total</b></td><td class="r"><b>$13,800</b></td><td>The balance of the build stays with us</td></tr>
+</table>
+<div class="box"><p style="margin:0"><b>What is not charged to Cardinal:</b> the 640 hours of engineering, the other half of the systems and security block, and the contingency. Those sit on LNL's side of the build. The completion payment and the monthly maintenance already agreed are separate and unchanged.</p></div>
+
 <div class="sig">
   <b>Kelsey T</b><br>LNL Solutions<br>lnlsolutions@proton.me &middot; (480) 274-2363
 </div>
-<div class="foot">Agency Ignite 360 &middot; Build Plan &middot; November 30, 2026</div>
+<div class="foot">Agency Ignite 360 &middot; Build Plan and cost breakdown &middot; December 1, 2026</div>
 
 </body></html>
