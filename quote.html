@@ -78,9 +78,10 @@ footer{padding:0 20px 22px;font-size:11px;color:var(--muted);line-height:1.6}
   <div>
     <div class="panel"><div class="head"><h2>1 · Who is being quoted</h2><div class="spacer"></div><span class="chip b" id="whoChip">new applicant</span></div>
       <div class="body">
-        <div class="grid2">
+        <div class="grid3">
           <div class="field"><label>Applicant name</label><input id="f_name" placeholder="Full name or business name" oninput="sync()"></div>
           <div class="field"><label>Line of business</label><select id="f_line" onchange="setLine()"></select></div>
+          <div class="field"><label>Quoting to</label><select id="f_carrier" onchange="setCarrier()"></select></div>
         </div>
         <div class="grid3">
           <div class="field"><label>Mobile</label><input id="f_phone" placeholder="(480) 000-0000" oninput="sync()"></div>
@@ -96,6 +97,7 @@ footer{padding:0 20px 22px;font-size:11px;color:var(--muted);line-height:1.6}
 
     <div class="panel"><div class="head"><h2>2 · What each carrier needs</h2><div class="spacer"></div><span class="chip" id="needChip"></span></div>
       <div class="body" id="fields"></div>
+      <div class="body" id="packetBox" style="display:none;border-top:1px solid var(--line)"></div>
       <div class="body" style="border-top:1px solid var(--line)"><div class="note" id="rateNote">Every question below is on the screen because a named carrier asks it. Nothing is asked for the sake of asking, and the same answer is reused by every carrier that wants it.</div></div></div>
 
     <div class="panel"><div class="head"><h2>3 · Send to the carriers</h2><div class="spacer"></div><span class="chip" id="mktChip">nothing sent</span></div>
@@ -546,21 +548,56 @@ function declineFor(c){
 }
 function hash(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h}
 
+function carrier(){var e=document.getElementById('f_carrier');return e?e.value:''}
+function fillCarrierOptions(){
+  var e=document.getElementById('f_carrier'); if(!e)return;
+  var cur=e.value, ms=(MARKETS[line()]||[]).map(function(m){return m[0]});
+  e.innerHTML='<option value="">All carriers · general</option>'+ms.map(function(c){return '<option value="'+c+'">'+c+'</option>'}).join('');
+  e.value=ms.indexOf(cur)>=0?cur:'';
+}
+function setCarrier(){renderFields();sync()}
+function fieldHTML(f,c){
+  var id='f_'+f.k;
+  var body=f.t==='sel'
+    ? '<select id="'+id+'" onchange="sync()"><option value="">Select</option>'+f.o.map(function(o){return '<option>'+o+'</option>'}).join('')+'</select>'
+    : '<input id="'+id+'" '+(f.t==='num'?'inputmode="numeric"':'')+' placeholder="'+(f.ph||'')+'" oninput="sync()">';
+  var who=c?('required by '+c):('asked by '+((f.need||f.only||[]).join(', ')));
+  return '<div class="field"><label>'+f.l+'</label>'+body+'<div class="hintline">'+who+'</div></div>';
+}
+function packetHTML(c){
+  var keys=needFor(c);
+  var rows=keys.map(function(k){return '<tr><td style="font-size:11.5px">'+fname(k)+'</td><td style="font-size:11.5px;font-weight:700">'+(val(k)||'<span style="color:#B3261E">missing</span>')+'</td></tr>'}).join('');
+  var miss=keys.filter(function(k){return !filled(k)}).length;
+  return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:7px"><b style="font-size:12px">Submission packet · '+c+'</b>'
+   +'<span class="chip '+(miss?'a':'g')+'">'+(miss?miss+' still missing':'complete')+'</span><div class="spacer"></div>'
+   +'<button class="btn ghost sm" onclick="copyPacket(\''+c+'\')">Copy answers</button></div>'
+   +'<table style="width:100%"><tbody>'+rows+'</tbody></table>'
+   +'<div class="hintline">In the order this carrier asks. Open the portal, paste, review, submit as the licensed producer.</div>';
+}
+function copyPacket(c){
+  var txt=needFor(c).map(function(k){return fname(k)+': '+(val(k)||'')}).join('\n');
+  try{navigator.clipboard.writeText(txt);toast('Answers copied for '+c)}catch(e){toast('Copy blocked, read it from the packet')}
+}
+function renderFields(){
+  var c=carrier(), box=document.getElementById('fields'), pk=document.getElementById('packetBox');
+  if(c){
+    var keys=needFor(c);
+    var fs=(FIELDS[line()]||[]).filter(function(f){return keys.indexOf(f.k)>=0});
+    var ex=(EXTRA[line()]||[]).filter(function(f){return (f.only||[]).indexOf(c)>=0});
+    var all=fs.concat(ex);
+    box.innerHTML=all.length?all.map(function(f){return fieldHTML(f,c)}).join(''):'<div class="note">Nothing beyond the applicant block on this line for '+c+'.</div>';
+    if(pk){pk.style.display='block';pk.innerHTML=packetHTML(c)}
+  } else {
+    box.innerHTML=(FIELDS[line()]||[]).map(function(f){return fieldHTML(f,'')}).join('')
+      +((EXTRA[line()]||[]).length?'<div style="margin-top:6px;padding-top:9px;border-top:1px solid var(--line)"><div class="note" style="font-weight:800;text-transform:uppercase;letter-spacing:.05em;font-size:10px;color:#22314A;margin-bottom:7px">Only some carriers ask these</div>'+(EXTRA[line()]||[]).map(function(f){return fieldHTML(f,'')}).join('')+'</div>':'');
+    if(pk)pk.style.display='none';
+  }
+}
 function setLine(){
   RESULT={};CHOSEN=null;RUNNING={};
-  const one=f=>{
-    const id='f_'+f.k;
-    const body=f.t==='sel'
-      ? '<select id="'+id+'" onchange="sync()"><option value="">Select</option>'+f.o.map(o=>'<option>'+o+'</option>').join('')+'</select>'
-      : '<input id="'+id+'" '+(f.t==='num'?'inputmode="numeric"':'')+' placeholder="'+(f.ph||'')+'" oninput="sync()">';
-    const who=(f.need||f.only||[]).join(', ');
-    return '<div class="field"><label>'+f.l+'</label>'+body+'<div class="hintline">'+(f.only?'only '+who+' asks this':'asked by '+who)+'</div></div>';
-  };
-  const base=(FIELDS[line()]||[]).map(one).join('');
-  const ex=(EXTRA[line()]||[]);
-  const extra=ex.length?'<div style="margin-top:4px;padding-top:10px;border-top:1px solid var(--line)"><div style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#22314A;margin-bottom:8px">On this line, only some carriers ask these</div>'+ex.map(one).join('')+'</div>':'';
-  document.getElementById('fields').innerHTML=base+extra;
-  document.getElementById('needChip').textContent=((FIELDS[line()]||[]).length+ex.length)+' questions';
+  fillCarrierOptions();
+  renderFields();
+  document.getElementById('needChip').textContent=(FIELDS[line()]||[]).length+' questions';
   renderMarkets(); renderAsks(); renderFactors(); sync();
 }
 function sync(){
@@ -577,6 +614,9 @@ function sync(){
     :got&&!CHOSEN?'Pick the quote you want on the record.'
     :CHOSEN?'Ready: '+CHOSEN.carrier+' at '+money(CHOSEN.premium)+'.'
     :ready+' of '+open.length+' open markets have their own checklist met.';
+  var _pk=document.getElementById('packetBox');
+  if(_pk&&carrier())_pk.innerHTML=packetHTML(carrier());
+
 }
 function renderFactors(){
   const r=rate(); const box=document.getElementById('factorPanel'); if(!box)return;
