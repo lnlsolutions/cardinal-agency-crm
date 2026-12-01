@@ -235,8 +235,8 @@ tbody tr:hover{background:#FAFBFD}
 
 .mlabel{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-bottom:6px}
 .msg.mine .tx{background:#EAF1FB}
-#msgGrid{grid-template-columns:270px 1fr;min-height:600px}
-@media(max-width:900px){#msgGrid{grid-template-columns:1fr}}
+#v-messages .chatgrid#msgGrid{grid-template-columns:270px 1fr !important;min-height:600px}
+@media(max-width:900px){#v-messages .chatgrid#msgGrid{grid-template-columns:1fr !important}}
 </style></head><body>
 <div class="gate" id="gate"><div class="box">
   <div class="mark" style="margin-bottom:12px">C</div>
