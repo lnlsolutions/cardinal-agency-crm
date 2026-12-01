@@ -280,7 +280,7 @@ tbody tr:hover{background:#FAFBFD}
       <h1 id="ttl">Dashboard</h1><span class="sub" id="sub">Book of business at a glance</span>
       <div class="spacer"></div>
       <button class="btn big blue" onclick="newQuote()">+ New quote</button>
-      <button class="btn sm ghost" onclick="queueSync('EZLynx sync started, 593 policies queued')">Sync EZLynx</button>
+      <button class="btn sm ghost" onclick="queueSync('Epic nightly book sync started, 593 policies queued')">Sync Epic book</button>
       <div class="avatar" title="John Chleboun">JC</div>
     </div>
 
@@ -633,9 +633,9 @@ tbody tr:hover{background:#FAFBFD}
     <section class="view" id="v-sync">
       <div class="cards" id="syncKpis"></div>
       <div class="grid2">
-        <div class="panel"><div class="head"><h2>EZLynx connection</h2><div class="spacer"></div><span class="chip g">connected</span></div>
+        <div class="panel"><div class="head"><h2>Epic book sync</h2><div class="spacer"></div><span class="chip g">connected</span></div>
           <div class="body">
-            <div class="kpi"><div class="k">Source of record</div><div class="v">EZLynx</div><div class="s">Policy, claims, eDocs and commission arrive by download. Cardinal reads it and owns everything above it.</div></div>
+            <div class="kpi"><div class="k">Source of record</div><div class="v">Applied Epic</div><div class="s">The book lands nightly from Epic. Policy, claims, eDocs and commission arrive in that import, and Cardinal reads it and owns everything above it.</div></div>
             <div class="acts" style="margin-top:10px"><button onclick="syncNow()">Pull now</button><button onclick="openMapping()">Field mapping</button><button onclick="queueSync('Book export queued as CSV')">Export book</button></div>
             <div class="tl" style="margin-top:14px" id="syncLog"></div>
           </div></div>
@@ -643,8 +643,8 @@ tbody tr:hover{background:#FAFBFD}
           <div class="body" style="padding:0"><table><thead><tr><th>Carrier</th><th>Path</th><th>Status</th><th class="num">Records</th><th>Last pull</th></tr></thead><tbody id="carrierBody"></tbody></table></div></div>
       </div>
       <div class="grid2">
-        <div class="panel"><div class="head"><h2>Field mapping</h2><div class="spacer"></div><span class="chip n">EZLynx to Cardinal</span></div>
-          <div class="body" style="padding:0"><table><thead><tr><th>EZLynx field</th><th>Cardinal field</th><th>Transform</th></tr></thead><tbody id="mapBody"></tbody></table></div></div>
+        <div class="panel"><div class="head"><h2>Field mapping</h2><div class="spacer"></div><span class="chip n">Epic to Cardinal</span></div>
+          <div class="body" style="padding:0"><table><thead><tr><th>Epic field</th><th>Cardinal field</th><th>Transform</th></tr></thead><tbody id="mapBody"></tbody></table></div></div>
         <div class="panel"><div class="head"><h2>Needs review</h2><div class="spacer"></div><span class="chip a" id="confCount"></span></div>
           <div class="body" style="padding:0"><table><thead><tr><th>Record</th><th>Issue</th><th></th></tr></thead><tbody id="confBody"></tbody></table></div></div>
       </div>
@@ -1208,7 +1208,7 @@ const CALLS=[
  ['unknown','Google Ads','1:12','spam, blocked']
 ];
 SYNCLOG=[
- ['08:04','EZLynx download completed · 593 policies · 0 errors'],
+ ['08:04','Epic book import completed · 593 policies · 0 errors'],
  ['08:04','Travelers API pull · 112 records reconciled'],
  ['08:03','Progressive API pull · 96 records reconciled'],
  ['08:02','Stillwater download · 31 records, 1 address conflict'],
@@ -1226,8 +1226,8 @@ const MAPPING=[
  ['Driver.LicenseNumber','driver.license','encrypt at rest, mask in UI']
 ];
 const CONFLICTS=[
- ['Dwayne Boateng','Two addresses in EZLynx: S Gilbert Rd and E Baseline Rd','Resolve'],
- ['Marcus Brennan','Vehicle added in portal, not yet in EZLynx','Queue sync'],
+ ['Dwayne Boateng','Two addresses in Epic: S Gilbert Rd and E Baseline Rd','Resolve'],
+ ['Marcus Brennan','Vehicle added in portal, not yet in Epic','Queue sync'],
  ['Sofia Okafor','FEIN on policy differs from entity record','Review'],
  ['Nina Kowalski','Payment posted twice on Nov 18','Open claim']
 ];
@@ -1240,7 +1240,7 @@ const FORMS=[
 const AUDIT=[
  ['08:14','Jacobo M.','Viewed client record','Priya Okafor'],
  ['08:11','Jacobo M.','Signed in · Gilbert office','—'],
- ['08:04','system','EZLynx download','593 policies'],
+ ['08:04','system','Epic book import','593 policies'],
  ['08:02','system','Carrier portal session · Mercury','35 records'],
  ['07:51','Dana R.','Exported renewal list (CSV)','27 policies'],
  ['07:44','Steve L.','Generated ID card','Elena Kowalski'],
@@ -1253,7 +1253,7 @@ ACTLOG=[
  ['08:14','Jacobo M. viewed Priya Okafor · payment failed, card expired'],
  ['08:11','Jacobo M. signed in from Gilbert office'],
  ['08:06','Payment reminder sequence sent 4 texts'],
- ['08:04','EZLynx sync completed, 593 policies, 0 errors'],
+ ['08:04','Epic book sync completed, 593 policies, 0 errors'],
  ['07:51','Dana R. exported the renewal list for the Monday call block'],
  ['07:44','Steve L. generated an ID card for Elena Kowalski']
 ];
@@ -1367,7 +1367,7 @@ const NAV={dash:['Dashboard','Book of business at a glance'],leads:['Leads','Wor
   payments:['Payments','Who owes what, and how it gets collected'],
   commissions:['Commissions','Carrier statements reconciled against the book'],
   tasks:['Tasks','Who does what, and who covers'],
-  access:['Users and access','Who can see what at Cardinal'],team:['Team performance','Every producer against goal, month and year'],email:['Email','Every client, carrier and portal thread in one inbox'],messages:['Messages','Team chat, huddles and video in one room'],campaigns:['Campaigns','Sequences that run without being remembered'],growth:['Growth','Where the money goes and what it returns'],sync:['Data sync','EZLynx, carriers and the website'],security:['Security','How client data is protected'],brand:['Projections','What the service earns per tier'],
+  access:['Users and access','Who can see what at Cardinal'],team:['Team performance','Every producer against goal, month and year'],email:['Email','Every client, carrier and portal thread in one inbox'],messages:['Messages','Team chat, huddles and video in one room'],campaigns:['Campaigns','Sequences that run without being remembered'],growth:['Growth','Where the money goes and what it returns'],sync:['Data sync','Epic nightly book, carriers and the website'],security:['Security','How client data is protected'],brand:['Projections','What the service earns per tier'],
   calls:['Calls &amp; texts','Lightspeed: recorded, transcribed and attached to every file']};
 const byId=id=>CLIENTS.find(c=>c.id===id);
 const polsOf=id=>POLICIES.filter(p=>p.clientId===id);
@@ -2727,7 +2727,7 @@ function renderGrowth(){
 
 /* ---------- sync ---------- */
 function renderSync(){
-  const k=[['EZLynx status','Connected','last pull 8:04am','up'],['Policies reconciled',593,'0 errors',''],
+  const k=[['Epic book sync','Nightly','last import 8:04am','up'],['Policies reconciled',593,'0 errors',''],
     ['Carrier connections',12,'8 download or API, 4 portal',''],['Needs review',CONFLICTS.length,'address and entity conflicts','dn']];
   document.getElementById('syncKpis').innerHTML=k.map(x=>`<div class="card"><div class="lab">${x[0]}</div><div class="val">${x[1]}</div><div class="delta ${x[3]}">${x[2]}</div></div>`).join('');
   document.getElementById('syncLog').innerHTML=SYNCLOG.map(s=>`<div class="ev"><b>${s[1]}</b><div class="w">${s[0]}</div></div>`).join('');
@@ -2742,9 +2742,9 @@ function renderSync(){
     <td style="font-size:11.5px">${f[3]}</td><td><span class="chip g">live</span></td></tr>`).join('');
 }
 function syncNow(){
-  SYNCLOG.unshift([new Date().toTimeString().slice(0,5),'Manual pull requested · EZLynx download queued, 593 policies']);
-  log('Manual EZLynx sync requested');
-  toast('EZLynx pull queued · 593 policies');
+  SYNCLOG.unshift([new Date().toTimeString().slice(0,5),'Manual pull requested · Epic book import queued, 593 policies']);
+  log('Manual Epic book sync requested');
+  toast('Epic book import queued · 593 policies');
   renderSync();
 }
 
@@ -2770,8 +2770,8 @@ function renderSecurity(){
 
 /* ---------- projections ---------- */
 const TIERS=[
- {n:'Tier 1 · Private agent or firm',who:'1 to 3 licensed agents, one location',fee:0,price:649,stack:857,inc:'One login, client records pulled from EZLynx, portal quoting, ID cards, certificates, renewals, drips, client portal under their brand'},
- {n:'Tier 2 · Multi-agent agency',who:'4 to 15 agents, producers and CSRs',fee:0,price:1499,stack:1986,inc:'Everything in tier 1, roles and permissions, out-of-office coverage, ad and lead reporting, nightly EZLynx sync'},
+ {n:'Tier 1 · Private agent or firm',who:'1 to 3 licensed agents, one location',fee:0,price:649,stack:857,inc:'One login, client records pulled from Epic, portal quoting, ID cards, certificates, renewals, drips, client portal under their brand'},
+ {n:'Tier 2 · Multi-agent agency',who:'4 to 15 agents, producers and CSRs',fee:0,price:1499,stack:1986,inc:'Everything in tier 1, roles and permissions, out-of-office coverage, ad and lead reporting, nightly Epic book sync'},
  {n:'Tier 3 · Enterprise',who:'16 or more agents, multi-location, or white label resale',fee:0,price:3299,stack:4138,inc:'Everything in tier 2, white-label branding and domain, tenant isolation, audit exports, priority support and onboarding'}
 ];
 function renderProjections(){
@@ -2785,7 +2785,7 @@ function renderProjections(){
   document.getElementById('tierDetail').innerHTML=TIERS.map(t=>`<div class="pol" style="background:#fff">
     <div class="r1"><span class="car">${t.n}</span><span class="chip n">${money(t.fee)} + ${money(t.price)}/mo</span></div>
     <div class="meta">${t.inc}</div><div class="acts"><button onclick="useTier(${TIERS.indexOf(t)})">Use this tier</button></div></div>`).join('')
-    +`<div class="note">Startup fee covers onboarding and setup. Monthly covers the platform. EZLynx remains in place for every agent and is not part of this price.</div>`;
+    +`<div class="note">Startup fee covers onboarding and setup. Monthly covers the platform. Epic remains in place as the system of record and is not part of this price.</div>`;
   const mix=[[10,'60/30/10'],[25,'60/30/10'],[50,'55/35/10'],[100,'50/40/10']];
   document.getElementById('mrrBody').innerHTML=mix.map(m=>{
     const [a,b,c]=m[1].split('/').map(Number),n=m[0];
@@ -3385,7 +3385,7 @@ function renderGrowth(){
 }
 /* ---- sync ---- */
 function renderSync(){
-  const k=[['EZLynx status','Connected','last pull 8:04am','up'],['Policies reconciled',593,'0 errors',''],
+  const k=[['Epic book sync','Nightly','last import 8:04am','up'],['Policies reconciled',593,'0 errors',''],
     ['Carrier connections',CARRIERS.length,'8 download or API, 4 portal',''],['Needs review',CONFLICTS.length,'address and entity conflicts','dn']];
   document.getElementById('syncKpis').innerHTML=k.map(x=>`<div class="card"><div class="lab">${x[0]}</div><div class="val">${x[1]}</div><div class="delta ${x[3]}">${x[2]}</div></div>`).join('');
   document.getElementById('syncLog').innerHTML=SYNCLOG.map(s=>`<div class="ev"><b>${s[1]}</b><div class="w">${s[0]}</div></div>`).join('');
@@ -3424,10 +3424,10 @@ function saveMapping(i){
   toast('Mapping saved');
 }
 function syncNow(){
-  SYNCLOG.unshift([now(),'Manual pull requested · EZLynx download queued, 593 policies']);
-  act(null,'sync','Manual EZLynx sync requested');
+  SYNCLOG.unshift([now(),'Manual pull requested · Epic book import queued, 593 policies']);
+  act(null,'sync','Manual Epic book sync requested');
   renderSync();
-  toast('EZLynx pull queued · 593 policies');
+  toast('Epic book import queued · 593 policies');
 }
 /* ---- security ---- */
 function renderSecurity(){
@@ -3514,7 +3514,7 @@ function renderProjections(){
   document.getElementById('tierDetail').innerHTML=TIERS.map(t=>`<div class="pol" style="background:#fff">
     <div class="r1"><span class="car">${t.n}</span><span class="chip n">${money(t.price)}/mo</span></div>
     <div class="meta">${t.inc}</div><div class="acts"><button onclick="useTier(${TIERS.indexOf(t)})">Use this tier</button></div></div>`).join('')
-    +`<div class="note">One flat monthly price per agency, no startup fee, no per seat charge. Onboarding and setup are included. EZLynx remains in place for every agent and is not part of this price.</div>`;
+    +`<div class="note">One flat monthly price per agency, no startup fee, no per seat charge. Onboarding and setup are included. Epic remains in place as the system of record and is not part of this price.</div>`;
   const mix=[[25,14,9,2],[35,19,12,4],[45,25,16,4],[50,28,17,5],[75,41,26,8],[100,55,35,10]];
   document.getElementById('mrrBody').innerHTML=mix.map(m=>{
     const [n,t1,t2,t3]=m;
@@ -3771,7 +3771,7 @@ const TEAMCHANS=[
     {w:'Steve Lundin',t:'7:40 AM',x:'Progressive commercial portal asked for MFA twice this morning, second code never arrived.'},
     {w:'John Chleboun',t:'7:44 AM',x:'Vault credential is fine, that is on their side. Log it and retry in 20 minutes, do not reset the login.'},
     {w:'Steve Lundin',t:'7:46 AM',x:'Retried at 7:45, worked. Quote is in the client record with the driver schedule request attached.'},
-    {w:'Kayla Brooks',t:'8:12 AM',x:'EZLynx download ran clean at 6:00 AM, 48 policies updated, two conflicts flagged.'}
+    {w:'Kayla Brooks',t:'8:12 AM',x:'Epic book import ran clean at 6:00 AM, 48 policies updated, two conflicts flagged.'}
   ]},
   {id:'dm-dana',n:'Dana Ruiz',d:'Direct message',msgs:[
     {w:'Dana Ruiz',t:'8:16 AM',x:'Do you want me to handle the Hale reinstatement or send it to Steve?'},
