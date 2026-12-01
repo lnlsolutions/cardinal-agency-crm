@@ -1,0 +1,345 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>New quote · Agency Ignite 360</title>
+<style>
+:root{--navy:#0D1622;--blue:#046DCD;--blue2:#0A7DE8;--line:#E3E9F2;--muted:#5A6B82;--bg:#F5F7FB}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:#16202E;font-size:13.5px}
+header{background:var(--navy);color:#fff;padding:14px 20px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:20}
+header .mark{width:30px;height:30px;border-radius:8px;background:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px}
+header h1{font-size:15px;margin:0;font-weight:800;letter-spacing:.01em}
+header .sub{font-size:11.5px;color:#9FB2CC}
+header .spacer{flex:1}
+header .who{font-size:11.5px;color:#9FB2CC;text-align:right;line-height:1.35}
+.wrap{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;padding:16px 20px 28px;align-items:start}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:14px}
+.panel>.head{padding:11px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;background:#FBFCFE}
+.panel>.head h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;margin:0;color:#22314A;font-weight:800}
+.panel>.body{padding:14px}
+.spacer{flex:1}
+.chip{font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:999px;background:#EDF1F7;color:#3B4C66;text-transform:uppercase;letter-spacing:.04em}
+.chip.g{background:#E4F6EC;color:#157347}.chip.a{background:#FDF1DA;color:#8A5A00}.chip.r{background:#FDE7E7;color:#A02020}.chip.b{background:#E6F0FB;color:#046DCD}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+label{display:block;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.05em}
+input,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px;background:#fff;color:#16202E;font-family:inherit}
+input:focus,select:focus{outline:none;border-color:#9DB8E0;box-shadow:0 0 0 3px rgba(4,109,205,.09)}
+.field{margin-bottom:10px}
+.hintline{font-size:11px;color:var(--muted);margin-top:3px}
+button{font-family:inherit;cursor:pointer;border-radius:9px;border:1px solid var(--line);background:#fff;padding:8px 13px;font-size:12.5px;font-weight:700;color:#22314A}
+button.blue{background:var(--blue);border-color:var(--blue);color:#fff}
+button.blue:hover{background:var(--blue2)}
+button.blue:disabled{background:#B9CBE4;border-color:#B9CBE4;cursor:not-allowed}
+button.big{padding:11px 18px;font-size:14px}
+button.ghost:hover{border-color:#9DB8E0}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line);background:#FBFCFE;font-weight:800}
+td{padding:9px 10px;border-bottom:1px solid #EEF2F8;vertical-align:top}
+tr:last-child td{border-bottom:0}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.car{border:1px solid var(--line);border-radius:10px;padding:10px 11px;margin-bottom:8px;background:#fff}
+.car.ok{border-color:#BFD9F5;background:#F7FAFF}
+.car.no{background:#FAFBFC;opacity:.72}
+.car .top{display:flex;align-items:center;gap:8px}
+.car b{font-size:12.5px}
+.car .why{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.45}
+.car .miss{font-size:11px;color:#8A5A00;margin-top:4px}
+.factor{display:flex;justify-content:space-between;font-size:11.5px;padding:3px 0;border-bottom:1px dotted #E3E9F2}
+.factor:last-child{border-bottom:0}
+.tot{font-weight:800}
+footer{padding:0 20px 24px;font-size:11px;color:var(--muted)}
+.bar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 20px;display:flex;align-items:center;gap:12px;box-shadow:0 -4px 14px rgba(13,22,34,.06)}
+.bar .stat{font-size:12px;color:var(--muted)}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}}
+</style></head><body>
+<header>
+  <div class="mark">IG</div>
+  <div><h1>New quote</h1><div class="sub">Agency Ignite 360 · Cardinal Insurance Group</div></div>
+  <div class="spacer"></div>
+  <div class="who">Prepared by <b style="color:#fff">John Chleboun</b><br>owner · Gilbert office</div>
+</header>
+
+<div class="wrap">
+  <div>
+    <div class="panel"><div class="head"><h2>1 · Who is being quoted</h2><div class="spacer"></div><span class="chip b" id="whoChip">new applicant</span></div>
+      <div class="body">
+        <div class="grid2">
+          <div class="field"><label>Applicant name</label><input id="f_name" placeholder="Full name or business name" oninput="sync()"></div>
+          <div class="field"><label>Line of business</label><select id="f_line" onchange="setLine()"></select></div>
+        </div>
+        <div class="grid3">
+          <div class="field"><label>Mobile</label><input id="f_phone" placeholder="(480) 000-0000" oninput="sync()"></div>
+          <div class="field"><label>Email</label><input id="f_email" placeholder="name@email.com" oninput="sync()"></div>
+          <div class="field"><label>ZIP</label><input id="f_zip" placeholder="85234" oninput="sync()"></div>
+        </div>
+        <div class="grid2">
+          <div class="field"><label>Street address</label><input id="f_addr" placeholder="Street" oninput="sync()"></div>
+          <div class="field"><label id="dobLab">Date of birth</label><input id="f_dob" type="date" oninput="sync()"></div>
+        </div>
+        <div class="hintline">Contact details first, so the lead exists in Ignite and gets followed up even if the quote is never finished.</div>
+      </div></div>
+
+    <div class="panel"><div class="head"><h2>2 · What the carriers need</h2><div class="spacer"></div><span class="chip" id="needChip"></span></div>
+      <div class="body" id="fields"></div></div>
+
+    <div class="panel"><div class="head"><h2>3 · Markets</h2><div class="spacer"></div><span class="chip n" id="mktChip">not run</span></div>
+      <div class="body" id="markets"></div></div>
+  </div>
+
+  <div>
+    <div class="panel"><div class="head"><h2>Carrier readiness</h2></div><div class="body" id="ready"></div></div>
+    <div class="panel"><div class="head"><h2>How the number is built</h2></div><div class="body" id="build"><div class="hintline">Run the markets to see the factors behind each price.</div></div></div>
+    <div class="panel"><div class="head"><h2>What happens next</h2></div><div class="body">
+      <div class="hintline" style="margin:0">Sending the quote writes it to the Quotes tab, attaches it to the client record, and creates a follow-up task 48 hours out for whoever is assigned. Nothing binds until a licensed person reviews and submits to the carrier.</div>
+    </div></div>
+  </div>
+</div>
+
+<div class="bar">
+  <button class="blue big" onclick="rate()">Rate across markets</button>
+  <button class="big ghost" id="sendBtn" onclick="send()" disabled>Send to Ignite</button>
+  <div class="stat" id="barStat">Fill the applicant block to start.</div>
+</div>
+<footer>Indicative pricing for the working rendition. Live numbers come from each carrier's quoting API where we hold an appointment, or from the rating engine once the agency's contract is in place; both plug into this same screen.</footer>
+
+<script>
+const LINES=['Auto','Home','Renters','Umbrella','Commercial Auto','General Liability','Workers Comp','BOP'];
+const FIELDS={
+ 'Auto':[
+  {k:'year',l:'Vehicle year',t:'num',ph:'2021',need:['Progressive','Travelers','Safeco','Mercury','Bristol West','GAINSCO']},
+  {k:'make',l:'Make',t:'text',ph:'Toyota',need:['Progressive','Travelers','Safeco','Mercury','Bristol West','GAINSCO']},
+  {k:'model',l:'Model',t:'text',ph:'Camry SE',need:['Progressive','Travelers','Safeco','Mercury','Bristol West','GAINSCO']},
+  {k:'vin',l:'VIN',t:'text',ph:'4T1B11HK...',need:['Progressive','Safeco']},
+  {k:'miles',l:'Annual miles',t:'num',ph:'12000',need:['Progressive','Travelers','Safeco']},
+  {k:'prior',l:'Prior insurance',t:'sel',o:['Yes, continuous','Yes, lapse','No'],need:['Progressive','Travelers','Safeco','Bristol West','GAINSCO']},
+  {k:'viol',l:'Violations, 3 years',t:'sel',o:['None','One','Two or more'],need:['Progressive','Travelers','Mercury','Bristol West']},
+  {k:'sr22',l:'SR-22 required',t:'sel',o:['No','Yes'],need:['GAINSCO','Bristol West']},
+  {k:'cov',l:'Coverage',t:'sel',o:['State minimum','100/300/100','250/500/100 with comp and collision'],need:['Progressive','Travelers','Safeco']}
+ ],
+ 'Home':[
+  {k:'built',l:'Year built',t:'num',ph:'2004',need:['Travelers','Safeco','Openly','Nationwide','Stillwater','Chubb']},
+  {k:'sqft',l:'Square feet',t:'num',ph:'2100',need:['Travelers','Safeco','Openly','Nationwide','Chubb']},
+  {k:'constr',l:'Construction',t:'sel',o:['Frame','Stucco on frame','Masonry','Manufactured'],need:['Travelers','Safeco','Openly','Foremost']},
+  {k:'roof',l:'Roof age, years',t:'num',ph:'8',need:['Travelers','Openly','Safeco','Stillwater']},
+  {k:'dwell',l:'Dwelling coverage',t:'num',ph:'450000',need:['Travelers','Safeco','Openly','Chubb']},
+  {k:'claims',l:'Claims, 5 years',t:'sel',o:['None','One','Two or more'],need:['Travelers','Safeco','Openly','Chubb']},
+  {k:'occ',l:'Occupancy',t:'sel',o:['Primary','Secondary','Rental'],need:['Travelers','Safeco','Nationwide','Stillwater']},
+  {k:'pool',l:'Pool or trampoline',t:'sel',o:['No','Yes'],need:['Travelers','Safeco','Stillwater']},
+  {k:'wind',l:'Wind mitigation report',t:'sel',o:['Yes','No'],need:['Safeco','Stillwater']}
+ ],
+ 'Renters':[
+  {k:'pp',l:'Personal property limit',t:'num',ph:'40000',need:['Foremost','Safeco','Travelers','Nationwide']},
+  {k:'liab',l:'Liability limit',t:'sel',o:['100,000','300,000','500,000'],need:['Foremost','Safeco','Travelers']},
+  {k:'claims',l:'Claims, 5 years',t:'sel',o:['None','One','Two or more'],need:['Foremost','Safeco','Travelers']},
+  {k:'bldg',l:'Building type',t:'sel',o:['Apartment','Condo','Townhome','House'],need:['Foremost','Safeco']}
+ ],
+ 'Umbrella':[
+  {k:'under',l:'Underlying auto and home limits',t:'sel',o:['100/300','250/500','500/500'],need:['Chubb','Travelers','Safeco','Nationwide']},
+  {k:'limit',l:'Umbrella limit',t:'sel',o:['1,000,000','2,000,000','5,000,000'],need:['Chubb','Travelers','Safeco','Nationwide']},
+  {k:'assets',l:'Net worth band',t:'sel',o:['Under 500k','500k to 1M','1M to 5M','Over 5M'],need:['Chubb','Travelers']},
+  {k:'claims',l:'Claims, 5 years',t:'sel',o:['None','One','Two or more'],need:['Chubb','Travelers','Safeco']}
+ ],
+ 'Commercial Auto':[
+  {k:'fein',l:'FEIN',t:'text',ph:'86-0000000',need:['Progressive','Travelers','The Hartford','Safeco']},
+  {k:'units',l:'Power units',t:'num',ph:'4',need:['Progressive','Travelers','The Hartford']},
+  {k:'gvw',l:'Heaviest GVW',t:'sel',o:['Under 10,000','10,001 to 26,000','Over 26,000'],need:['Progressive','Travelers','The Hartford']},
+  {k:'radius',l:'Operating radius',t:'sel',o:['Local under 50 miles','Intermediate','Long haul'],need:['Progressive','Travelers','The Hartford']},
+  {k:'cargo',l:'Cargo hauled',t:'text',ph:'Tools and equipment',need:['Progressive','The Hartford']},
+  {k:'drivers',l:'Driver records',t:'sel',o:['All clean','One minor','Major violation'],need:['Progressive','Travelers','Safeco']}
+ ],
+ 'General Liability':[
+  {k:'fein',l:'FEIN',t:'text',ph:'86-0000000',need:['The Hartford','Travelers','Openly','Chubb']},
+  {k:'class',l:'Class code',t:'text',ph:'5403 carpentry',need:['The Hartford','Travelers','Chubb']},
+  {k:'rev',l:'Annual revenue',t:'num',ph:'850000',need:['The Hartford','Travelers','Openly']},
+  {k:'payroll',l:'Annual payroll',t:'num',ph:'320000',need:['The Hartford','Travelers']},
+  {k:'sub',l:'Sub-contractors used',t:'sel',o:['None','Insured subs only','Uninsured subs'],need:['The Hartford','Travelers','Chubb']},
+  {k:'limit',l:'Occurrence limit',t:'sel',o:['1,000,000','2,000,000'],need:['The Hartford','Travelers','Openly']}
+ ],
+ 'Workers Comp':[
+  {k:'fein',l:'FEIN',t:'text',ph:'86-0000000',need:['The Hartford','Travelers','Chubb']},
+  {k:'class',l:'Class codes and payroll',t:'text',ph:'8810 clerical 120k',need:['The Hartford','Travelers','Chubb']},
+  {k:'mod',l:'Experience mod',t:'text',ph:'0.94',need:['The Hartford','Travelers']},
+  {k:'officers',l:'Officers included',t:'sel',o:['Yes','No'],need:['The Hartford','Travelers','Chubb']},
+  {k:'state',l:'Payroll state',t:'sel',o:['Arizona','Multi-state'],need:['The Hartford','Travelers']}
+ ],
+ 'BOP':[
+  {k:'fein',l:'FEIN',t:'text',ph:'86-0000000',need:['The Hartford','Openly','Travelers','Nationwide']},
+  {k:'sqft',l:'Square feet',t:'num',ph:'2400',need:['The Hartford','Openly','Travelers']},
+  {k:'rev',l:'Annual revenue',t:'num',ph:'600000',need:['The Hartford','Openly','Nationwide']},
+  {k:'bldg',l:'Building owned',t:'sel',o:['Leased','Owned'],need:['The Hartford','Travelers','Nationwide']},
+  {k:'alarm',l:'Central alarm',t:'sel',o:['Yes','No'],need:['The Hartford','Openly']},
+  {k:'class',l:'Business type',t:'text',ph:'Retail, office, salon',need:['The Hartford','Travelers','Openly']}
+ ]
+};
+const MARKETS={
+ 'Auto':[['Safeco','download','Preferred · clean record'],['Travelers','api','Preferred · multi-policy discount'],['Progressive','api','Standard · one violation'],['Nationwide','download','Standard · prior lapse ok'],['Mercury','portal','Standard · garaged'],['Bristol West','portal','Non-standard · prior cancellation'],['GAINSCO','portal','Non-standard auto only']],
+ 'Home':[['Travelers','api','Preferred · newer roof'],['Safeco','download','Preferred · wind mitigation'],['Openly','api','Preferred · roof under 15 years'],['Nationwide','download','Standard · prior claims ok'],['Stillwater','download','Preferred · coastal exclusion'],['Chubb','download','High value only'],['Foremost','portal','Manufactured homes']],
+ 'Renters':[['Foremost','portal','Standard tenant'],['Safeco','download','Preferred tenant'],['Travelers','api','Preferred · multi-policy'],['Nationwide','download','Standard']],
+ 'Umbrella':[['Chubb','download','High net worth'],['Travelers','api','Preferred'],['Safeco','download','Preferred'],['Nationwide','download','Standard']],
+ 'Commercial Auto':[['Progressive','api','Fleet and commercial'],['Travelers','api','Preferred fleet'],['The Hartford','download','Local radius'],['Safeco','download','Light commercial']],
+ 'General Liability':[['The Hartford','download','Contractors and services'],['Travelers','api','Preferred class'],['Openly','api','Small business'],['Chubb','download','High revenue only']],
+ 'Workers Comp':[['The Hartford','download','All classes'],['Travelers','api','Preferred mod'],['Chubb','download','Elite only']],
+ 'BOP':[['The Hartford','download','Retail and office'],['Openly','api','Small business'],['Travelers','api','Preferred'],['Nationwide','download','Standard']]
+};
+const BASE={'Auto':1240,'Home':1890,'Renters':290,'Umbrella':410,'Commercial Auto':3910,'General Liability':1680,'Workers Comp':2450,'BOP':2140};
+const NEEDS=()=>{
+  const out={};
+  Object.values(FIELDS).forEach(list=>list.forEach(f=>{ (f.need||[]).forEach(c=>{ out[c]=out[c]||new Set(); out[c].add(f.k); }); }));
+  return out;
+};
+const NEEDMAP=NEEDS();
+let F={}, RATED=null;
+
+function money(n){return '$'+Math.round(n).toLocaleString('en-US')}
+function val(k){return (document.getElementById('f_'+k)||{}).value||''}
+function setLine(){
+  const line=document.getElementById('f_line').value;
+  F={};
+  document.getElementById('fields').innerHTML=(FIELDS[line]||[]).map(f=>{
+    const id='f_'+f.k;
+    if(f.t==='sel')return '<div class="field"><label>'+f.l+'</label><select id="'+id+'" onchange="sync()"><option value="">Select</option>'+f.o.map(o=>'<option>'+o+'</option>').join('')+'</select></div>';
+    return '<div class="field"><label>'+f.l+'</label><input id="'+id+'" '+(f.t==='num'?'inputmode="numeric"':'')+' placeholder="'+(f.ph||'')+'" oninput="sync()"></div>';
+  }).join('');
+  document.getElementById('needChip').textContent=(FIELDS[line]||[]).length+' fields';
+  RATED=null; document.getElementById('markets').innerHTML='<div class="hintline">Run the markets when the fields above are filled.</div>';
+  document.getElementById('build').innerHTML='<div class="hintline">Run the markets to see the factors behind each price.</div>';
+  document.getElementById('sendBtn').disabled=true;
+  sync();
+}
+function filled(k){const v=val(k);return v!==''&&v!==null}
+function sync(){
+  const line=document.getElementById('f_line').value;
+  const name=val('name'), zip=val('zip');
+  document.getElementById('whoChip').textContent=name?('quoting '+name.split(' ')[0]):'new applicant';
+  const list=(MARKETS[line]||[]);
+  const ready=[];
+  document.getElementById('ready').innerHTML=list.map(m=>{
+    const carrier=m[0];
+    const need=Array.from(NEEDMAP[carrier]||[]).filter(k=>(FIELDS[line]||[]).some(f=>f.k===k));
+    const missing=need.filter(k=>!filled(k));
+    const ok=missing.length===0;
+    if(ok)ready.push(carrier);
+    return '<div class="car '+(ok?'ok':'no')+'"><div class="top"><b>'+carrier+'</b><span class="chip '+(m[1]==='api'?'g':m[1]==='download'?'b':'a')+'">'+m[1]+'</span>'
+      +'<div class="spacer"></div><span class="chip '+(ok?'g':'')+'">'+(ok?'ready':'needs '+missing.length)+'</span></div>'
+      +'<div class="why">'+m[2]+'</div>'
+      +(ok?'':'<div class="miss">Missing: '+missing.map(k=>{const f=(FIELDS[line]||[]).find(x=>x.k===k);return f?f.l.toLowerCase():k}).join(', ')+'</div>')
+      +'</div>';
+  }).join('');
+  document.getElementById('mktChip').textContent=ready.length+' of '+list.length+' ready';
+  document.getElementById('barStat').textContent=name&&zip?(ready.length?ready.length+' carriers ready to rate':'still missing fields'):'Fill the applicant block to start.';
+  if(RATED){document.getElementById('sendBtn').disabled=!RATED.length;}
+}
+function factors(line){
+  const f=[];
+  const add=(l,v)=>{if(v)f.push([l,v])};
+  const num=k=>parseFloat(val(k))||0;
+  add('Base rate for '+line.toLowerCase(),1);
+  if(line==='Auto'){
+    if(val('viol')==='One')add('One violation',1.14);
+    if(val('viol')==='Two or more')add('Two or more violations',1.32);
+    if(val('prior')==='Yes, lapse')add('Prior lapse',1.12);
+    if(val('prior')==='No')add('No prior insurance',1.28);
+    if(val('sr22')==='Yes')add('SR-22 filing',1.22);
+    if(num('year')&&num('year')<2015)add('Vehicle age',1.08);
+    if(num('miles')>15000)add('Miles above 15,000',1.07);
+    if(String(val('cov')).indexOf('250/500')===0)add('Higher limits',0.97);
+  }
+  if(line==='Home'){
+    if(num('roof')>15)add('Roof over 15 years',1.18);
+    if(num('roof')>25)add('Roof over 25 years',1.15);
+    if(val('claims')==='One')add('One claim',1.12);
+    if(val('claims')==='Two or more')add('Two or more claims',1.3);
+    if(val('pool')==='Yes')add('Pool or trampoline',1.08);
+    if(val('wind')==='Yes')add('Wind mitigation credit',0.88);
+    if(val('occ')==='Secondary')add('Secondary occupancy',1.1);
+    if(num('dwell')>600000)add('Dwelling above 600k',1.14);
+  }
+  if(line==='Umbrella'){
+    if(val('limit')==='2,000,000')add('Two million limit',1.7);
+    if(val('limit')==='5,000,000')add('Five million limit',3.2);
+    if(val('assets')==='1M to 5M')add('Net worth band',1.15);
+    if(val('assets')==='Over 5M')add('High net worth',1.3);
+  }
+  if(line==='Commercial Auto'){
+    if(num('units')>3)add('Fleet size',1+Math.min(.3,(num('units')-3)*.05));
+    if(val('gvw')==='Over 26,000')add('Heavy GVW',1.35);
+    if(val('radius')==='Long haul')add('Long haul radius',1.4);
+    if(val('drivers')==='Major violation')add('Driver record',1.25);
+  }
+  if(line==='General Liability'||line==='BOP'){
+    if(num('rev')>1000000)add('Revenue above 1M',1.15);
+    if(val('sub')==='Uninsured subs')add('Uninsured sub-contractors',1.22);
+    if(val('alarm')==='No')add('No central alarm',1.06);
+    if(val('limit')==='2,000,000')add('Two million limit',1.3);
+  }
+  if(line==='Workers Comp'){
+    if(parseFloat(val('mod'))>1)add('Experience mod above 1.00',1+(parseFloat(val('mod'))-1)*1.5);
+    if(val('officers')==='No')add('Officers excluded',0.92);
+    if(val('state')==='Multi-state')add('Multi-state payroll',1.1);
+  }
+  if(line==='Renters'){
+    if(num('pp')>50000)add('Higher contents limit',1.12);
+    if(val('claims')!=='None'&&val('claims'))add('Prior claims',1.15);
+  }
+  return f;
+}
+function rate(){
+  const line=document.getElementById('f_line').value;
+  const list=MARKETS[line]||[];
+  const fs=factors(line);
+  const mult=fs.reduce((s,x)=>s*x[1],1);
+  const out=[];
+  list.forEach((m,i)=>{
+    const carrier=m[0];
+    const need=Array.from(NEEDMAP[carrier]||[]).filter(k=>(FIELDS[line]||[]).some(f=>f.k===k));
+    if(need.some(k=>!filled(k)))return;
+    // appetite: a couple of honest declines so the panel is not all green
+    if(line==='Home'&&val('constr')==='Manufactured'&&carrier!=='Foremost')return;
+    if(line==='Home'&&carrier==='Chubb'&&(parseFloat(val('dwell'))||0)<750000)return;
+    if(line==='Umbrella'&&carrier==='Chubb'&&val('assets')==='Under 500k')return;
+    if(line==='Auto'&&carrier==='GAINSCO'&&val('sr22')!=='Yes')return;
+    if(line==='Auto'&&carrier==='Safeco'&&val('viol')==='Two or more')return;
+    if(line==='Commercial Auto'&&carrier==='The Hartford'&&val('radius')==='Long haul')return;
+    const spread=1+((i%4)*0.045)-0.03;
+    const premium=Math.round(BASE[line]*mult*spread/10)*10;
+    out.push({carrier,mode:m[1],appetite:m[2],premium});
+  });
+  RATED=out.sort((a,b)=>a.premium-b.premium);
+  const best=RATED.length?RATED[0].premium:0;
+  document.getElementById('markets').innerHTML=RATED.length
+    ? '<table><thead><tr><th>Carrier</th><th>Path</th><th>Appetite</th><th class="num">Annual</th><th class="num">Monthly</th><th></th></tr></thead><tbody>'
+      + RATED.map(r=>'<tr><td><b>'+r.carrier+'</b></td><td><span class="chip '+(r.mode==='api'?'g':r.mode==='download'?'b':'a')+'">'+r.mode+'</span></td>'
+      + '<td style="font-size:11.5px;color:var(--muted)">'+r.appetite+'</td><td class="num"><b>'+money(r.premium)+'</b></td>'
+      + '<td class="num">'+money(r.premium/12)+'</td>'
+      + '<td>'+(r.premium===best?'<span class="chip g">best</span>':'')+'</td></tr>').join('')+'</tbody></table>'
+      + '<div class="hintline" style="margin-top:8px">'+RATED.length+' markets returned a number. The rest were skipped on appetite or a missing field, which is what a rater does before it spends a carrier call.</div>'
+    : '<div class="hintline">No market returned a number yet. Fill the missing fields on the right, or change the line of business.</div>';
+  document.getElementById('build').innerHTML='<div class="factor"><span>Base for '+line.toLowerCase()+'</span><span>'+money(BASE[line])+'</span></div>'
+    + fs.filter(x=>x[1]!==1).map(x=>'<div class="factor"><span>'+x[0]+'</span><span>×'+x[1].toFixed(2)+'</span></div>').join('')
+    + '<div class="factor tot"><span>Blended factor</span><span>×'+mult.toFixed(2)+'</span></div>'
+    + '<div class="hintline" style="margin-top:6px">Each carrier then applies its own tier and discount schedule, which is why the same applicant lands at different numbers across markets.</div>';
+  document.getElementById('mktChip').textContent=RATED.length+' markets';
+  document.getElementById('sendBtn').disabled=!RATED.length;
+  document.getElementById('barStat').textContent=RATED.length?('Best number '+money(RATED[0].premium)+' with '+RATED[0].carrier):'No markets returned.';
+}
+function send(){
+  if(!RATED||!RATED.length)return;
+  const line=document.getElementById('f_line').value;
+  const best=RATED[0];
+  const payload={client:val('name')||'New applicant',line:line,carrier:best.carrier,premium:best.premium,
+    phone:val('phone'),email:val('email'),zip:val('zip'),markets:RATED.length,sent:'today'};
+  try{localStorage.setItem('ignite_quote',JSON.stringify(payload));}catch(e){}
+  document.body.innerHTML='<div style="padding:60px 20px;text-align:center;font-family:inherit">'
+    +'<div style="font-size:22px;font-weight:800;margin-bottom:8px">Quote sent to Ignite</div>'
+    +'<div style="color:#5A6B82;font-size:13.5px">'+payload.client+' · '+line+' · '+money(best.premium)+' with '+best.carrier+'.</div>'
+    +'<div style="color:#5A6B82;font-size:13.5px;margin-top:10px">It is on the Quotes tab, on the client record, and a follow-up task is on the board.</div>'
+    +'<div style="margin-top:18px"><button class="blue" onclick="window.close()">Close this window</button></div></div>';
+  setTimeout(()=>{try{window.close()}catch(e){}},2200);
+}
+document.getElementById('f_line').innerHTML=LINES.map(l=>'<option>'+l+'</option>').join('');
+const p=new URLSearchParams(location.search);
+if(p.get('line')&&LINES.includes(p.get('line')))document.getElementById('f_line').value=p.get('line');
+if(p.get('client'))document.getElementById('f_name').value=p.get('client');
+setLine();
+if(p.get('client'))sync();
+</script></body></html>

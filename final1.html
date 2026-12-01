@@ -7,6 +7,9 @@
   .brand { font-family: Helvetica, Arial, sans-serif; font-size: 8.3pt; letter-spacing: .22em; text-transform: uppercase; color: #6a6a72; font-weight: 700; }
   h1 { font-family: Helvetica, Arial, sans-serif; font-size: 19pt; margin: 6px 0 4px; letter-spacing: -.01em; }
   .meta { font-family: Helvetica, Arial, sans-serif; font-size: 8.4pt; color: #6a6a72; }
+  h2, h3 { break-after: avoid; page-break-after: avoid; }
+  table { break-inside: auto; }
+  tr, .box, .note { break-inside: avoid; }
   h2 { font-family: Helvetica, Arial, sans-serif; font-size: 10.2pt; text-transform: uppercase; letter-spacing: .1em; margin: 16px 0 6px; padding-bottom: 3px; border-bottom: 1px solid #ddd; }
   h3 { font-family: Helvetica, Arial, sans-serif; font-size: 9.6pt; margin: 11px 0 3px; }
   p { margin: 0 0 7px; }
@@ -44,11 +47,40 @@
   <tr><td>Lightspeed</td><td>Phone system, calls, voicemail, texting</td><td>Calls, recording, transcription with speaker separation, summaries and text threads written straight onto the client record</td></tr>
   <tr><td>Canopy Connect</td><td>Carrier verification</td><td>A verification link the client opens, with the declarations page read and written onto the record</td></tr>
   <tr><td>InsuredMine Twilio line</td><td>The texting pipe</td><td>One provider for voice and text, so the two stop being separate bills</td></tr>
+  <tr><td>EZLynx</td><td>AMS, comparative rater, carrier downloads</td><td>The book and the downloads already belong to Epic, which stays. Quoting moves into Ignite: the carrier workbench prefills each carrier's own fields from day one, and comparative rating is added in phase two. Section 3 is the detail.</td></tr>
   <tr><td>Applied Epic</td><td>System of record, the book</td><td><b>Stays exactly where it is.</b> Ignite is the layer above it, not a replacement</td></tr>
 </table>
 <p class="note">The point is not fewer logos. It is that a client, a call, a text, a quote and a certificate all sit on one record, so the reporting is real instead of reconstructed.</p>
 
-<h2>3. Running on February 1 without waiting on Applied</h2>
+<h2>3. How EZLynx gets replaced</h2>
+<p>EZLynx is doing three jobs at Cardinal today: it is the AMS that holds the book, it receives the carrier downloads, and it is the comparative rater that prices a risk across markets. Replacing it means replacing each of those three, and only the third one is hard.</p>
+
+<h3>The book and the downloads: Epic already answers this</h3>
+<p>Cardinal's book lives in Epic and Epic stays. Carrier downloads continue to flow into Epic exactly as they do now. Nothing about the record, the renewal dates or the commission data depends on EZLynx once that is stated plainly, which means the first two of its three jobs are already covered by software John is keeping and paying for.</p>
+
+<h3>The rater: three paths, in the order we would take them</h3>
+<table>
+  <tr><th style="width:22%">Path</th><th style="width:26%">What it gives</th><th>What it takes to switch on</th></tr>
+  <tr><td><b>1. Carrier quote APIs</b></td><td>A real, bindable rate returned by the carrier itself</td><td>Written appointment plus API credentials for each carrier, agreed carrier by carrier. Progressive, Travelers, Safeco, Nationwide, The Hartford and Openly all run agency-facing quote APIs; we start with the four or five Cardinal writes most.</td></tr>
+  <tr><td><b>2. A rating engine licence</b></td><td>Comparative pricing across a dozen markets from one integration</td><td>A white-label rater that maintains the carrier rate files and exposes an API to Ignite. One contract instead of twelve, and they carry the rate-table upkeep.</td></tr>
+  <tr><td><b>3. Assisted quoting</b></td><td>The quote produced today, with a licensed person on the submit button</td><td>Nothing from any carrier. Ignite collects the applicant and the fields that carrier insists on, opens the portal window, prefills everything it holds, and the employee reviews and submits. The returned quote lands on the record.</td></tr>
+</table>
+<p>Path 3 needs nobody's permission, so it is what ships first. Paths 1 and 2 are what turn assisted quoting into a true comparative engine, and they run in parallel from the week after launch.</p>
+
+<h3>What February 1 looks like for quoting</h3>
+<p>On launch day Ignite produces quotes through the carrier workbench: one screen, the applicant entered once, and each carrier's required fields laid out per carrier so nothing is retyped into four portals. The quote that comes back is the carrier's own number, not ours, and it is stored on the client record with the carrier, the premium and the date. That is enough for EZLynx to come off the invoice, because the book is in Epic and the quoting work is being done inside Ignite.</p>
+<p>What Ignite will not do until paths 1 or 2 are live is invent a price. No number appears on the screen that a carrier has not returned, because a rate that is not bindable is worse than no rate at all in an agency that carries E&amp;O.</p>
+
+<h3>What we need from Cardinal to switch it off</h3>
+<ul>
+  <li>Carrier appointments confirmed in writing for the lines Cardinal writes most, so the API requests have somewhere to land.</li>
+  <li>Portal access for the carriers that have no API, which Cardinal already holds, so assisted quoting can start immediately.</li>
+  <li>The rating engine contract, if we take path 2, signed before the phase two build starts.</li>
+  <li>One renewal cycle run in parallel, Ignite and EZLynx side by side, before the subscription is cancelled. That is how the numbers are proven rather than assumed.</li>
+</ul>
+<div class="box"><p style="margin:0"><b>The honest version.</b> EZLynx can be dropped at launch for everything except one thing: a two-minute multi-carrier comparison. That capability arrives with path 1 or 2, roughly four to eight weeks after launch depending on how fast the carrier appointments come back. Until then the quoting is real, the numbers are the carriers', and a licensed person is the one submitting them.</p></div>
+
+<h2>4. Running on February 1 without waiting on Applied</h2>
 <p>Epic remains the system of record. What we are asking Applied for is vendor certification plus the agency-side SDK-API license, so Ignite can read and write Epic records over their REST API. That is their queue, not ours, and I will not put it in front of the launch.</p>
 <p>So from day one, Ignite runs on a <b>nightly mirror of the book</b>: the Epic report export lands in Ignite every night at 02:00, and Ignite owns every workflow above it. That means on February 1 Cardinal is running the full platform, not a partial one.</p>
 <table>
@@ -62,7 +94,7 @@
 </table>
 <div class="box"><p style="margin:0"><b>When the certification clears</b>, the nightly mirror is replaced by a live connection and the seam disappears. Nothing else in the product changes, no retraining, no rebuild. <b>The date does not move either way.</b></p></div>
 
-<h2>4. The workload: 640 build hours</h2>
+<h2>5. The workload: 640 build hours</h2>
 <p>This is a single senior builder working full time across the nine weeks, front loaded on foundation and hardened before launch. Hours below are build effort, not elapsed time.</p>
 <table>
   <tr><th style="width:52%">Workstream</th><th class="r" style="width:14%">Hours</th><th>What it produces</th></tr>
@@ -80,11 +112,11 @@
   <tr class="tot"><td>Total</td><td class="r">640</td><td>Roughly 16 standard working weeks, compressed into nine</td></tr>
 </table>
 
-<h2>5. How that time is allotted week by week</h2>
+<h2>6. How that time is allotted week by week</h2>
 <table>
   <tr><th style="width:8%">Week</th><th style="width:17%">Dates</th><th class="r" style="width:9%">Hours</th><th>What lands, and what you can see</th></tr>
   <tr><td>1</td><td>Dec 1 to 7</td><td class="r">70</td><td>Tenant model, roles, data model, production environment, secrets vault. Applied application filed day one so their clock starts.</td></tr>
-  <tr><td>2</td><td>Dec 8 to 14</td><td class="r">80</td><td>CRM, leads, campaigns and producer performance live. Numbers bought, calls and texts landing on records with recording and transcription.</td></tr>
+  <tr><td>2</td><td>Dec 8 to 14</td><td class="r">80</td><td>CRM, leads, campaigns and producer performance live. The carrier quote workbench with each carrier's required fields. Numbers bought, calls and texts landing on records with recording and transcription.</td></tr>
   <tr><td>3</td><td>Dec 15 to 21</td><td class="r">75</td><td>Microsoft 365 and Google connected, every message matched to a client.</td></tr>
   <tr><td>4</td><td>Dec 22 to 28</td><td class="r">55</td><td>Ignite AI on real data with read actions, approval queue and audit log. Holiday week, internal work only.</td></tr>
   <tr><td>5</td><td>Dec 29 to Jan 4</td><td class="r">55</td><td>AI drafting replies in each employee's own mailbox, signature preserved, approve to send.</td></tr>
@@ -96,7 +128,7 @@
 </table>
 <p class="note">The two holiday weeks carry internal work only, roughly 55 hours each rather than 80, because a build that slips in that fortnight is how a February date becomes a March date.</p>
 
-<h2>6. Where the $13,800 goes</h2>
+<h2>7. Where the $13,800 goes</h2>
 <p>This is the cash side of the build, and all of it is technical. None of it is a service fee. It is what it costs to run, protect and back up a platform that holds client PII, tested before real client data lands.</p>
 <table>
   <tr><th style="width:38%">Line</th><th class="r" style="width:13%">Your share</th><th>What it covers</th></tr>
@@ -117,7 +149,7 @@
 <div class="box"><p style="margin:0"><b>Why the security lines are not optional.</b> This platform holds drivers licences, declarations pages, loss runs, claim notes and recorded calls. A penetration test run after launch is a breach with a report attached. That is why $2,750 of this budget is spent before a single client record is loaded.</p></div>
 <p class="note">Storage is the smallest line on purpose. Three thousand minutes of recorded calls is about 1.4 GB a month, and 326 clients with twenty documents each is about 10 GB. The cost of this platform is the engineering and the security, not the disk. Anyone pricing it on storage is pricing the wrong thing.</p>
 
-<h2>7. What it does that the five platforms cannot</h2>
+<h2>8. What it does that the five platforms cannot</h2>
 <p>Most of the administrative work disappears without touching a carrier's system, because it runs on data the agency already owns.</p>
 <ul>
   <li><b>Renewals and X-dates</b> flagged at 45 days, with the packet pulled and the notice drafted before anyone remembers to look.</li>
@@ -131,7 +163,7 @@
 </ul>
 <p>Carrier facing work stays human in the loop. Ignite opens the portal, prefills what it knows, stages the submission, and a licensed employee reviews and clicks. No stored carrier credentials, no bot logins, no coverage represented by a machine.</p>
 
-<h2>8. Trust and control</h2>
+<h2>9. Trust and control</h2>
 <ul>
   <li>Every AI action touching a client communication, a policy representation, a carrier submission or a financial entry waits for an authorized employee.</li>
   <li>Every action, approval, failure and result is written to an activity log with who and when.</li>
@@ -141,7 +173,7 @@
   <li>ACORD forms are licensed for redistribution before any commercial sale, and the product never creates coverage or issues an unsupported certificate.</li>
 </ul>
 
-<h2>9. What we need from Cardinal</h2>
+<h2>10. What we need from Cardinal</h2>
 <ul>
   <li>Microsoft 365 tenant administrator consent, and Google Workspace if any staff use it.</li>
   <li>The contact at Applied Systems for the vendor application, so Cardinal is named as the requesting customer.</li>
@@ -151,7 +183,7 @@
   <li>Your SOPs and sample communications, plus the beta cohort list.</li>
 </ul>
 
-<h2>10. What you will see, and when</h2>
+<h2>11. What you will see, and when</h2>
 <table>
   <tr><th style="width:15%">Date</th><th>Demonstrable</th></tr>
   <tr><td>December 21</td><td>Ignite AI answering from live agency data. Calls and texts running on our numbers with recording, transcription and the thread on the client record.</td></tr>
@@ -159,7 +191,7 @@
   <tr><td>February 1</td><td>Launch. Approved AI write actions with a full audit trail, the Epic mirror live and verified, a second agency onboarded under its own brand, and the phone system, CRM and verification subscriptions off the invoice.</td></tr>
 </table>
 
-<p>The next step is section nine. Every item on it unblocks work that is otherwise waiting, and the first three decide how much of Epic is live at launch rather than mirrored.</p>
+<p>The next step is section ten. Every item on it unblocks work that is otherwise waiting, and the first three decide how much of Epic is live at launch rather than mirrored.</p>
 
 <div class="sig"><b>Kelsey T</b><br>LNL Solutions<br>lnlsolutions@proton.me &middot; (480) 274-2363</div>
 <div class="foot">Agency Ignite 360 &middot; Scope, workload and build plan &middot; November 30, 2026</div>
