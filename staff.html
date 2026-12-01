@@ -227,6 +227,8 @@ tbody tr:hover{background:#FAFBFD}
 #igw .bar a{color:#111;font-weight:600;text-decoration:none;margin-left:auto;cursor:pointer}
 @media(max-width:760px){#igw{width:calc(100vw - 20px);height:66vh;right:10px;bottom:10px}#igwBtn{right:14px;bottom:14px}#igwTip{right:14px;bottom:76px}}
 NAV.ignite=['Ignite AI','Ask in plain English, it acts on your book, nothing sends without you'];
+#msgGrid{grid-template-columns:270px 1fr;min-height:600px}
+@media(max-width:900px){#msgGrid{grid-template-columns:1fr}}
 </style></head><body>
 <div class="gate" id="gate"><div class="box">
   <div class="mark" style="margin-bottom:12px">C</div>
@@ -513,7 +515,7 @@ NAV.ignite=['Ignite AI','Ask in plain English, it acts on your book, nothing sen
             <section class="view" id="v-ignite"><div id="ignShell"></div></section>
 
     <section class="view" id="v-messages">
-      <div class="panel" style="padding:0"><div class="chatgrid" style="grid-template-columns:290px 1fr">
+      <div class="panel" style="padding:0"><div class="chatgrid" id="msgGrid">
         <div class="mcol" style="padding:8px;border-right:1px solid var(--line)">
           <div class="mlabel">Direct messages</div>
           <div id="dmList"></div>

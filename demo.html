@@ -235,6 +235,8 @@ tbody tr:hover{background:#FAFBFD}
 
 .mlabel{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-bottom:6px}
 .msg.mine .tx{background:#EAF1FB}
+#msgGrid{grid-template-columns:270px 1fr;min-height:600px}
+@media(max-width:900px){#msgGrid{grid-template-columns:1fr}}
 </style></head><body>
 <div class="gate" id="gate"><div class="box">
   <div class="mark" style="margin-bottom:12px">C</div>
@@ -531,7 +533,7 @@ tbody tr:hover{background:#FAFBFD}
       <div class="panel" style="margin-top:12px"><div class="head"><h2>Lightspeed connection</h2></div><div class="body" id="lsConn"></div></div>
     </section>
             <section class="view" id="v-messages">
-      <div class="panel" style="padding:0"><div class="chatgrid" style="grid-template-columns:290px 1fr">
+      <div class="panel" style="padding:0"><div class="chatgrid" id="msgGrid">
         <div class="mcol" style="padding:8px;border-right:1px solid var(--line)">
           <div class="mlabel">Direct messages</div>
           <div id="dmList"></div>
