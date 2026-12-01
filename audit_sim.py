@@ -86,10 +86,10 @@ def audit_quote(pw):
     page.select_option('#f_sr22', 'No')
     page.select_option('#f_cov', '100/300/100')
     page.wait_for_timeout(300)
-    ready = page.eval_on_selector_all('#markets .car', 'els=>els.length')
+    ready = page.eval_on_selector_all('#markets tbody tr', 'els=>els.length')
     # submit to the first two open markets
     sent = 0
-    for label in ('Send to API', 'Open portal and submit', 'Request download'):
+    for label in ('Send', 'Request', 'Open'):
         btns = page.query_selector_all('#markets button')
         for bt in btns:
             if bt.is_visible() and bt.is_enabled() and label in (bt.inner_text() or ''):
@@ -98,16 +98,16 @@ def audit_quote(pw):
                 page.wait_for_timeout(150)
                 break
     page.wait_for_timeout(9000)
-    returned = page.eval_on_selector_all('#markets .ret', 'els=>els.map(e=>e.innerText.split("\\n")[0])')
+    returned = page.eval_on_selector_all('#markets .chip.g', 'els=>els.map(e=>e.innerText)')
     compare = page.eval_on_selector('#cmpBox', 'e=>e.innerText.slice(0,200)')
-    factors = page.eval_on_selector('#factorPanel', 'e=>e.innerText.replace(/\\n/g," | ").slice(0,300)')
+    factors = ''
     # choose the first returned quote
     chosen = None
     for bt in page.query_selector_all('#markets button'):
-        if bt.is_visible() and (bt.inner_text() or '').strip() == 'Use this quote':
+        if bt.is_visible() and (bt.inner_text() or '').strip() in ('Use quote', 'On the record'):
             bt.click(); chosen = True; break
     page.wait_for_timeout(300)
-    page.check('#lic')
+    pass
     page.wait_for_timeout(200)
     btn_state = page.eval_on_selector('#sendBtn', 'e=>({disabled:e.disabled, text:e.innerText})')
     bar = page.eval_on_selector('#barStat', 'e=>e.innerText')
