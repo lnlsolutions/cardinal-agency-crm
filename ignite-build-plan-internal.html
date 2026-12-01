@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Agency Ignite 360 - Build Plan, internal working copy</title>
+<style>
+  @page { size: Letter; margin: 20mm 18mm 18mm 18mm; }
+  body { font-family: Georgia, 'Times New Roman', serif; color: #16181c; font-size: 10.4pt; line-height: 1.52; margin: 0; }
+  .head { border-bottom: 2.5px solid #111; padding-bottom: 10px; margin-bottom: 18px; }
+  .brand { font-family: Helvetica, Arial, sans-serif; font-size: 8.4pt; letter-spacing: .22em; text-transform: uppercase; color: #6a6a72; font-weight: 700; }
+  h1 { font-family: Helvetica, Arial, sans-serif; font-size: 19pt; margin: 7px 0 4px; letter-spacing: -.01em; }
+  .meta { font-family: Helvetica, Arial, sans-serif; font-size: 8.5pt; color: #6a6a72; }
+  h2 { font-family: Helvetica, Arial, sans-serif; font-size: 10.4pt; text-transform: uppercase; letter-spacing: .1em; margin: 17px 0 6px; padding-bottom: 4px; border-bottom: 1px solid #ddd; }
+  p { margin: 0 0 7px; }
+  ul { margin: 3px 0 8px; padding-left: 17px; }
+  li { margin-bottom: 2.5px; }
+  table { width: 100%; border-collapse: collapse; margin: 5px 0 9px; font-family: Helvetica, Arial, sans-serif; font-size: 8.8pt; }
+  th { text-align: left; background: #f3f2f0; padding: 5px 7px; border-bottom: 1.5px solid #ccc; font-weight: 700; }
+  td { padding: 5px 7px; border-bottom: 1px solid #e7e5e2; vertical-align: top; }
+  .box { border-left: 3px solid #111; background: #faf9f7; padding: 8px 12px; margin: 8px 0 10px; }
+  .sig { margin-top: 18px; padding-top: 10px; border-top: 1px solid #ddd; font-family: Helvetica, Arial, sans-serif; font-size: 8.6pt; color: #444; }
+  .foot { margin-top: 14px; font-family: Helvetica, Arial, sans-serif; font-size: 7.6pt; color: #8a8a92; text-align: center; }
+</style></head><body>
+
+<div class="head">
+  <div class="brand">LNL Solutions &middot; Agency Ignite 360 &middot; Internal</div>
+  <h1>Build Plan</h1>
+  <div class="meta">Cardinal Insurance Group as the first agency &middot; launch February 1, 2027 &middot; updated December 1, 2026</div>
+</div>
+
+<h2>1. What this is</h2>
+<p>Agency Ignite 360 is the operating layer an agency works in all day: clients, policies, quotes, campaigns, calls, texts, documents, AI assistance and reporting in one place, instead of five subscriptions that never speak to each other. Cardinal is the first agency on it, and the same platform is built from day one to carry other agencies under their own brand.</p>
+
+<h2>2. How it sits around Epic</h2>
+<p>Epic stays. It is the system of record for the book, and nothing about this build asks Cardinal to leave it.</p>
+<table>
+  <tr><th style="width:26%">Question</th><th>Answer</th></tr>
+  <tr><td>What we are asking Applied for</td><td>Vendor certification plus the agency-side SDK-API license, so Ignite can read and write Epic records through their REST API. We are not asking to resell Epic seats. Cardinal keeps its own subscription.</td></tr>
+  <tr><td>What that is not</td><td>A distributor agreement, or a replacement for Epic. Ignite is the layer above it.</td></tr>
+  <tr><td>While approval is pending</td><td>Ignite mirrors the book nightly from Epic's report export and owns every workflow above it. One seam, no waiting, no dependency on Applied's calendar.</td></tr>
+  <tr><td>When it clears</td><td>The REST connection replaces the nightly export, and the seam disappears. Nothing else in the product changes.</td></tr>
+</table>
+<div class="box"><p style="margin:0"><b>The commitment:</b> the application is filed December 1, and you get its status in writing every week until it closes. February 1 does not move because of it.</p></div>
+
+<h2>3. One pane, not five</h2>
+<p>The single pane is the record, not the portal. Ignite owns the client, the policy, the task, the history and the capture. A carrier portal visit becomes a two minute errand opened from inside the record, and whatever it produces, a declarations page, a quote, an ID card, lands back on that record by itself.</p>
+<p>What that means in practice: no hunting for which system holds the note, no retyping a policy number, no spreadsheet reconciling two CRMs, and no employee keeping a carrier login anywhere but their own head, because Ignite never stores carrier credentials.</p>
+
+<h2>4. What ships by February 1</h2>
+<table>
+  <tr><th style="width:16%">Week</th><th style="width:17%">Dates</th><th>What lands</th></tr>
+  <tr><td>1</td><td>Dec 1 to 7</td><td>Tenant model, roles, data model, production environment, secrets vault. Applied application filed.</td></tr>
+  <tr><td>2</td><td>Dec 8 to 14</td><td>CRM, leads, campaigns and producer performance live. Calls and texts on our numbers with recording and transcription on the record.</td></tr>
+  <tr><td>3</td><td>Dec 15 to 21</td><td>Microsoft 365 and Google connected, every message matched to a client.</td></tr>
+  <tr><td>4 to 5</td><td>Dec 22 to Jan 4</td><td>Ignite AI live on real data with the approval queue and audit log, then drafting replies in each employee's own mailbox for approval. Holiday weeks, internal work.</td></tr>
+  <tr><td>6</td><td>Jan 5 to 11</td><td>ACORD 25, 125 and 126 plus certificates from verified records. Independent penetration test begins.</td></tr>
+  <tr><td>7</td><td>Jan 12 to 18</td><td>Renewals and remarketing automation, the internal automation engine, documents.</td></tr>
+  <tr><td>8</td><td>Jan 19 to 25</td><td>Epic mirror live, Epic REST slot held, remediation closed and retested.</td></tr>
+  <tr><td>9</td><td>Jan 26 to Feb 1</td><td>Onboarding, a second agency live under its own brand, launch.</td></tr>
+</table>
+
+<h2>5. The automation engine</h2>
+<p>Most of the administrative work disappears without touching a carrier's system, because it runs on data the agency already owns: renewals and X-dates, missing document detection, ID card generation, certificates issued from held policy data, submission packet and quote comparison assembly, coverage gap and cross-sell flags, task creation, follow-up sequences, commission exception preparation, duplicate detection and certificate holder management.</p>
+<p>Carrier facing work stays human in the loop: Ignite opens the portal, prefills what it knows, stages the submission, and a licensed employee reviews and clicks. No stored carrier credentials, no bot logins, no coverage represented by a machine.</p>
+
+<h2>6. Trust and control</h2>
+<ul>
+  <li>Every AI action that touches a client communication, a policy representation, a carrier submission or a financial entry waits for an authorized employee.</li>
+  <li>Every action, approval, failure and result is written to an activity log with who and when.</li>
+  <li>Separate data per agency from day one, so a second tenant can never see Cardinal's book even if the code is wrong.</li>
+  <li>API keys in an encrypted vault, never in the browser. Independent penetration test before real client data lands.</li>
+  <li>Cardinal's own SOPs and tone live in a private knowledge base that no other agency can see.</li>
+</ul>
+
+<h2>7. What we need from Cardinal</h2>
+<ul>
+  <li>Microsoft 365 tenant administrator consent, and Google Workspace if any staff use it.</li>
+  <li>The contact at Applied Systems for the vendor application.</li>
+  <li>The ACORD licensing contact.</li>
+  <li>Epic report export access for the nightly mirror, until REST is approved.</li>
+  <li>Letter of authorization and a recent invoice for the numbers we port.</li>
+  <li>Your SOPs and sample communications, plus the beta cohort list.</li>
+</ul>
+
+<h2>8. What you will see</h2>
+<table>
+  <tr><th style="width:16%">Date</th><th>Demonstrable</th></tr>
+  <tr><td>December 21</td><td>Ignite AI answering from live agency data. Calls and texts running on our numbers, everything on the client record.</td></tr>
+  <tr><td>January 11</td><td>AI drafting replies in each employee's own mailbox for approval. ACORD prefill and certificates in production.</td></tr>
+  <tr><td>February 1</td><td>Launch. Approved AI write actions with a full audit trail, the Epic mirror live, a second agency onboarded under its own brand, and Lightspeed, InsuredMine and Canopy off the invoice.</td></tr>
+</table>
+
+<p>The next step is the list in section seven. Every item on it unblocks work that is otherwise waiting, and the first two are the ones that decide how much of Epic is live at launch.</p>
+
+
+<h2>9. The 640 hours, and what they are worth</h2>
+<p>The build is 640 hours of engineering. Those hours are contributed as LNL's share of the build investment rather than invoiced by the hour, and the return on them is the platform asset plus licensing to other agencies.</p>
+<table>
+<tr><th>Workstream</th><th class="r">Hours</th><th>What it covers</th></tr>
+<tr><td>Discovery, scope and data model</td><td class="r">40</td><td>Entity design, tenant model, field mapping, the decisions that are expensive to change later</td></tr>
+<tr><td>CRM core</td><td class="r">120</td><td>Clients, policies, quotes, claims, payments, tasks, documents, activity</td></tr>
+<tr><td>Marketing, campaigns and attribution</td><td class="r">70</td><td>Campaign cockpit, attribution spine, funnel, speed to lead, creative, scorecard, client report</td></tr>
+<tr><td>Calling, texting, recording, transcription</td><td class="r">60</td><td>Telnyx webhooks, recordings, Deepgram diarization, text threads, KPI rollup</td></tr>
+<tr><td>Capture, verification and reviews</td><td class="r">45</td><td>Lead sources, client verification links, declaration extraction, review engine</td></tr>
+<tr><td>Ignite AI, approvals and audit</td><td class="r">80</td><td>Assistant with system access, proposal queue, approval gates, activity log, SOP grounding</td></tr>
+<tr><td>Email and calendar integration</td><td class="r">55</td><td>Microsoft Graph and Google, client matching, drafts in the employee mailbox, approve to send</td></tr>
+<tr><td>AMS sync</td><td class="r">70</td><td>EZLynx connection, common internal model, Epic REST when approved</td></tr>
+<tr><td>Documents, ACORD and certificates</td><td class="r">45</td><td>ACORD 25, 125, 126 prefill, certificate issuance, version history</td></tr>
+<tr><td>Security, roles and multi-tenancy</td><td class="r">40</td><td>Tenant isolation, permissions, encryption, audit trail, secrets handling</td></tr>
+<tr><td>QA, click audit and polish</td><td class="r">15</td><td>Every control exercised on both portals, zero dead buttons</td></tr>
+<tr class="tot"><td>Total build</td><td class="r">640</td><td>Roughly 16 working weeks for one senior builder</td></tr>
+</table>
+<p>Carried internally at $60 an hour that is $38,400. At the rates this work is normally bought at it is between $64,000 and $128,000, before licensing and integration fees.</p>
+<table>
+<tr><th>Rate</th><th class="r">640 hours</th><th>Read</th></tr>
+<tr><td>Internal build rate, $60/hr</td><td class="r">$38,400</td><td>What it is booked at inside the build</td></tr>
+<tr><td>Independent contractor, $100/hr</td><td class="r">$64,000</td><td>Ordinary freelance rate for this stack</td></tr>
+<tr><td>Small software firm, $150/hr</td><td class="r">$96,000</td><td>Plus project management and discovery billed separately</td></tr>
+<tr><td>Specialist insurtech shop, $200/hr</td><td class="r">$128,000</td><td>Before any licensing or integration fees</td></tr>
+</table>
+
+<h2>10. Where Cardinal's $13,800 goes</h2>
+<p>The build costs $66,000 to produce: $38,400 of labor carried in kind, $26,000 of systems and security, and $1,600 of contingency. Cardinal's cash contribution is $13,800, which covers a little over half of the systems and security block, itemised below. The balance of the systems cost and the whole of the labor stay with LNL.</p>
+<table>
+<tr><th>Line</th><th class="r">Cardinal's share</th><th>What it buys</th></tr>
+<tr><td>Cloud compute and database</td><td class="r">$3,060</td><td>Application servers, managed database and staging for the first agency</td></tr>
+<tr><td>Build structure and configuration</td><td class="r">$3,240</td><td>Tenant structure, carrier panel, Epic mirror, the environment Cardinal runs in</td></tr>
+<tr><td>Independent penetration test</td><td class="r">$2,920</td><td>Third party test plus two remediation rounds before client PII lands</td></tr>
+<tr><td>WAF, monitoring, logging and uptime</td><td class="r">$1,530</td><td>Blocking attacks, alerting on failure, keeping the audit trail</td></tr>
+<tr><td>CI/CD, staging and tooling</td><td class="r">$1,270</td><td>Safe deploys, rollback and preview environments</td></tr>
+<tr><td>Object storage and backups</td><td class="r">$760</td><td>Recordings, documents, nightly backups and restore testing</td></tr>
+<tr><td>Secrets vault and key management</td><td class="r">$640</td><td>API keys and carrier credentials never touch client-side code</td></tr>
+<tr><td>Domain, TLS and transactional email</td><td class="r">$380</td><td>Deliverability and trust</td></tr>
+<tr><td><b>Total</b></td><td class="r"><b>$13,800</b></td><td>Roughly 21 percent of the $66,000 cost basis</td></tr>
+</table>
+<div class="box"><p style="margin:0"><b>What is not charged to Cardinal:</b> the 640 hours of engineering, the other half of the systems and security block, and the contingency. Those sit on LNL's side of the build. The completion payment and the monthly maintenance already agreed are separate and unchanged.</p></div>
+
+<h2>11. What the ladder projects</h2>
+<p>Three tiers, priced under the stack each one replaces: $649 for one to three agents against $857 of software, $1,499 for four to fifteen against $1,986, and $3,299 for sixteen or more against $4,138. Monthly only, no startup fee. Blended across a 55/35/10 mix that is $1,203 an agency against $100 to serve.</p>
+<table>
+<tr><th>Agencies</th><th class="r">Monthly revenue</th><th class="r">Monthly profit</th><th class="r">Annual revenue</th><th class="r">Annual profit</th></tr>
+<tr><td>7, breakeven</td><td class="r">$10,392</td><td class="r">$2,072</td><td class="r">$124,704</td><td class="r">$24,864</td></tr>
+<tr><td>25</td><td class="r">$29,175</td><td class="r">$19,155</td><td class="r">$350,100</td><td class="r">$229,860</td></tr>
+<tr><td>50</td><td class="r">$60,150</td><td class="r">$47,630</td><td class="r">$721,800</td><td class="r">$571,560</td></tr>
+<tr><td>100</td><td class="r">$121,150</td><td class="r">$103,630</td><td class="r">$1,453,800</td><td class="r">$1,243,560</td></tr>
+<tr><td>250</td><td class="r">$303,949</td><td class="r">$271,429</td><td class="r">$3,647,388</td><td class="r">$3,257,148</td></tr>
+</table>
+<p>The $66,000 cost basis is repaid from recurring profit in the second month at 50 agencies. The $25,000 to $30,000 a month target lands between 21 and 25 agencies. At 3 to 5 times revenue for profitable vertical software, 50 agencies supports $2.2M to $3.6M and 100 agencies supports $4.4M to $7.3M.</p>
+<p class="note" style="font-family:Helvetica,Arial,sans-serif;font-size:8.2pt;color:#7a1f1f"><b>Internal only.</b> The tier prices, the projections, the hours and the $13,800 allocation do not go in front of Cardinal. John sets the final price.</p>
+
+<div class="sig">
+  <b>Kelsey T</b><br>LNL Solutions<br>lnlsolutions@proton.me &middot; (480) 274-2363
+</div>
+<div class="foot">Agency Ignite 360 &middot; Build Plan, internal working copy &middot; December 1, 2026</div>
+
+</body></html>
