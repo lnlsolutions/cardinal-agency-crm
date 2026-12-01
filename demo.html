@@ -283,17 +283,17 @@ tbody tr:hover{background:#FAFBFD}
     </div>
 
     <section class="view on" id="v-dash">
-      <div class="cards" id="dashKpis"></div>
-      <div class="panel"><div class="head"><h2>Book of business at a glance</h2><div class="spacer"></div><span class="chip n">AMS summary</span></div>
-        <div class="body">
-          <div class="cards" id="amsStats" style="grid-template-columns:repeat(6,1fr);gap:8px"></div>
-        </div></div>
-      <div class="panel" style="margin:14px 0"><div class="body" style="padding:11px 14px">
+      <div class="panel" style="margin:0 0 14px"><div class="body" style="padding:11px 14px">
         <div class="search wide"><span style="color:var(--muted);font-size:15px">⌕</span>
           <input id="q" placeholder="Search a client, policy number, phone, carrier or ZIP" oninput="quickSearch(this.value)" onkeydown="if(event.key==='Enter'){const f=document.querySelector('#qResults .qrow');if(f)f.click();}">
           <span class="hint">Enter to open</span></div>
         <div id="qResults"></div>
       </div></div>
+      <div class="cards" id="dashKpis"></div>
+      <div class="panel"><div class="head"><h2>Book of business at a glance</h2><div class="spacer"></div><span class="chip n">AMS summary</span></div>
+        <div class="body">
+          <div class="cards" id="amsStats" style="grid-template-columns:repeat(6,1fr);gap:8px"></div>
+        </div></div>
       <div class="cols">
         <div>
           <div class="panel"><div class="head"><h2>Renewals at risk</h2><div class="spacer"></div><span class="chip a" id="riskCount"></span></div>
@@ -1397,7 +1397,7 @@ function quickSearch(v){
   CLIENTS.forEach(c=>{
     const pols=polsOf(c.id);
     const byPol=pols.find(p=>(p.policy||'').toLowerCase().includes(q)||(p.carrier||'').toLowerCase().includes(q));
-    if(c.name.toLowerCase().includes(q)||(c.phone||'').includes(q)||(c.zip||'').includes(q)||byPol){
+    if(c.name.toLowerCase().includes(q)||(c.phone||'').includes(q)||(c.zip||'').includes(q)||(c.city||'').toLowerCase().includes(q)||byPol){
       hits.push({kind:'Client',title:c.name,sub:[c.city+' '+c.zip,c.phone,byPol?('policy '+byPol.policy):pols.length+' policies'].filter(Boolean).join(' · '),act:'openClient(\''+c.id+'\')'});
     }
   });

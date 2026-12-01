@@ -236,6 +236,12 @@ tbody tr:hover{background:#FAFBFD}
     </div>
 
     <section class="view on" id="v-dash">
+      <div class="panel" style="margin:0 0 14px"><div class="body" style="padding:11px 14px">
+        <div class="search wide"><span style="color:var(--muted);font-size:15px">⌕</span>
+          <input id="q" placeholder="Search a client, policy number, phone, carrier or ZIP" oninput="quickSearch(this.value)" onkeydown="if(event.key==='Enter'){const f=document.querySelector('#qResults .qrow');if(f)f.click();}">
+          <span class="hint">Enter to open</span></div>
+        <div id="qResults"></div>
+      </div></div>
       <div class="cards" id="dashKpis"></div>
       <div class="note" id="scopeNote" style="background:#FFF8E8;border-color:#F0DFB8;color:#6B5320;margin-bottom:12px">
         <b>Your view.</b> Everything on the book, every client and policy, plus your own calls, texts, emails and follow-ups. Ad spend, campaign cost allocation and campaign closure rates are not part of this login.
@@ -1492,9 +1498,24 @@ const R={dash:renderDash,leads:renderLeads,clients:renderClients,quotes:renderQu
 }
 function quickSearch(v){
   const q=(v||'').toLowerCase().trim();
-  if(!q)return;
-  const hit=CLIENTS.find(c=>c.name.toLowerCase().includes(q)||c.phone.includes(q)||polsOf(c.id).some(p=>p.policy.toLowerCase().includes(q)));
-  if(hit){go('clients');openClient(hit.id);}
+  const box=document.getElementById('qResults'); if(!box)return;
+  if(!q){box.classList.remove('on');box.innerHTML='';return;}
+  const hits=[];
+  CLIENTS.forEach(c=>{
+    const pols=polsOf(c.id);
+    const byPol=pols.find(p=>(p.policy||'').toLowerCase().includes(q)||(p.carrier||'').toLowerCase().includes(q));
+    if(c.name.toLowerCase().includes(q)||(c.phone||'').includes(q)||(c.zip||'').includes(q)||(c.city||'').toLowerCase().includes(q)||byPol){
+      hits.push({kind:'Client',title:c.name,sub:[c.city+' '+c.zip,c.phone,byPol?('policy '+byPol.policy):pols.length+' policies'].filter(Boolean).join(' · '),act:'openClient(\''+c.id+'\')'});
+    }
+  });
+  if(!hits.length)polsOf && POLICIES.forEach(p=>{
+    if((p.policy||'').toLowerCase().includes(q)||(p.carrier||'').toLowerCase().includes(q)){const c=byId(p.clientId);if(c)hits.push({kind:'Policy',title:p.policy,sub:c.name+' · '+p.carrier+' '+p.line+' · '+money(p.premium),act:'openClient(\''+c.id+'\')'});}
+  });
+  box.classList.toggle('on',hits.length>0);
+  box.innerHTML=hits.slice(0,6).map(h=>'<div class="qrow" onclick="'+h.act+';document.getElementById(\'qResults\').classList.remove(\'on\')">'
+    +'<span class="chip n">'+h.kind+'</span><div style="flex:1"><b>'+h.title+'</b><div><span>'+h.sub+'</span></div></div>'
+    +'<span class="btn sm ghost">Open</span></div>').join('')
+    + (hits.length?'' : '');
 }
 
 /* ---------- dashboard ---------- */
