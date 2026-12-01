@@ -195,6 +195,8 @@ tbody tr:hover{background:#FAFBFD}
 .cbtn:hover{background:#22304a}
 .cbtn.off{background:#3a2028;border-color:#5d2f3a;color:#ffc9d1}
 .cbtn.end{background:var(--red);border-color:var(--red)}
+.mlabel{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-bottom:6px}
+.msg.mine .tx{background:#EAF1FB}
 </style></head><body>
 <div class="gate" id="gate"><div class="box">
   <div class="mark" style="margin-bottom:12px">C</div>
@@ -219,7 +221,7 @@ tbody tr:hover{background:#FAFBFD}
       <button data-v="tasks"><span class="ic">✓</span><span>Tasks</span></button>
       <button data-v="email"><span class="ic">✉</span><span>Email</span></button>
       <button data-v="calls"><span class="ic">☎</span><span>Calls &amp; texts</span></button>
-      <button data-v="messages"><span class="ic">◍</span><span>Messages</span></button>
+      <button data-v="messages"><span class="ic">◍</span><span>Messages</span><span id="msgBadge" style="display:none;margin-left:auto;background:var(--red);color:#fff;font-size:10px;font-weight:800;border-radius:9px;padding:1px 6px">0</span></button>
       <button data-v="sync"><span class="ic">⇄</span><span>Data sync</span></button>
     </nav>
     <div class="sidefoot">Agency Ignite 360<br>Cardinal Insurance Group<br>Signed in as <b style="color:#fff">John Chleboun</b> · owner</div>
@@ -479,31 +481,38 @@ tbody tr:hover{background:#FAFBFD}
       </div></div>
       <div class="panel" style="margin-top:12px"><div class="head"><h2>Lightspeed connection (my line)</h2></div><div class="body" id="lsConn"></div></div>
     </section>
-    <section class="view" id="v-messages">
-      <div class="panel"><div class="head"><h2>Team presence</h2><div class="spacer"></div><span class="chip g">5 online</span>
+        <section class="view" id="v-messages">
+      <div class="panel"><div class="head"><h2>Team</h2><div class="spacer"></div><span class="chip g">5 online</span>
+        <button class="btn ghost sm" onclick="shareClientTo()">Share a client</button>
         <button class="btn blue sm" onclick="startCall('Team huddle')">Start video call</button></div>
         <div class="body"><div class="presence" id="presence"></div></div></div>
       <div class="panel" style="padding:0"><div class="chatgrid">
         <div class="mcol" style="padding:8px">
-          <div style="font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-bottom:6px">Channels</div>
+          <div class="mlabel">Direct messages</div>
+          <div id="dmList"></div>
+          <div class="mlabel" style="margin-top:12px">Channels</div>
           <div id="chanList"></div>
-          <div class="note" style="margin-top:10px">Channels are internal only. Nothing here reaches a client, and every call posts its recap back to the channel it started in.</div>
+          <div class="note" style="margin-top:10px">Internal only. Nothing here reaches a client. Pass a client to a teammate and a task opens on their list.</div>
         </div>
         <div class="mcol" style="padding:0;display:flex;flex-direction:column">
-          <div style="padding:11px 14px;border-bottom:1px solid var(--line)"><b id="chanTitle"></b><div style="font-size:11.5px;color:var(--muted)" id="chanSub"></div></div>
+          <div style="padding:11px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:9px">
+            <div><b id="chanTitle"></b><div style="font-size:11.5px;color:var(--muted)" id="chanSub"></div></div>
+            <div class="spacer"></div><span class="chip n" id="threadMeta"></span>
+          </div>
           <div class="msgs" id="msgs" style="flex:1"></div>
           <div style="padding:9px 12px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center">
             <input id="chatInput" class="search" placeholder="Message the team, Enter to send" onkeydown="if(event.key==='Enter')sendChat()" style="flex:1;max-width:none">
+            <button class="btn ghost sm" onclick="shareClientTo()">Client</button>
             <button class="btn ghost sm" onclick="attachToChat()">Attach</button>
             <button class="btn blue sm" onclick="sendChat()">Send</button>
           </div>
         </div>
         <div class="mcol">
-          <div style="font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-bottom:6px">Upcoming</div>
-          <div id="meetList"></div>
+          <div class="mlabel">Passed to me</div><div id="passedList"></div>
+          <div class="mlabel" style="margin-top:14px">Upcoming</div><div id="meetList"></div>
           <div class="note" id="callRecap" style="margin-top:10px"></div>
-          <div style="font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800;margin:14px 0 6px">Video rooms</div>
-          <div class="note">Opens in the browser, no download. Screen share, participants and a running timer, recording off by default. Leaving drops a recap into the channel.</div>
+          <div class="mlabel" style="margin-top:14px">Video rooms</div>
+          <div class="note">Opens in the browser, no download. Screen share, participants and a running timer, recording off by default. Leaving drops a recap into the thread.</div>
         </div>
       </div></div>
     </section>
@@ -2735,7 +2744,8 @@ function mailFilter(f,el){
 
 /* ================= MESSAGES + VIDEO ================= */
 const TEAM=[
-  {n:'Kelsey Trevino',r:'Admin',s:'Available',c:'var(--green)'},
+  {n:'John Chleboun',r:'Owner',s:'Available',c:'var(--green)'},
+  {n:'Andrew Whitehead',r:'Producer',s:'Available',c:'var(--green)'},
   {n:'Jacobo Morales',r:'Producer',s:'Available',c:'var(--green)'},
   {n:'Dana Ruiz',r:'CSR',s:'In a huddle',c:'var(--amber)'},
   {n:'Steve Lundin',r:'Service',s:'On a call',c:'var(--red)'},
@@ -2745,7 +2755,7 @@ const TEAMCHANS=[
   {id:'front-desk',n:'# front-desk',d:'Intake, walk-ins and the phone queue',msgs:[
     {w:'Dana Ruiz',t:'8:04 AM',x:'Morning. Three new web leads came in overnight, all med spa, all assigned to Jacobo.'},
     {w:'Jacobo Morales',t:'8:06 AM',x:'Got them. Calling the first one at 9, she asked specifically about commercial auto.'},
-    {w:'Kelsey Trevino',t:'8:09 AM',x:'Put the call notes in the client record, not in a text to me, so the next person can pick it up.'},
+    {w:'John Chleboun',t:'8:09 AM',x:'Put the call notes in the client record, not in a text to me, so the next person can pick it up.'},
     {w:'Dana Ruiz',t:'8:11 AM',x:'Jill Nakamura called at 8:02 about the renewal increase. Wants a callback before Friday.'}
   ]},
   {id:'service-desk',n:'# service-desk',d:'Endorsements, certificates, payments',msgs:[
@@ -2757,18 +2767,18 @@ const TEAMCHANS=[
   {id:'sales-floor',n:'# sales-floor',d:'Quotes, pipeline and producer numbers',msgs:[
     {w:'Jacobo Morales',t:'8:00 AM',x:'Safeco came back on the Kowalski bundle, $3,130 total with the multi-policy credit. That is $210 under what she pays now.'},
     {w:'Kayla Brooks',t:'8:03 AM',x:'Marisol Cardenas wants a $2M umbrella number by Wednesday, board meets Thursday.'},
-    {w:'Kelsey Trevino',t:'8:05 AM',x:'Run it through Chubb and Travelers, and send her the difference in plain language, not the rating worksheet.'},
+    {w:'John Chleboun',t:'8:05 AM',x:'Run it through Chubb and Travelers, and send her the difference in plain language, not the rating worksheet.'},
     {w:'Jacobo Morales',t:'8:07 AM',x:'On it. Also Sofia Okafor is opening a second location in January, that is a BOP rewrite plus workers comp.'}
   ]},
   {id:'carrier-issues',n:'# carrier-issues',d:'Portal access, MFA and download failures',msgs:[
     {w:'Steve Lundin',t:'7:40 AM',x:'Progressive commercial portal asked for MFA twice this morning, second code never arrived.'},
-    {w:'Kelsey Trevino',t:'7:44 AM',x:'Vault credential is fine, that is on their side. Log it and retry in 20 minutes, do not reset the login.'},
+    {w:'John Chleboun',t:'7:44 AM',x:'Vault credential is fine, that is on their side. Log it and retry in 20 minutes, do not reset the login.'},
     {w:'Steve Lundin',t:'7:46 AM',x:'Retried at 7:45, worked. Quote is in the client record with the driver schedule request attached.'},
     {w:'Kayla Brooks',t:'8:12 AM',x:'EZLynx download ran clean at 6:00 AM, 48 policies updated, two conflicts flagged.'}
   ]},
   {id:'dm-dana',n:'Dana Ruiz',d:'Direct message',msgs:[
     {w:'Dana Ruiz',t:'8:16 AM',x:'Do you want me to handle the Hale reinstatement or send it to Steve?'},
-    {w:'Kelsey Trevino',t:'8:17 AM',x:'You take it, he prefers the phone. Get the exact amount first so he is not calling back twice.'},
+    {w:'John Chleboun',t:'8:17 AM',x:'You take it, he prefers the phone. Get the exact amount first so he is not calling back twice.'},
     {w:'Dana Ruiz',t:'8:18 AM',x:'Will do. Calling him at 9:30.'}
   ]}
 ];
@@ -2779,28 +2789,144 @@ const MEETINGS=[
   {t:'Carrier integration standup',when:'Tomorrow 9:00 AM',who:'Kelsey, Steve',live:0}
 ];
 let CH=0, IN_CALL=false, CALL_T=0, CALL_H=null, MUTED=false, CAM=false;
+/* ---------- internal team messenger: direct messages, channels, client handoffs ---------- */
+function handoffs(){try{return JSON.parse(localStorage.getItem('ignite_handoffs_v1')||'[]')}catch(e){return []}}
+function addHandoff(o){const a=handoffs();a.push(o);try{localStorage.setItem('ignite_handoffs_v1',JSON.stringify(a))}catch(e){}}
+function importHandoffs(){handoffs().filter(h=>h.to===CURRENT_USER).forEach(h=>{if(!TASKS.some(t=>t.id===h.id))TASKS.push({id:h.id,clientId:h.clientId,reason:h.reason,due:'today',owner:h.to,type:'handoff',pri:'high',done:false})})}
+function msgSave(){try{localStorage.setItem('ignite_msg_v2',JSON.stringify(MSG_THREADS.map(t=>({id:t.id,msgs:t.msgs}))))}catch(e){}}
+function msgStore(){try{return JSON.parse(localStorage.getItem('ignite_msg_v2')||'null')}catch(e){return null}}
+function readMap(){try{return JSON.parse(localStorage.getItem('ignite_msg_read')||'{}')}catch(e){return {}}}
+function tstamp(){return new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/Phoenix'})}
+const MSG_THREADS=(()=>{
+  const dms=TEAM.filter(p=>p.n!==CURRENT_USER).map(p=>({id:'dm|'+p.n,kind:'dm',n:p.n,d:p.r,msgs:[]}));
+  const chans=TEAMCHANS.filter(c=>!String(c.id).startsWith('dm-')).map(c=>({id:'ch|'+c.id,kind:'ch',n:c.n,d:c.d,msgs:(c.msgs||[]).slice()}));
+  const all=dms.concat(chans);
+  if(dms[0])dms[0].msgs=[{w:dms[0].n,t:'7:58 AM',x:'Morning. Anything on the board I should pick up before the ten o\'clock?'},
+    {w:CURRENT_USER,t:'8:02 AM',x:'Check the quote desk, two are waiting on carrier answers.'}];
+  return all;
+})();
+let MSG_CUR='ch|'+TEAMCHANS[0].id;
+function threadById(id){return MSG_THREADS.find(t=>t.id===id)}
+function markRead(id){const m=readMap();const t=threadById(id);if(t){m[id]=t.msgs.length;try{localStorage.setItem('ignite_msg_read',JSON.stringify(m))}catch(e){}}}
+function unreadOf(t){if(t.id===MSG_CUR)return 0;const m=readMap();return Math.max(0,t.msgs.length-(m[t.id]||0))}
+function lastOf(t){const m=t.msgs[t.msgs.length-1];if(!m)return 'No messages yet';return (m.w.split(' ')[0]+': '+(m.card?'[client] ':'')+m.x).slice(0,52)}
+function cardHTML(cid,note){
+  const c=byId(cid)||{name:'Client',city:'',tag:''};
+  const prem=POLICIES.filter(p=>p.clientId===cid).reduce((s,p)=>s+p.premium,0);
+  const qs=QUOTES.filter(x=>x.clientId===cid).length;
+  return '<div style="border:1px solid var(--line);border-radius:9px;background:#F7F9FC;padding:9px 11px;margin-top:6px;max-width:430px">'
+   +'<div style="display:flex;align-items:center;gap:7px"><b>'+c.name+'</b><span class="chip n">'+(c.tag||'client')+'</span><div class="spacer"></div><span style="font-size:11px;color:var(--muted)">'+(c.city||'')+'</span></div>'
+   +(note?'<div style="font-size:12px;margin-top:5px">'+note+'</div>':'')
+   +'<div style="font-size:11.5px;color:var(--muted);margin-top:4px">'+(prem?money(prem)+' premium':'no premium yet')+' &middot; '+qs+' quote'+(qs===1?'':'s')+' &middot; owner '+(c.owner||'-')+'</div>'
+   +'<div style="margin-top:7px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm ghost" onclick="openClient(\''+cid+'\')">Open record</button>'
+   +'<button class="btn sm ghost" onclick="passClient(\''+cid+'\')">Pass to teammate</button>'
+   +'<button class="btn sm ghost" onclick="quoteFor(\''+cid+'\')">Quote</button></div></div>';
+}
 function renderMessages(){
-  document.getElementById('presence').innerHTML=TEAM.map(p=>`<div class="pchip"><div class="av">${p.n.split(' ').map(x=>x[0]).join('')}</div><div><div style="font-weight:700">${p.n.split(' ')[0]} ${p.n.split(' ')[1][0]}.</div><div style="font-size:10px;color:var(--muted)">${p.r}</div></div><i style="background:${p.c}"></i></div>`).join('');
-  document.getElementById('chanList').innerHTML=TEAMCHANS.map((c,i)=>`<div class="folder ${i===CH?'on':''}" onclick="openChan(${i})"><div><div>${c.n}</div><div style="font-size:10.5px;color:var(--muted);font-weight:500">${c.d}</div></div></div>`).join('');
-  const c=TEAMCHANS[CH];
+  document.getElementById('presence').innerHTML=TEAM.map(p=>'<div class="pchip"><div class="av">'+p.n.split(' ').map(x=>x[0]).join('')+'</div><div><div style="font-weight:700">'+p.n+'</div><div style="font-size:10px;color:var(--muted)">'+p.r+' &middot; '+p.s+'</div></div><i style="background:'+p.c+'"></i></div>').join('');
+  const dm=MSG_THREADS.filter(t=>t.kind==='dm'),chs=MSG_THREADS.filter(t=>t.kind==='ch');
+  const item=t=>{const u=unreadOf(t);
+    return '<div class="folder '+(t.id===MSG_CUR?'on':'')+'" onclick="openThread(\''+t.id+'\')"><div style="min-width:0;width:100%">'
+      +'<div style="display:flex;align-items:center;gap:6px"><span>'+t.n+'</span>'+(u?'<span class="chip r">'+u+'</span>':'')+'</div>'
+      +'<div style="font-size:10.5px;color:var(--muted);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+lastOf(t)+'</div></div></div>'};
+  document.getElementById('dmList').innerHTML=dm.map(item).join('');
+  document.getElementById('chanList').innerHTML=chs.map(item).join('');
+  const c=threadById(MSG_CUR)||MSG_THREADS[0];
   document.getElementById('chanTitle').textContent=c.n;
-  document.getElementById('chanSub').textContent=c.d;
-  document.getElementById('msgs').innerHTML=c.msgs.map(m=>`<div class="msg"><div class="av">${m.w.split(' ').map(x=>x[0]).join('')}</div><div><div class="who">${m.w}<span class="tm">${m.t}</span></div><div class="tx">${m.x}</div></div></div>`).join('');
+  document.getElementById('chanSub').textContent=c.d||'';
+  document.getElementById('threadMeta').textContent=c.kind==='dm'?'direct message':'team channel';
+  document.getElementById('msgs').innerHTML=c.msgs.map(m=>{
+    const mine=m.w===CURRENT_USER;
+    return '<div class="msg'+(mine?' mine':'')+'"><div class="av">'+m.w.split(' ').map(x=>x[0]).join('')+'</div><div><div class="who">'+m.w+'<span class="tm">'+m.t+'</span></div>'
+      +'<div class="tx">'+m.x+'</div>'+(m.card?cardHTML(m.card,''):'')+'</div></div>';
+  }).join('')||'<div class="note">No messages in here yet. Say something.</div>';
   const box=document.getElementById('msgs'); box.scrollTop=box.scrollHeight;
-  document.getElementById('meetList').innerHTML=MEETINGS.map((m,i)=>`<div class="pol" style="background:#fff">
-    <div class="r1"><span class="car">${m.t}</span><span class="chip ${m.live?'g':'n'}">${m.live?'starting':'scheduled'}</span></div>
-    <div class="meta">${m.when} · ${m.who}</div>
-    <div class="acts"><button onclick="startCall('${m.t.replace(/'/g,'')}')">Join video room</button></div></div>`).join('');
-  document.getElementById('callRecap').innerHTML=`<b>Last call:</b> ${CALL_RECAPS.length?CALL_RECAPS[0]:'Daily huddle, 12 min, 5 attendees, recap posted to # front-desk.'}`;
+  markRead(c.id);
+  const total=MSG_THREADS.reduce((s,t)=>s+unreadOf(t),0);
+  const badge=document.getElementById('msgBadge');
+  if(badge){badge.textContent=total;badge.style.display=total?'inline-block':'none';}
+  document.getElementById('meetList').innerHTML=MEETINGS.map(m=>'<div class="pol" style="background:#fff">'
+    +'<div class="r1"><span class="car">'+m.t+'</span><span class="chip '+(m.live?'g':'n')+'">'+(m.live?'starting':'scheduled')+'</span></div>'
+    +'<div class="meta">'+m.when+' &middot; '+m.who+'</div><div class="acts"><button onclick="startCall(\''+m.t.replace(/'/g,'')+'\')">Join video room</button></div></div>').join('');
+  document.getElementById('callRecap').innerHTML='<b>Last call:</b> '+(CALL_RECAPS.length?CALL_RECAPS[0]:'Daily huddle, 12 min, 5 attendees, recap posted to # front-desk.');
+  const mine=TASKS.filter(t=>t.type==='handoff'&&t.owner===CURRENT_USER&&!t.done);
+  const pl=document.getElementById('passedList');
+  if(pl)pl.innerHTML=mine.length?mine.map(t=>{const cl=byId(t.clientId)||{name:'Client'};
+    return '<div class="pol" style="background:#fff"><div class="r1"><span class="car">'+cl.name+'</span><span class="chip r">passed</span></div>'
+    +'<div class="meta">'+t.reason+'</div><div class="acts"><button onclick="openClient(\''+t.clientId+'\')">Pick it up</button></div></div>'}).join('')
+    :'<div class="note">Nothing passed to you right now.</div>';
 }
-function openChan(i){ CH=i; renderMessages(); }
+function openThread(id){MSG_CUR=id;const t=threadById(id);if(t&&t.kind==='ch'){const i=TEAMCHANS.findIndex(x=>('ch|'+x.id)===id);if(i>=0)CH=i;}renderMessages();}
 function sendChat(){
-  const el=document.getElementById('chatInput'); const v=(el.value||'').trim();
+  const el=document.getElementById('chatInput');const v=(el.value||'').trim();
   if(!v){toast('Type a message first');return;}
-  const now=new Date(); const t=now.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
-  TEAMCHANS[CH].msgs.push({w:'Kelsey Trevino',t,x:v});
-  el.value=''; renderMessages(); toast('Sent to '+TEAMCHANS[CH].n);
+  const t=threadById(MSG_CUR);
+  t.msgs.push({w:CURRENT_USER,t:tstamp(),x:v});
+  el.value='';msgSave();renderMessages();
+  act(null,'messages','Posted in '+(t.kind==='dm'?'a direct message to '+t.n:t.n)+': '+v.slice(0,46));
+  if(t.kind==='dm')setTimeout(()=>{
+    const th=threadById(t.id); if(!th)return;
+    const line=/pass|take|pick|cover/i.test(v)?'Got it, taking it now.'
+      :/quote|carrier|price/i.test(v)?'On it, I will get the carrier answer back to you today.'
+      :/call|phone|text/i.test(v)?'Calling now, I will log the notes in the record.'
+      :'Understood.';
+    th.msgs.push({w:th.n,t:tstamp(),x:line});
+    msgSave(); if(MSG_CUR===th.id)renderMessages(); else renderMessages();
+    if(MSG_CUR!==th.id)toast(th.n.split(' ')[0]+' replied');
+  },2400);
 }
+function attachToChat(){
+  const t=threadById(MSG_CUR);
+  t.msgs.push({w:CURRENT_USER,t:tstamp(),x:'Attached a document from a client record (declaration page, ID card)'});
+  msgSave();renderMessages();toast('Document attached to the thread');
+}
+function quoteFor(cid){const c=byId(cid)||{};window.open('quote.html?by='+encodeURIComponent(CURRENT_USER)+(c.name?'&name='+encodeURIComponent(c.name):''),'ignite_quote','width=1120,height=880,menubar=no,toolbar=no');}
+function shareClientTo(){
+  const names=CLIENTS.slice(0,40).map(c=>'<option value="'+c.id+'">'+c.name+' &middot; '+(c.city||'')+'</option>').join('');
+  const to=TEAM.filter(p=>p.n!==CURRENT_USER).map(p=>'<option>'+p.n+'</option>').join('');
+  shellModal('Share a client in the team thread','Internal only, nothing here reaches the client. Pass it to a teammate and a task opens on their list.',
+    '<div class="field"><label>Client</label><select id="shClient">'+names+'</select></div>'
+   +'<div class="field"><label>Note for the team</label><input id="shNote" placeholder="What the next person needs to know"></div>'
+   +'<div class="field"><label>Pass it to (optional)</label><select id="shPass"><option value="">Nobody, just post it</option>'+to+'</select></div>'
+   +'<div style="display:flex;gap:8px;margin-top:10px"><button class="btn blue" onclick="shareGo()">Post to thread</button><button class="btn ghost" onclick="closeModal()">Cancel</button></div>');
+}
+function shareGo(){
+  const cid=document.getElementById('shClient').value;
+  const note=(document.getElementById('shNote').value||'').trim();
+  const pass=document.getElementById('shPass').value;
+  closeModal();
+  if(pass){passClient(cid,pass,note);return;}
+  const t=threadById(MSG_CUR);
+  t.msgs.push({w:CURRENT_USER,t:tstamp(),x:note||'Sharing this client for the team.',card:cid});
+  msgSave();renderMessages();
+  act(cid,'messages','Shared '+((byId(cid)||{}).name||'a client')+' in '+t.n);
+  toast('Posted to '+t.n);
+}
+function passClient(cid,who,note){
+  if(!who){
+    const to=TEAM.filter(p=>p.n!==CURRENT_USER).map(p=>'<option>'+p.n+'</option>').join('');
+    shellModal('Pass this client','The record, the notes and a task move to the person you pick.',
+      '<div class="field"><label>Pass to</label><select id="pcWho">'+to+'</select></div>'
+     +'<div class="field"><label>What they need to do</label><input id="pcNote" placeholder="Pick up the quote, call about the renewal"></div>'
+     +'<div style="display:flex;gap:8px;margin-top:10px"><button class="btn blue" onclick="passGo(\''+cid+'\')">Pass it</button><button class="btn ghost" onclick="closeModal()">Cancel</button></div>');
+    return;
+  }
+  const c=byId(cid)||{name:'Client'};
+  const reason=(note||('Pick up '+c.name)).slice(0,70);
+  const id='H'+Date.now();
+  addHandoff({id:id,clientId:cid,reason:reason,to:who,from:CURRENT_USER,at:new Date().toISOString()});
+  TASKS.push({id:id,clientId:cid,reason:reason,due:'today',owner:who,type:'handoff',pri:'high',done:false});
+  const t=threadById('dm|'+who)||threadById(MSG_CUR);
+  if(t)t.msgs.push({w:CURRENT_USER,t:tstamp(),x:'Passing this to you. '+reason,card:cid});
+  msgSave();closeModal();
+  act(cid,'handoff','Passed '+c.name+' to '+who+': '+reason);
+  renderMessages();renderTasks();renderDash();
+  toast(c.name+' passed to '+who);
+}
+function passGo(cid){passClient(cid,document.getElementById('pcWho').value,document.getElementById('pcNote').value);}
+importHandoffs();
+(function(){const s=msgStore();if(s)s.forEach(x=>{const t=MSG_THREADS.find(y=>y.id===x.id);if(t)t.msgs=x.msgs;});
+  if(!localStorage.getItem('ignite_msg_read')){const m={};MSG_THREADS.forEach(t=>m[t.id]=t.msgs.length);try{localStorage.setItem('ignite_msg_read',JSON.stringify(m))}catch(e){}}})();
 let CALL_RECAPS=['Daily huddle, 12 min, 5 attendees, recap posted to # front-desk.'];
 function startCall(title){
   IN_CALL=true; CALL_T=0; MUTED=false; CAM=false;
