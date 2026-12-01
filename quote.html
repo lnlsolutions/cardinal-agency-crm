@@ -41,6 +41,7 @@ tr:last-child td{border-bottom:0}
 .car{border:1px solid var(--line);border-radius:10px;padding:10px 11px;margin-bottom:8px;background:#fff}
 .car.ready{border-color:#BFD9F5;background:#F8FBFF}
 .car.done{border-color:#BEE3CC;background:#F6FCF8}
+.car.dead{border-color:#F3DADA;background:#FEF8F8}
 .car .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .car b{font-size:12.5px}
 .car .why{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.45}
@@ -53,11 +54,17 @@ tr:last-child td{border-bottom:0}
 .ret{margin-top:8px;padding:9px 10px;border:1px solid #BEE3CC;border-radius:8px;background:#F2FBF6}
 .ret .big{font-size:19px;font-weight:800;letter-spacing:-.01em}
 .ret .m{font-size:11px;color:var(--muted)}
+.ret .fac{font-size:10.5px;color:#3B4C66;margin-top:4px;line-height:1.5}
 footer{padding:0 20px 22px;font-size:11px;color:var(--muted);line-height:1.6}
 .bar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:11px 20px;display:flex;align-items:center;gap:11px;box-shadow:0 -4px 14px rgba(13,22,34,.06)}
 .bar .stat{font-size:12px;color:var(--muted)}
 .note{font-size:11px;color:var(--muted);line-height:1.55}
 .gate{display:flex;align-items:center;gap:7px;font-size:11.5px;color:#22314A;margin-top:8px}
+.cmp{margin-top:10px;border:1px solid #BFD9F5;border-radius:9px;background:#F6FAFF;overflow:hidden}
+.cmp .h{padding:7px 10px;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#22314A;border-bottom:1px solid #DDE9F7}
+.cmp table{font-size:11.5px}
+.cmp td,.cmp th{padding:6px 10px}
+.best{background:#E4F6EC;font-weight:700}
 @media(max-width:900px){.wrap{grid-template-columns:1fr}}
 </style></head><body>
 <header>
@@ -89,19 +96,18 @@ footer{padding:0 20px 22px;font-size:11px;color:var(--muted);line-height:1.6}
 
     <div class="panel"><div class="head"><h2>2 · What each carrier needs</h2><div class="spacer"></div><span class="chip" id="needChip"></span></div>
       <div class="body" id="fields"></div>
-      <div class="body" style="border-top:1px solid var(--line)"><div class="note">Every question below is on the screen because a named carrier asks it. Nothing is asked for the sake of asking, and the same answer is reused by every carrier that wants it.</div></div></div>
+      <div class="body" style="border-top:1px solid var(--line)"><div class="note" id="rateNote">Every question below is on the screen because a named carrier asks it. Nothing is asked for the sake of asking, and the same answer is reused by every carrier that wants it.</div></div></div>
 
     <div class="panel"><div class="head"><h2>3 · Send to the carriers</h2><div class="spacer"></div><span class="chip" id="mktChip">nothing sent</span></div>
-      <div class="body" id="markets"></div></div>
+      <div class="body" id="markets"></div>
+      <div class="body" style="border-top:1px solid var(--line)" id="cmpBox"></div></div>
   </div>
 
   <div>
     <div class="panel"><div class="head"><h2>Markets in the book</h2></div><div class="body" id="asks"></div></div>
-    <div class="panel"><div class="head"><h2>How this replaces the old screen</h2></div><div class="body">
-      <div class="note">One applicant entered once, each carrier's own questions answered on one screen, then the submission goes out with a licensed producer on the button. The carrier returns the number, not us. That is the whole mechanic, and it needs no permission from any carrier to start.</div>
-    </div></div>
+    <div class="panel"><div class="head"><h2>How the number is built</h2></div><div class="body" id="factorPanel"><div class="note">Answer the rating questions and this shows the factors this applicant is being priced on, before any carrier's own appetite is applied.</div></div></div>
     <div class="panel"><div class="head"><h2>What is stored on the record</h2></div><div class="body">
-      <div class="note">Applicant and every answer, each carrier it was sent to and when, the number each one returned with its response time and quote number, and a follow-up task 48 hours out for the producer who started it. The carrier code is written with the quote so it matches the Epic import.</div>
+      <div class="note">Applicant and every answer, each carrier it was sent to and when, every number that came back with its quote number and response time, the one you pick, and a 48-hour follow-up task for the producer who started it. The carrier code is written with the quote so it matches the Epic import.</div>
     </div></div>
   </div>
 </div>
@@ -112,154 +118,306 @@ footer{padding:0 20px 22px;font-size:11px;color:var(--muted);line-height:1.6}
   <div class="stat" id="barStat">Fill the applicant block to start.</div>
   <button class="blue big" id="sendBtn" onclick="send()" disabled>Send to Ignite</button>
 </div>
-<footer>Working rendition. In the simulation each carrier response is synthetic and labelled as returned by that carrier, because the price has to come from the carrier, never from us. Live, the same button either calls the carrier's quote API where Cardinal holds an appointment, or opens the carrier portal with the packet prefilled for a licensed producer to submit. Nothing binds here: a person reviews and submits, and the carrier issues the quote.</footer>
+<footer>Working rendition. Each carrier response is simulated and labelled as returned by that carrier, because the price has to come from the carrier, never from us. Live, the same button either calls the carrier's quote API where Cardinal holds an appointment, or opens the carrier portal with the packet prefilled for a licensed producer to submit. Nothing binds here: a person reviews and submits, and the carrier issues the quote.</footer>
 
 <script>
 const BOOK_TOTAL='1,762 carrier records and $1,145,241 premium in the AMS';
-const LINES=['Auto','Home','Renters','Landlord / Dwelling Fire','Umbrella','Commercial Auto','General Liability','Workers Comp','BOP'];
+const LINES=['Auto','Home','Renters','Landlord / Dwelling Fire','Umbrella','Collector Vehicle','Commercial Auto','General Liability','Workers Comp','BOP'];
+
+/* ---------- what each carrier actually asks ---------- */
 const FIELDS={
  'Auto':[
-  {k:'year',l:'Vehicle year',t:'num',ph:'2021',need:['National General','Bristol West','Progressive','GEICO','Liberty Mutual']},
-  {k:'make',l:'Make',t:'text',ph:'Toyota',need:['National General','Bristol West','Progressive','GEICO','Liberty Mutual']},
-  {k:'model',l:'Model',t:'text',ph:'Camry SE',need:['National General','Bristol West','Progressive','GEICO','Liberty Mutual']},
-  {k:'vin',l:'VIN',t:'text',ph:'4T1B11HK...',need:['Progressive','GEICO']},
-  {k:'miles',l:'Annual miles',t:'num',ph:'12000',need:['Progressive','GEICO','Liberty Mutual']},
-  {k:'prior',l:'Prior insurance',t:'sel',o:['Yes, continuous','Yes, lapse','No'],need:['National General','Bristol West','Progressive','GEICO']},
-  {k:'viol',l:'Violations, 3 years',t:'sel',o:['None','One','Two or more'],need:['National General','Bristol West','Progressive','Liberty Mutual']},
-  {k:'sr22',l:'SR-22 required',t:'sel',o:['No','Yes'],need:['National General','Bristol West']},
-  {k:'cov',l:'Coverage',t:'sel',o:['State minimum','100/300/100','250/500/100 with comp and collision'],need:['Progressive','GEICO','Liberty Mutual']}
+  {k:'year',l:'Vehicle year',t:'num',ph:'2021',need:['National General','Bristol West','Progressive','GEICO','Liberty Mutual','Safeco','Travelers','Foremost']},
+  {k:'make',l:'Make',t:'text',ph:'Toyota',need:['National General','Bristol West','Progressive','GEICO','Liberty Mutual','Safeco','Travelers','Foremost']},
+  {k:'model',l:'Model',t:'text',ph:'Camry SE',need:['National General','Bristol West','Progressive','GEICO','Liberty Mutual','Safeco','Travelers','Foremost']},
+  {k:'vin',l:'VIN',t:'text',ph:'4T1B11HK...',need:['Progressive','GEICO','Safeco']},
+  {k:'miles',l:'Annual miles',t:'num',ph:'12000',need:['Progressive','GEICO','Liberty Mutual','Safeco','Travelers']},
+  {k:'prior',l:'Prior insurance',t:'sel',o:['Yes, continuous','Yes, lapse','No'],need:['National General','Bristol West','Progressive','GEICO','Safeco','Travelers']},
+  {k:'viol',l:'Violations, 3 years',t:'sel',o:['None','One','Two or more'],need:['National General','Bristol West','Progressive','Liberty Mutual','Safeco','Travelers','GEICO']},
+  {k:'sr22',l:'SR-22 required',t:'sel',o:['No','Yes'],need:['National General','Bristol West','Foremost']},
+  {k:'cov',l:'Coverage',t:'sel',o:['State minimum','100/300/100','250/500/100 with comp and collision'],need:['Progressive','GEICO','Liberty Mutual','Safeco','Travelers']}
  ],
  'Home':[
-  {k:'built',l:'Year built',t:'num',ph:'2004',need:['Foremost','Openly','American Strategic','Pacific Specialty','Liberty Mutual','Homebound']},
-  {k:'sqft',l:'Square feet',t:'num',ph:'2100',need:['Foremost','Openly','American Strategic','Liberty Mutual','Homebound']},
-  {k:'constr',l:'Construction',t:'sel',o:['Frame','Stucco on frame','Masonry','Manufactured'],need:['Foremost','Openly','American Strategic','Pacific Specialty']},
-  {k:'roof',l:'Roof age, years',t:'num',ph:'8',need:['Openly','American Strategic','Pacific Specialty','Liberty Mutual']},
-  {k:'dwell',l:'Dwelling coverage',t:'num',ph:'450000',need:['Openly','American Strategic','Pacific Specialty','Liberty Mutual']},
-  {k:'claims',l:'Claims, 5 years',t:'sel',o:['None','One','Two or more'],need:['Foremost','Openly','American Strategic','Liberty Mutual']},
-  {k:'occ',l:'Occupancy',t:'sel',o:['Primary','Secondary','Rental'],need:['Foremost','Openly','American Strategic','Pacific Specialty']},
-  {k:'pool',l:'Pool or trampoline',t:'sel',o:['No','Yes'],need:['American Strategic','Liberty Mutual','Pacific Specialty']},
+  {k:'built',l:'Year built',t:'num',ph:'2004',need:['Foremost','Openly','American Strategic','Pacific Specialty','Liberty Mutual','Safeco','Travelers','Homebound']},
+  {k:'sqft',l:'Square feet',t:'num',ph:'2100',need:['Foremost','Openly','American Strategic','Liberty Mutual','Safeco','Homebound']},
+  {k:'constr',l:'Construction',t:'sel',o:['Frame','Stucco on frame','Masonry','Manufactured'],need:['Foremost','Openly','American Strategic','Pacific Specialty','Safeco']},
+  {k:'roof',l:'Roof age, years',t:'num',ph:'8',need:['Openly','American Strategic','Pacific Specialty','Liberty Mutual','Safeco','Travelers']},
+  {k:'dwell',l:'Dwelling coverage',t:'num',ph:'450000',need:['Openly','American Strategic','Pacific Specialty','Liberty Mutual','Safeco','Travelers']},
+  {k:'claims',l:'Claims, 5 years',t:'sel',o:['None','One','Two or more'],need:['Foremost','Openly','American Strategic','Liberty Mutual','Safeco','Travelers']},
+  {k:'occ',l:'Occupancy',t:'sel',o:['Primary','Secondary','Rental'],need:['Foremost','Openly','American Strategic','Pacific Specialty','Safeco']},
+  {k:'pool',l:'Pool or trampoline',t:'sel',o:['No','Yes'],need:['American Strategic','Liberty Mutual','Pacific Specialty','Safeco']},
   {k:'wind',l:'Wind mitigation report',t:'sel',o:['Yes','No'],need:['American Strategic','Pacific Specialty']}
  ],
  'Renters':[
-  {k:'pp',l:'Personal property limit',t:'num',ph:'40000',need:['Foremost','American Strategic','National General']},
-  {k:'liab',l:'Liability limit',t:'sel',o:['100,000','300,000','500,000'],need:['Foremost','American Strategic']},
-  {k:'claims',l:'Claims, 5 years',t:'sel',o:['None','One','Two or more'],need:['Foremost','American Strategic','National General']},
-  {k:'bldg',l:'Building type',t:'sel',o:['Apartment','Condo','Townhome','House'],need:['Foremost','American Strategic']}
+  {k:'pp',l:'Personal property limit',t:'num',ph:'40000',need:['Foremost','American Strategic','National General','Safeco']},
+  {k:'liab',l:'Liability limit',t:'sel',o:['100,000','300,000','500,000'],need:['Foremost','American Strategic','Safeco']},
+  {k:'claims',l:'Claims, 5 years',t:'sel',o:['None','One','Two or more'],need:['Foremost','American Strategic','National General','Safeco']},
+  {k:'bldg',l:'Building type',t:'sel',o:['Apartment','Condo','Townhome','House'],need:['Foremost','American Strategic','Safeco']}
  ],
  'Landlord / Dwelling Fire':[
-  {k:'built',l:'Year built',t:'num',ph:'1998',need:['Steadily','Foremost','American Modern Home','Pacific Specialty']},
-  {k:'dwell',l:'Dwelling coverage',t:'num',ph:'320000',need:['Steadily','Foremost','American Modern Home','Pacific Specialty']},
-  {k:'roof',l:'Roof age, years',t:'num',ph:'11',need:['Steadily','American Modern Home','Pacific Specialty']},
-  {k:'rent',l:'Monthly rent',t:'num',ph:'1850',need:['Steadily','American Modern Home']},
-  {k:'occ',l:'Occupancy',t:'sel',o:['Tenant occupied','Vacant','Short term rental'],need:['Steadily','Foremost','American Modern Home','Pacific Specialty']},
-  {k:'claims',l:'Claims, 5 years',t:'sel',o:['None','One','Two or more'],need:['Steadily','Foremost','Pacific Specialty']},
-  {k:'constr',l:'Construction',t:'sel',o:['Frame','Stucco on frame','Masonry','Manufactured'],need:['Foremost','American Modern Home','Pacific Specialty']}
+  {k:'built',l:'Year built',t:'num',ph:'1998',need:['Steadily','Foremost','American Modern Home','Pacific Specialty','Safeco']},
+  {k:'dwell',l:'Dwelling coverage',t:'num',ph:'320000',need:['Steadily','Foremost','American Modern Home','Pacific Specialty','Safeco']},
+  {k:'roof',l:'Roof age, years',t:'num',ph:'11',need:['Steadily','American Modern Home','Pacific Specialty','Safeco']},
+  {k:'rent',l:'Monthly rent',t:'num',ph:'1850',need:['Steadily','American Modern Home','Safeco']},
+  {k:'occ',l:'Occupancy',t:'sel',o:['Tenant occupied','Vacant','Short term rental'],need:['Steadily','Foremost','American Modern Home','Pacific Specialty','Safeco']},
+  {k:'claims',l:'Claims, 5 years',t:'sel',o:['None','One','Two or more'],need:['Steadily','Foremost','Pacific Specialty','Safeco']},
+  {k:'constr',l:'Construction',t:'sel',o:['Frame','Stucco on frame','Masonry','Manufactured'],need:['Foremost','American Modern Home','Pacific Specialty','Safeco']}
  ],
  'Umbrella':[
-  {k:'under',l:'Underlying auto and home limits',t:'sel',o:['100/300','250/500','500/500'],need:['Liberty Mutual','American Strategic','National General']},
-  {k:'limit',l:'Umbrella limit',t:'sel',o:['1,000,000','2,000,000','5,000,000'],need:['Liberty Mutual','American Strategic','National General']},
-  {k:'assets',l:'Net worth band',t:'sel',o:['Under 500k','500k to 1M','1M to 5M','Over 5M'],need:['Liberty Mutual']},
-  {k:'claims',l:'Claims, 5 years',t:'sel',o:['None','One','Two or more'],need:['Liberty Mutual','American Strategic']}
+  {k:'under',l:'Underlying auto and home limits',t:'sel',o:['100/300','250/500','500/500'],need:['Foremost','Markel','Mount Vernon Fire / USLI','Safeco','Liberty Mutual','American Strategic','National General']},
+  {k:'limit',l:'Umbrella limit',t:'sel',o:['1,000,000','2,000,000','5,000,000'],need:['Foremost','Markel','Mount Vernon Fire / USLI','Safeco','Liberty Mutual','American Strategic','National General']},
+  {k:'assets',l:'Net worth band',t:'sel',o:['Under 500k','500k to 1M','1M to 5M','Over 5M'],need:['Markel','Mount Vernon Fire / USLI','Liberty Mutual']},
+  {k:'claims',l:'Claims, 5 years',t:'sel',o:['None','One','Two or more'],need:['Foremost','Markel','Safeco','Liberty Mutual','American Strategic']},
+  {k:'homes',l:'Residences and vehicles',t:'num',ph:'2',need:['Markel','Mount Vernon Fire / USLI']}
+ ],
+ 'Collector Vehicle':[
+  {k:'year',l:'Vehicle year',t:'num',ph:'1980',need:['Hagerty','American Modern Home']},
+  {k:'make',l:'Make and model',t:'text',ph:'Volvo 245',need:['Hagerty','American Modern Home']},
+  {k:'agreed',l:'Agreed value',t:'num',ph:'18000',need:['Hagerty','American Modern Home']},
+  {k:'use',l:'Use',t:'sel',o:['Pleasure driving','Shows and club events','Occasional errands'],need:['Hagerty','American Modern Home']},
+  {k:'storage',l:'Storage',t:'sel',o:['Garage','Carport','Open driveway'],need:['Hagerty','American Modern Home']},
+  {k:'miles',l:'Annual miles',t:'num',ph:'2500',need:['Hagerty','American Modern Home']}
  ],
  'Commercial Auto':[
-  {k:'fein',l:'FEIN',t:'text',ph:'86-0000000',need:['Progressive','The Hartford','National General','Burns & Wilcox']},
+  {k:'fein',l:'FEIN',t:'text',ph:'86-0000000',need:['Progressive','The Hartford','National General','Burns & Wilcox AZ']},
   {k:'units',l:'Power units',t:'num',ph:'4',need:['Progressive','The Hartford','National General']},
-  {k:'gvw',l:'Heaviest GVW',t:'sel',o:['Under 10,000','10,001 to 26,000','Over 26,000'],need:['Progressive','The Hartford','Burns & Wilcox']},
+  {k:'gvw',l:'Heaviest GVW',t:'sel',o:['Under 10,000','10,001 to 26,000','Over 26,000'],need:['Progressive','The Hartford','Burns & Wilcox AZ']},
   {k:'radius',l:'Operating radius',t:'sel',o:['Local under 50 miles','Intermediate','Long haul'],need:['Progressive','The Hartford','National General']},
-  {k:'cargo',l:'Cargo hauled',t:'text',ph:'Tools and equipment',need:['Progressive','The Hartford','Burns & Wilcox']},
-  {k:'drivers',l:'Driver records',t:'sel',o:['All clean','One minor','Major violation'],need:['Progressive','National General','Burns & Wilcox']}
+  {k:'cargo',l:'Cargo hauled',t:'text',ph:'Tools and equipment',need:['Progressive','The Hartford','Burns & Wilcox AZ']},
+  {k:'drivers',l:'Driver records',t:'sel',o:['All clean','One minor','Major violation'],need:['Progressive','National General','Burns & Wilcox AZ']}
  ],
  'General Liability':[
-  {k:'fein',l:'FEIN',t:'text',ph:'86-0000000',need:['The Hartford','Burns & Wilcox','Colonial General','American Summit']},
-  {k:'class',l:'Class code',t:'text',ph:'5403 carpentry',need:['The Hartford','Burns & Wilcox','Colonial General']},
+  {k:'fein',l:'FEIN',t:'text',ph:'86-0000000',need:['The Hartford','Burns & Wilcox AZ','Colonial General','American Summit']},
+  {k:'class',l:'Class code',t:'text',ph:'5403 carpentry',need:['The Hartford','Burns & Wilcox AZ','Colonial General']},
   {k:'rev',l:'Annual revenue',t:'num',ph:'850000',need:['The Hartford','Colonial General','American Summit']},
-  {k:'payroll',l:'Annual payroll',t:'num',ph:'320000',need:['The Hartford','Burns & Wilcox']},
-  {k:'sub',l:'Sub-contractors used',t:'sel',o:['None','Insured subs only','Uninsured subs'],need:['The Hartford','Burns & Wilcox','American Summit']},
+  {k:'payroll',l:'Annual payroll',t:'num',ph:'320000',need:['The Hartford','Burns & Wilcox AZ']},
+  {k:'sub',l:'Sub-contractors used',t:'sel',o:['None','Insured subs only','Uninsured subs'],need:['The Hartford','Burns & Wilcox AZ','American Summit']},
   {k:'limit',l:'Occurrence limit',t:'sel',o:['1,000,000','2,000,000'],need:['The Hartford','Colonial General']}
  ],
  'Workers Comp':[
-  {k:'fein',l:'FEIN',t:'text',ph:'86-0000000',need:['The Hartford','Burns & Wilcox','Colonial General']},
-  {k:'class',l:'Class codes and payroll',t:'text',ph:'8810 clerical 120k',need:['The Hartford','Burns & Wilcox','Colonial General']},
-  {k:'mod',l:'Experience mod',t:'text',ph:'0.94',need:['The Hartford','Burns & Wilcox']},
+  {k:'fein',l:'FEIN',t:'text',ph:'86-0000000',need:['The Hartford','Burns & Wilcox AZ','Colonial General']},
+  {k:'class',l:'Class codes and payroll',t:'text',ph:'8810 clerical 120k',need:['The Hartford','Burns & Wilcox AZ','Colonial General']},
+  {k:'mod',l:'Experience mod',t:'text',ph:'0.94',need:['The Hartford','Burns & Wilcox AZ']},
   {k:'officers',l:'Officers included',t:'sel',o:['Yes','No'],need:['The Hartford','Colonial General']},
-  {k:'state',l:'Payroll state',t:'sel',o:['Arizona','Multi-state'],need:['The Hartford','Burns & Wilcox']}
+  {k:'state',l:'Payroll state',t:'sel',o:['Arizona','Multi-state'],need:['The Hartford','Burns & Wilcox AZ']}
  ],
  'BOP':[
-  {k:'fein',l:'FEIN',t:'text',ph:'86-0000000',need:['The Hartford','Burns & Wilcox','Colonial General','Nationwide General']},
+  {k:'fein',l:'FEIN',t:'text',ph:'86-0000000',need:['The Hartford','Burns & Wilcox AZ','Colonial General','Nationwide General']},
   {k:'sqft',l:'Square feet',t:'num',ph:'2400',need:['The Hartford','Colonial General','Nationwide General']},
   {k:'rev',l:'Annual revenue',t:'num',ph:'600000',need:['The Hartford','Colonial General','Nationwide General']},
   {k:'bldg',l:'Building owned',t:'sel',o:['Leased','Owned'],need:['The Hartford','Nationwide General']},
   {k:'alarm',l:'Central alarm',t:'sel',o:['Yes','No'],need:['The Hartford','Colonial General']},
-  {k:'class',l:'Business type',t:'text',ph:'Retail, office, salon',need:['The Hartford','Colonial General','Burns & Wilcox']}
+  {k:'class',l:'Business type',t:'text',ph:'Retail, office, salon',need:['The Hartford','Colonial General','Burns & Wilcox AZ']}
  ]
 };
+
+/* ---------- carriers, in the order the book is written ---------- */
 const MARKETS={
  'Auto':[
-  ['National General','NATGEN','portal','Non-standard, prior lapse and SR-22 welcome','5 policies · $31,273'],
-  ['Bristol West','BRWGRP','portal','Non-standard, prior cancellation','4 policies · $23,620'],
-  ['Progressive','PROGRE','api','Standard and non-standard, one violation','11 policies · $19,695'],
-  ['GEICO','GEICO1','api','Preferred, clean record','4 policies · $8,684'],
-  ['Liberty Mutual','LIBMU1','portal','Preferred, multi-policy discount','6 policies · $11,104']
+  ['National General','NATGEN','portal','Non-standard, prior lapse and SR-22 welcome','5 policies · $31,273',1.18],
+  ['Foremost','FOREM1','portal','Standard and non-standard, SR-22 with filing','26 policies · $28,602',1.12],
+  ['Bristol West','BRWGRP','portal','Non-standard, prior cancellation','4 policies · $23,620',1.30],
+  ['Progressive','PROGRE','api','Standard and non-standard, one violation','11 policies · $19,695',1.00],
+  ['Safeco','SAFECO','download','Preferred, clean record and continuous prior','writes auto in the book',0.96],
+  ['Liberty Mutual','LIBMU1','portal','Preferred, multi-policy discount','6 policies · $11,104',1.07],
+  ['Travelers','TRAVEL','api','Preferred, multi-policy and safe driver','writes auto in the book',1.03],
+  ['GEICO','GEICO1','api','Preferred, clean record, continuous prior','4 policies · $8,684',0.92]
  ],
  'Home':[
-  ['Foremost','FOREM1','portal','Manufactured and specialty dwelling','26 policies · $28,602'],
-  ['Openly','OPEIN1','api','Preferred, roof under 15 years','10 policies · $19,964'],
-  ['American Strategic','AMERSI','portal','Standard, wind mitigation credit','6 policies · $11,594'],
-  ['Pacific Specialty','PACSP1','portal','High value and coastal','13 policies · $26,614'],
-  ['Liberty Mutual','LIBMU1','portal','Preferred, multi-policy discount','6 policies · $11,104'],
-  ['Homebound','','portal','New construction and custom build','in the book, code to confirm']
+  ['Foremost','FOREM1','portal','Manufactured and specialty dwelling','26 policies · $28,602',1.08],
+  ['Openly','OPEIN1','api','Preferred, roof under 15 years','10 policies · $19,964',0.95],
+  ['Pacific Specialty','PACSP1','portal','High value and coastal','13 policies · $26,614',1.32],
+  ['American Strategic','AMERSI','portal','Standard, wind mitigation credit','6 policies · $11,594',1.10],
+  ['Liberty Mutual','LIBMU1','portal','Preferred, multi-policy discount','6 policies · $11,104',1.05],
+  ['Travelers','TRAVEL','api','Preferred, newer roof','writes home in the book',1.02],
+  ['Safeco','SAFECO','download','Preferred, standard construction','writes home in the book',0.98],
+  ['Homebound','','portal','New construction and custom build','in the book, code to confirm',1.00]
  ],
  'Renters':[
-  ['Foremost','FOREM1','portal','Standard tenant, prior claims ok','26 policies · $28,602'],
-  ['American Strategic','AMERSI','portal','Preferred tenant','6 policies · $11,594'],
-  ['National General','NATGEN','portal','Standard, prior lapse ok','5 policies · $31,273']
+  ['Foremost','FOREM1','portal','Standard tenant, prior claims ok','26 policies · $28,602',1.00],
+  ['American Strategic','AMERSI','portal','Preferred tenant','6 policies · $11,594',1.08],
+  ['National General','NATGEN','portal','Standard, prior lapse ok','5 policies · $31,273',1.12],
+  ['Safeco','SAFECO','download','Preferred tenant, auto bundle credit','writes renters in the book',0.94]
  ],
  'Landlord / Dwelling Fire':[
-  ['Steadily','STEAD1','api','Landlord, tenant occupied or vacant','5 policies · $18,747'],
-  ['Foremost','FOREM1','portal','Dwelling fire, manufactured','26 policies · $28,602'],
-  ['American Modern Home','','portal','Specialty and vacant dwelling','in the book, code to confirm'],
-  ['Pacific Specialty','PACSP1','portal','High value and coastal','13 policies · $26,614']
+  ['Steadily','STEAD1','api','Landlord, tenant occupied or vacant','5 policies · $18,747',1.00],
+  ['Foremost','FOREM1','portal','Dwelling fire, manufactured','26 policies · $28,602',1.10],
+  ['American Modern Home','','portal','Specialty and vacant dwelling','in the book, code to confirm',1.05],
+  ['Pacific Specialty','PACSP1','portal','High value and coastal','13 policies · $26,614',1.28],
+  ['Safeco','SAFECO','download','Standard rental dwelling','writes landlord in the book',1.02]
  ],
  'Umbrella':[
-  ['Liberty Mutual','LIBMU1','portal','Preferred, underlying with us','6 policies · $11,104'],
-  ['American Strategic','AMERSI','portal','Standard, underlying with us','6 policies · $11,594'],
-  ['National General','NATGEN','portal','Standard','5 policies · $31,273']
+  ['Foremost','FOREM1','portal','Personal umbrella, underlying not required','26 policies · $28,602',1.00],
+  ['Markel','MARKEL','portal','Personal umbrella $1M to $5M via PersonalUmbrella.com','writes umbrella in the book',0.95],
+  ['Mount Vernon Fire / USLI','USLI','portal','Excess personal liability, non-admitted, $1M and up','writes excess in the book',1.65],
+  ['Safeco','SAFECO','download','Umbrella with auto and home with us','writes umbrella in the book',1.05],
+  ['Liberty Mutual','LIBMU1','portal','Preferred, underlying with us','6 policies · $11,104',1.10],
+  ['American Strategic','AMERSI','portal','Standard, underlying with us','6 policies · $11,594',1.15],
+  ['National General','NATGEN','portal','Standard','5 policies · $31,273',1.20]
+ ],
+ 'Collector Vehicle':[
+  ['Hagerty','HAG','portal','Collector and classic, agreed value','writes collector in the book',1.00],
+  ['American Modern Home','','portal','Collector, daily driver and special interest','in the book, code to confirm',1.15]
  ],
  'Commercial Auto':[
-  ['Progressive','PROGRE','api','Fleet and commercial','11 policies · $19,695'],
-  ['The Hartford','THEHA1','portal','Local radius, small fleet','in the book'],
-  ['National General','NATGEN','portal','Light commercial','5 policies · $31,273'],
-  ['Burns & Wilcox AZ','','portal','Wholesale, hard-to-place','in the book, code to confirm']
+  ['Progressive','PROGRE','api','Fleet and commercial','11 policies · $19,695',1.00],
+  ['The Hartford','THEHA1','portal','Local radius, small fleet','in the book',1.08],
+  ['National General','NATGEN','portal','Light commercial','5 policies · $31,273',1.16],
+  ['Burns & Wilcox AZ','','portal','Wholesale, hard-to-place','in the book, code to confirm',1.42]
  ],
  'General Liability':[
-  ['The Hartford','THEHA1','portal','Contractors and services','in the book'],
-  ['Burns & Wilcox AZ','','portal','Wholesale and E&S','in the book, code to confirm'],
-  ['Colonial General','','portal','Specialty programs','in the book, code to confirm'],
-  ['American Summit','','portal','National Lloyds specialty','in the book, code to confirm']
+  ['The Hartford','THEHA1','portal','Contractors and services','in the book',1.00],
+  ['Colonial General','','portal','Specialty programs','in the book, code to confirm',1.12],
+  ['American Summit','','portal','National Lloyds specialty','in the book, code to confirm',1.20],
+  ['Burns & Wilcox AZ','','portal','Wholesale and E&S','in the book, code to confirm',1.45]
  ],
  'Workers Comp':[
-  ['The Hartford','THEHA1','portal','All classes, Arizona','in the book'],
-  ['Burns & Wilcox AZ','','portal','Wholesale, hard-to-place','in the book, code to confirm'],
-  ['Colonial General','','portal','Specialty programs','in the book, code to confirm']
+  ['The Hartford','THEHA1','portal','All classes, Arizona','in the book',1.00],
+  ['Colonial General','','portal','Specialty programs','in the book, code to confirm',1.14],
+  ['Burns & Wilcox AZ','','portal','Wholesale, hard-to-place','in the book, code to confirm',1.38]
  ],
  'BOP':[
-  ['The Hartford','THEHA1','portal','Retail, office, salon','in the book'],
-  ['Burns & Wilcox AZ','','portal','Wholesale and E&S','in the book, code to confirm'],
-  ['Colonial General','','portal','Specialty programs','in the book, code to confirm'],
-  ['Nationwide General','','portal','Standard small business','in the book, code to confirm']
+  ['The Hartford','THEHA1','portal','Retail, office, salon','in the book',1.00],
+  ['Nationwide General','','portal','Standard small business','in the book, code to confirm',1.08],
+  ['Colonial General','','portal','Specialty programs','in the book, code to confirm',1.15],
+  ['Burns & Wilcox AZ','','portal','Wholesale and E&S','in the book, code to confirm',1.40]
  ]
 };
-const BASE={'Auto':1240,'Home':1890,'Renters':290,'Landlord / Dwelling Fire':1420,'Umbrella':410,'Commercial Auto':3910,'General Liability':1680,'Workers Comp':2450,'BOP':2140};
-const NEEDMAP=(()=>{const o={};Object.values(FIELDS).forEach(l=>l.forEach(f=>(f.need||[]).forEach(c=>{(o[c]=o[c]||new Set()).add(f.k)})));return o})();
-let RESULT={}, CHOSEN=null, RUNNING={};
-const BY=(new URLSearchParams(location.search).get('by'))||'John Chleboun';
 
+/* ---------- appetite: when a carrier will not write it, say why ---------- */
+const DECLINE={
+ 'GEICO':{Auto:a=>a.viol==='Two or more'?'more than one violation':a.prior!=='Yes, continuous'?'no continuous prior insurance':a.cov==='State minimum'?'will not write state minimum':null},
+ 'Safeco':{Auto:a=>a.prior==='No'?'no prior insurance':a.prior==='Yes, lapse'?'prior lapse':a.viol==='Two or more'?'more than one violation':null,
+           Home:a=>a.constr==='Manufactured'?'manufactured home':(+a.roof>25)?'roof over 25 years':a.claims==='Two or more'?'two or more claims':null,
+           Renters:a=>a.claims==='Two or more'?'two or more claims':null,
+           Umbrella:a=>a.under==='100/300'?'underlying limits too low':null},
+ 'Travelers':{Auto:a=>a.viol==='Two or more'?'more than one violation':a.sr22==='Yes'?'SR-22 filing':null,
+              Home:a=>a.claims==='Two or more'?'two or more claims':(+a.roof>20)?'roof over 20 years':null},
+ 'Liberty Mutual':{Auto:a=>a.sr22==='Yes'?'SR-22 filing':a.viol==='Two or more'?'more than one violation':null,
+                   Home:a=>a.claims==='Two or more'?'two or more claims':null,
+                   Umbrella:a=>a.under==='100/300'?'underlying limits too low':null},
+ 'Openly':{Home:a=>a.constr==='Manufactured'?'manufactured home':(+a.roof>15)?'roof over 15 years':a.claims==='Two or more'?'two or more claims':null},
+ 'Pacific Specialty':{Home:a=>(+a.dwell<300000)?'dwelling below $300,000':null},
+ 'Foremost':{Auto:a=>a.sr22==='Yes'&&!a.viol?'SR-22 with no filing history':null,
+             Umbrella:a=>a.claims==='Two or more'?'two or more claims':null},
+ 'Progressive':{Auto:()=>null},
+ 'National General':{Auto:()=>null},
+ 'Bristol West':{Auto:()=>null},
+ 'Markel':{Umbrella:a=>a.assets==='Over 5M'?'net worth over $5M, needs a broker market':null},
+ 'Mount Vernon Fire / USLI':{Umbrella:a=>a.under==='100/300'?'underlying limits too low':null},
+ 'Hagerty':{ 'Collector Vehicle':a=>(+a.year>=2000)?'vehicle newer than 2000, write it on standard auto':a.storage==='Open driveway'?'open driveway storage':null},
+ 'American Modern Home':{ 'Collector Vehicle':a=>(+a.year>=2000)?'vehicle newer than 2000':null}
+};
+
+/* ---------- the rating engine: answers move the price ---------- */
+function pct(v){return {p:v}}
+function rate(){
+  const a=ans(), L=line(); const adj=[];
+  let base=0;
+  const add=(l,v)=>{if(v)adj.push({l,v})};
+  if(L==='Auto'){
+    base = a.cov==='State minimum'?900 : a.cov==='250/500/100 with comp and collision'?1580 : 1240;
+    const y=+a.year||2018;
+    if(y>=2020)add('vehicle 2020 or newer',0.06); else if(y<2010)add('vehicle older than 2010',-0.09);
+    const m=+a.miles||12000;
+    if(m>15000)add('over 15,000 miles a year',0.08); else if(m<9000)add('under 9,000 miles a year',-0.05);
+    if(a.prior==='Yes, continuous')add('continuous prior insurance',-0.06);
+    if(a.prior==='Yes, lapse')add('prior lapse',0.14);
+    if(a.prior==='No')add('no prior insurance',0.22);
+    if(a.viol==='One')add('one violation in 3 years',0.18);
+    if(a.viol==='Two or more')add('two or more violations',0.45);
+    if(a.sr22==='Yes')add('SR-22 filing',0.25);
+  } else if(L==='Home'){
+    const d=+a.dwell||450000; base=Math.max(720,Math.round(d/450000*1890));
+    const y=+a.built||2000;
+    if(y>=2010)add('built 2010 or later',-0.06); else if(y<1970)add('built before 1970',0.25); else if(y<1990)add('built 1970 to 1989',0.12);
+    const r=+a.roof||10;
+    if(r<=5)add('new roof',-0.08); else if(r>25)add('roof over 25 years',0.30); else if(r>15)add('roof over 15 years',0.15);
+    if(a.constr==='Frame')add('frame construction',0.06);
+    if(a.constr==='Masonry')add('masonry construction',-0.04);
+    if(a.constr==='Manufactured')add('manufactured home',0.35);
+    if(a.claims==='One')add('one claim in 5 years',0.15);
+    if(a.claims==='Two or more')add('two or more claims',0.40);
+    if(a.occ==='Secondary')add('secondary residence',0.18);
+    if(a.occ==='Rental')add('rental occupancy',0.25);
+    if(a.pool==='Yes')add('pool or trampoline',0.08);
+    if(a.wind==='No')add('no wind mitigation report',0.06);
+  } else if(L==='Renters'){
+    const p=+a.pp||40000; base=Math.max(180,Math.round(p/40000*290));
+    if(a.liab==='300,000')add('$300,000 liability',0.04);
+    if(a.liab==='500,000')add('$500,000 liability',0.09);
+    if(a.claims==='One')add('one claim',0.15);
+    if(a.claims==='Two or more')add('two or more claims',0.40);
+    if(a.bldg==='House')add('renting a house',0.08);
+    if(a.bldg==='Condo')add('condo, building covered by HOA',-0.05);
+  } else if(L==='Landlord / Dwelling Fire'){
+    const d=+a.dwell||320000; base=Math.round(d/320000*1420);
+    const r=+a.roof||11;
+    if(r<=5)add('new roof',-0.07); else if(r>20)add('roof over 20 years',0.22);
+    if(a.occ==='Vacant')add('vacant dwelling',0.30);
+    if(a.occ==='Short term rental')add('short term rental',0.20);
+    if(a.claims==='One')add('one claim',0.15);
+    if(a.claims==='Two or more')add('two or more claims',0.45);
+    if(a.constr==='Manufactured')add('manufactured home',0.30);
+    if(a.constr==='Frame')add('frame construction',0.05);
+    if(+a.rent>2500)add('rent over $2,500',0.08);
+  } else if(L==='Umbrella'){
+    base = a.limit==='5,000,000'?760 : a.limit==='2,000,000'?520 : 410;
+    if(a.under==='100/300')add('underlying limits at 100/300',0.12);
+    if(a.under==='500/500')add('underlying limits at 500/500',-0.08);
+    if(a.claims==='One')add('one claim',0.20);
+    if(a.claims==='Two or more')add('two or more claims',0.50);
+    if(a.assets==='Over 5M')add('net worth over $5M',0.15);
+  } else if(L==='Collector Vehicle'){
+    base=374;
+    const y=+a.year||1980;
+    if(y<1980)add('pre-1980 collector',-0.10); else if(y>=2000)add('vehicle 2000 or newer',0.30);
+    const v=+a.agreed||18000; base=Math.round(base*Math.max(0.6,Math.min(2.4,v/18000)));
+    if(a.use==='Shows and club events')add('shows and club events only',-0.05);
+    if(a.use==='Occasional errands')add('occasional errands',0.15);
+    if(a.storage==='Carport')add('carport storage',0.10);
+    if(a.storage==='Open driveway')add('open driveway storage',0.25);
+    if(+a.miles>5000)add('over 5,000 miles a year',0.12);
+  } else if(L==='Commercial Auto'){
+    base=Math.max(950,(+a.units||4)*950);
+    if(a.gvw==='Over 26,000')add('GVW over 26,000',0.25); else if(a.gvw==='10,001 to 26,000')add('GVW 10,001 to 26,000',0.10);
+    if(a.radius==='Long haul')add('long haul radius',0.30); else if(a.radius==='Intermediate')add('intermediate radius',0.12);
+    if(a.drivers==='Major violation')add('major violation on a driver',0.40); else if(a.drivers==='One minor')add('one minor violation',0.12);
+  } else if(L==='General Liability'){
+    base=Math.round((+a.rev||850000)/850000*1680);
+    if(a.sub==='Uninsured subs')add('uninsured sub-contractors',0.25); else if(a.sub==='Insured subs only')add('insured subs only',-0.04);
+    if(a.limit==='2,000,000')add('$2M occurrence limit',0.18);
+  } else if(L==='Workers Comp'){
+    base=Math.round((+a.payroll||320000)/320000*2450);
+    const mod=parseFloat(a.mod); if(!isNaN(mod)&&mod!==1){add('experience mod '+(mod>1?'above':'below')+' 1.00',(mod-1))}
+    if(a.state==='Multi-state')add('multi-state payroll',0.12);
+  } else if(L==='BOP'){
+    base=Math.round((+a.rev||600000)/600000*2140);
+    if(+a.sqft>4000)add('over 4,000 square feet',0.12);
+    if(a.bldg==='Owned')add('building owned',0.05);
+    if(a.alarm==='No')add('no central alarm',0.08);
+  }
+  const net=Math.round(base*(1+adj.reduce((s,x)=>s+x.v,0)));
+  return {base,adj,net:Math.max(120,net)};
+}
+
+/* ---------- plumbing ---------- */
+let RESULT={},CHOSEN=null,RUNNING={};
+const BY=(new URLSearchParams(location.search).get('by'))||'John Chleboun';
+const NEEDMAP=(()=>{const o={};Object.values(FIELDS).forEach(l=>l.forEach(f=>(f.need||[]).forEach(c=>{(o[c]=o[c]||new Set()).add(f.k)})));return o})();
 function money(n){return '$'+Math.round(n).toLocaleString('en-US')}
-function val(k){return (document.getElementById('f_'+k)||{}).value||''}
+function val(k){const el=document.getElementById('f_'+k);return el?el.value:''}
 function filled(k){const v=val(k);return v!==''&&v!==null}
 function line(){return document.getElementById('f_line').value}
-function needFor(carrier){return Array.from(NEEDMAP[carrier]||[]).filter(k=>(FIELDS[line()]||[]).some(f=>f.k===k))}
+function ans(){const o={};Object.keys(FIELDS).forEach(l=>{});(FIELDS[line()]||[]).forEach(f=>{o[f.k]=val(f.k)});return o}
+function needFor(c){return Array.from(NEEDMAP[c]||[]).filter(k=>(FIELDS[line()]||[]).some(f=>f.k===k))}
 function fname(k){const f=(FIELDS[line()]||[]).find(x=>x.k===k);return f?f.l.toLowerCase():k}
+function declineFor(c){
+  const rules=DECLINE[c]; if(!rules)return null;
+  const fn=rules[line()]; if(!fn)return null;
+  try{return fn(ans())}catch(e){return null}
+}
+function hash(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h}
 
 function setLine(){
   RESULT={};CHOSEN=null;RUNNING={};
@@ -271,15 +429,16 @@ function setLine(){
     return '<div class="field"><label>'+f.l+'</label>'+body+'<div class="hintline">asked by '+(f.need||[]).join(', ')+'</div></div>';
   }).join('');
   document.getElementById('needChip').textContent=(FIELDS[line()]||[]).length+' questions';
-  renderMarkets(); renderAsks(); sync();
+  renderMarkets(); renderAsks(); renderFactors(); sync();
 }
 function sync(){
   const nm=val('name');
   document.getElementById('whoChip').textContent=nm?('quoting '+nm.split(' ')[0]):'new applicant';
   const lic=document.getElementById('lic').checked;
-  renderMarkets();
+  renderMarkets(); renderFactors(); renderCompare();
   const got=Object.keys(RESULT).length;
-  const ready=(MARKETS[line()]||[]).filter(m=>needFor(m[0]).every(filled)).length;
+  const open=(MARKETS[line()]||[]).filter(m=>!declineFor(m[0]));
+  const ready=open.filter(m=>needFor(m[0]).every(filled)).length;
   document.getElementById('mktChip').textContent=got?got+' returned':(ready?ready+' ready':'nothing sent');
   const send=document.getElementById('sendBtn');
   send.disabled=!(CHOSEN&&lic);
@@ -287,64 +446,98 @@ function sync(){
     :got&&!CHOSEN?'Pick the quote you want on the record.'
     :CHOSEN&&!lic?'Confirm you are the licensed producer on the submit.'
     :CHOSEN?'Ready: '+CHOSEN.carrier+' at '+money(CHOSEN.premium)+'.'
-    :ready+' of '+(MARKETS[line()]||[]).length+' markets have what they need.';
+    :ready+' of '+open.length+' open markets have what they need.';
+}
+function renderFactors(){
+  const r=rate(); const box=document.getElementById('factorPanel'); if(!box)return;
+  const rows=r.adj.length?r.adj.map(x=>'<tr><td>'+x.l+'</td><td class="num" style="color:'+(x.v>0?'#A02020':'#157347')+'">'+(x.v>0?'+':'')+Math.round(x.v*100)+'%</td></tr>').join(''):'<tr><td colspan="2" style="color:var(--muted)">No rating factors yet, so this is the clean base.</td></tr>';
+  box.innerHTML='<table><thead><tr><th>Factor on this applicant</th><th class="num">Effect</th></tr></thead><tbody>'+rows
+    +'<tr><td><b>Base for '+line().toLowerCase()+'</b></td><td class="num"><b>'+money(r.base)+'</b></td></tr>'
+    +'<tr><td><b>Rated premium before carrier appetite</b></td><td class="num"><b>'+money(r.net)+'</b></td></tr></tbody></table>'
+    +'<div class="note" style="margin-top:9px">Each carrier then applies its own appetite and price level to this, which is why the same applicant gets different numbers.</div>';
 }
 function renderAsks(){
   document.getElementById('asks').innerHTML='<table><thead><tr><th>Carrier</th><th>Code</th><th>Path</th><th>Asks for</th></tr></thead><tbody>'
     +(MARKETS[line()]||[]).map(m=>{
       const fs=needFor(m[0]).map(fname);
       return '<tr><td><b>'+m[0]+'</b></td><td>'+(m[1]?'<span class="code">'+m[1]+'</span>':'<span class="code">—</span>')+'</td>'
-        +'<td><span class="chip '+(m[2]==='api'?'g':'a')+'">'+m[2]+'</span></td>'
+        +'<td><span class="chip '+(m[2]==='api'?'g':m[2]==='download'?'b':'a')+'">'+m[2]+'</span></td>'
         +'<td style="font-size:11px;color:var(--muted)">'+(fs.join(', ')||'applicant only')+'</td></tr>';
     }).join('')+'</tbody></table><div class="note" style="margin-top:9px">Ordered the way the book is: by premium written. '+BOOK_TOTAL+'.</div>';
 }
 function renderMarkets(){
   const box=document.getElementById('markets'); if(!box)return;
   box.innerHTML=(MARKETS[line()]||[]).map(m=>{
-    const c=m[0], need=needFor(c), missing=need.filter(k=>!filled(k)), ok=!missing.length, r=RESULT[c];
+    const c=m[0], need=needFor(c), missing=need.filter(k=>!filled(k)), ok=!missing.length, r=RESULT[c], dead=declineFor(c);
     let inner='';
-    if(r){
-      inner='<div class="ret"><div class="big">'+money(r.premium)+' <span class="chip g">returned</span></div>'
-        +'<div class="m">'+c+' quote '+r.qn+' · back in '+r.secs+' seconds · valid 30 days · annual, before fees</div>'
+    if(dead){
+      inner='<div class="miss">Will not write this: '+dead+'.</div>';
+    } else if(r){
+      const fac=r.adj.slice(0,3).map(x=>x.l+' '+(x.v>0?'+':'')+Math.round(x.v*100)+'%').join(' · ');
+      inner='<div class="ret"><div class="big">'+money(r.premium)+' <span class="chip g">returned</span> <span class="m" style="font-size:12px">'+money(Math.round(r.premium/12))+' a month</span></div>'
+        +'<div class="m">'+c+' quote '+r.qn+' · back in '+r.secs+' · valid 30 days · annual, before fees and taxes</div>'
+        +(fac?'<div class="fac">Priced on: '+fac+'</div>':'')
         +'<div style="margin-top:7px"><button class="sm '+(CHOSEN&&CHOSEN.carrier===c?'blue':'')+'" onclick="choose(\''+c+'\')">'+(CHOSEN&&CHOSEN.carrier===c?'On the record':'Use this quote')+'</button></div></div>';
     } else if(RUNNING[c]){
       inner='<div class="log">'+RUNNING[c].map((s,i)=>'<div class="'+(i<RUNNING[c].length-1?'ok':'')+'">'+s+'</div>').join('')+'</div>';
     } else {
       inner=(ok?'':'<div class="miss">Missing: '+missing.map(fname).join(', ')+'</div>')
-        +'<div style="margin-top:8px"><button class="sm '+(ok?'blue':'')+'" '+(ok?'':'disabled')+' onclick="submitTo(\''+c+'\')">'+(m[2]==='api'?'Send to API':'Open portal and submit')+'</button>'
+        +'<div style="margin-top:8px"><button class="sm '+(ok?'blue':'')+'" '+(ok?'':'disabled')+' onclick="submitTo(\''+c+'\')">'+(m[2]==='api'?'Send to API':m[2]==='download'?'Request download':'Open portal and submit')+'</button>'
         +'<span class="hintline" style="display:inline-block;margin-left:8px">'+(ok?'ready':(need.length-missing.length)+' of '+need.length+' fields')+'</span></div>';
     }
-    return '<div class="car '+(r?'done':ok?'ready':'')+'"><div class="top"><b>'+c+'</b>'
+    const stateChip=dead?'<span class="chip r">declined</span>':r?'<span class="chip g">quoted</span>':ok?'<span class="chip b">ready</span>':'<span class="chip">needs '+missing.length+'</span>';
+    return '<div class="car '+(dead?'dead':r?'done':ok?'ready':'')+'"><div class="top"><b>'+c+'</b>'
       +(m[1]?'<span class="code">'+m[1]+'</span>':'')
-      +'<span class="chip '+(m[2]==='api'?'g':'a')+'">'+m[2]+'</span><div class="spacer"></div>'
-      +'<span class="chip '+(r?'g':ok?'b':'')+'">'+(r?'quoted':ok?'ready':'needs '+missing.length)+'</span></div>'
+      +'<span class="chip '+(m[2]==='api'?'g':m[2]==='download'?'b':'a')+'">'+m[2]+'</span><div class="spacer"></div>'+stateChip+'</div>'
       +'<div class="why">'+m[3]+'</div><div class="book">'+m[4]+'</div>'+inner+'</div>';
   }).join('');
+}
+function renderCompare(){
+  const box=document.getElementById('cmpBox'); if(!box)return;
+  const rs=Object.values(RESULT).sort((a,b)=>a.premium-b.premium);
+  if(rs.length<2){box.innerHTML='<div class="note">Once two markets come back, the comparison builds here: who is cheapest, what the difference is, and what each one costs a month.</div>';return}
+  const best=rs[0].premium;
+  box.innerHTML='<div class="cmp"><div class="h">Market comparison · '+rs.length+' quotes · '+line()+'</div><table><thead><tr><th>Carrier</th><th class="num">Annual</th><th class="num">Monthly</th><th class="num">Above best</th><th></th></tr></thead><tbody>'
+    +rs.map(r=>'<tr class="'+(r.premium===best?'best':'')+'"><td><b>'+r.carrier+'</b> <span class="code">'+r.qn+'</span></td><td class="num">'+money(r.premium)+'</td><td class="num">'+money(Math.round(r.premium/12))+'</td><td class="num">'+(r.premium===best?'—':'+'+money(r.premium-best))+'</td><td><button class="sm '+(CHOSEN&&CHOSEN.carrier===r.carrier?'blue':'')+'" onclick="choose(\''+r.carrier+'\')">'+(CHOSEN&&CHOSEN.carrier===r.carrier?'Chosen':'Use')+'</button></td></tr>').join('')
+    +'</tbody></table></div>';
 }
 function steps(carrier,mode){
   return mode==='api'
     ? ['Authenticating with the '+carrier+' quote API','Sending '+needFor(carrier).length+' fields plus applicant','Carrier is pricing the risk']
+    : mode==='download'
+    ? ['Requesting the '+carrier+' download','Matching the applicant to the carrier record','Carrier is pricing the risk']
     : ['Opening '+carrier+' in a secure window','Prefilling the submission packet with '+needFor(carrier).length+' fields','Handing to the licensed producer for review'];
 }
+function secs(mode){
+  if(mode==='api')return (18+Math.floor(Math.random()*28))+' seconds';
+  if(mode==='download')return (1+Math.floor(Math.random()*2))+' min '+(10+Math.floor(Math.random()*49))+' sec';
+  return (3+Math.floor(Math.random()*6))+' min '+(10+Math.floor(Math.random()*49))+' sec';
+}
+function qnFor(carrier){
+  const m=(MARKETS[line()]||[]).find(x=>x[0]===carrier)||[];
+  const p=(m[1]||'QT')+'-';
+  return p+String(100000+Math.floor(Math.random()*899999));
+}
 function submitTo(carrier){
-  const m=(MARKETS[line()]||[]).find(x=>x[0]===carrier);
+  const m=(MARKETS[line()]||[]).find(x=>x[0]===carrier); if(!m||declineFor(carrier))return;
   const seq=steps(carrier,m[2]); RUNNING[carrier]=[];
   renderMarkets();
   let i=0;
   const tick=()=>{
     if(i<seq.length){
       RUNNING[carrier].push(seq[i]); i++; renderMarkets();
-      setTimeout(tick, 950+Math.random()*450);
+      setTimeout(tick, 900+Math.random()*400);
     } else {
       RUNNING[carrier].push('Submitted, waiting on the carrier');
       renderMarkets();
       setTimeout(()=>{
         delete RUNNING[carrier];
-        const idx=(MARKETS[line()]||[]).findIndex(x=>x[0]===carrier);
-        const prem=Math.round(BASE[line()]*(1+(idx%5)*0.045-0.02)*(0.94+Math.random()*0.12)/10)*10;
-        RESULT[carrier]={carrier,premium:prem,qn:(m[1]||carrier.slice(0,2).toUpperCase())+'-'+(40000+Math.floor(Math.random()*9000)),secs:(24+Math.floor(Math.random()*70))};
-        renderMarkets(); sync();
-      },1400+Math.random()*900);
+        const r=rate();
+        const jitter=1+((hash((val('name')||'x')+carrier)%80)-40)/1000; // +-4% stable per applicant
+        const prem=Math.round(r.net*m[5]*jitter/10)*10;
+        RESULT[carrier]={carrier:carrier,premium:prem,qn:qnFor(carrier),secs:secs(m[2]),adj:r.adj};
+        renderMarkets(); renderCompare(); sync();
+      },1200+Math.random()*900);
     }
   };
   tick();
@@ -352,17 +545,20 @@ function submitTo(carrier){
 function choose(carrier){
   const r=RESULT[carrier]; if(!r)return;
   CHOSEN={carrier,premium:r.premium,qn:r.qn,code:((MARKETS[line()]||[]).find(x=>x[0]===carrier)||[])[1]||''};
-  renderMarkets(); sync();
+  renderMarkets(); renderCompare(); sync();
 }
 function send(){
   if(!CHOSEN||!document.getElementById('lic').checked)return;
-  const payload={client:val('name')||'New applicant',line:line(),carrier:CHOSEN.carrier,code:CHOSEN.code,premium:CHOSEN.premium,
-    phone:val('phone'),email:val('email'),zip:val('zip'),markets:Object.keys(RESULT).length,by:BY,sent:'today'};
+  const quotes=Object.values(RESULT).map(r=>({carrier:r.carrier,code:((MARKETS[line()]||[]).find(x=>x[0]===r.carrier)||[])[1]||'',premium:r.premium,qn:r.qn,secs:r.secs}));
+  const payload={client:val('name')||'New applicant',line:line(),carrier:CHOSEN.carrier,code:CHOSEN.code,premium:CHOSEN.premium,qn:CHOSEN.qn,
+    phone:val('phone'),email:val('email'),zip:val('zip'),addr:val('addr'),dob:val('dob'),
+    markets:quotes.length,quotes,answers:ans(),factors:rate().adj,by:BY,sent:'today'};
   try{localStorage.setItem('ignite_quote',JSON.stringify(payload));}catch(e){}
+  const others=quotes.filter(q=>q.carrier!==CHOSEN.carrier).length;
   document.body.innerHTML='<div style="padding:56px 22px;text-align:center">'
     +'<div style="font-size:21px;font-weight:800;margin-bottom:7px">Quote is on the record</div>'
     +'<div style="color:#5A6B82">'+payload.client+' · '+payload.line+' · '+money(payload.premium)+' with '+payload.carrier+(payload.code?' ('+payload.code+')':'')+'</div>'
-    +'<div style="color:#5A6B82;margin-top:9px">Quotes tab, client record, and a 48-hour follow-up task for '+BY+'.</div>'
+    +'<div style="color:#5A6B82;margin-top:9px">'+quotes.length+' market result'+(quotes.length===1?'':'s')+' saved'+(others?' ('+others+' other'+(others===1?'':'s')+' kept for comparison)':'')+', the client record, and a 48-hour follow-up task for '+BY+'.</div>'
     +'<div style="margin-top:17px"><button class="blue" onclick="window.close()">Close this window</button></div></div>';
   setTimeout(()=>{try{window.close()}catch(e){}},2400);
 }

@@ -229,7 +229,7 @@ tbody tr:hover{background:#FAFBFD}
       <h1 id="ttl">Dashboard</h1><span class="sub" id="sub">Book of business at a glance</span>
       <div class="spacer"></div>
       <button class="btn big blue" onclick="newQuote()">+ New quote</button>
-      <button class="btn sm ghost" onclick="toast('EZLynx sync started, 593 policies queued')">Sync EZLynx</button>
+      <button class="btn sm ghost" onclick="queueSync('EZLynx sync started, 593 policies queued')">Sync EZLynx</button>
       <div class="avatar" title="John Chleboun">JC</div>
     </div>
 
@@ -494,7 +494,7 @@ tbody tr:hover{background:#FAFBFD}
           <div class="msgs" id="msgs" style="flex:1"></div>
           <div style="padding:9px 12px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center">
             <input id="chatInput" class="search" placeholder="Message the team, Enter to send" onkeydown="if(event.key==='Enter')sendChat()" style="flex:1;max-width:none">
-            <button class="btn ghost sm" onclick="toast('Attach a policy, ID card or document from the client record')">Attach</button>
+            <button class="btn ghost sm" onclick="attachToChat()">Attach</button>
             <button class="btn blue sm" onclick="sendChat()">Send</button>
           </div>
         </div>
@@ -540,7 +540,7 @@ tbody tr:hover{background:#FAFBFD}
         <div class="panel"><div class="head"><h2>EZLynx connection</h2><div class="spacer"></div><span class="chip g">connected</span></div>
           <div class="body">
             <div class="kpi"><div class="k">Source of record</div><div class="v">EZLynx</div><div class="s">Policy, claims, eDocs and commission arrive by download. Cardinal reads it and owns everything above it.</div></div>
-            <div class="acts" style="margin-top:10px"><button onclick="syncNow()">Pull now</button><button onclick="toast('Field mapping opened')">Field mapping</button><button onclick="toast('Book export queued as CSV')">Export book</button></div>
+            <div class="acts" style="margin-top:10px"><button onclick="syncNow()">Pull now</button><button onclick="openMapping()">Field mapping</button><button onclick="queueSync('Book export queued as CSV')">Export book</button></div>
             <div class="tl" style="margin-top:14px" id="syncLog"></div>
           </div></div>
         <div class="panel"><div class="head"><h2>Carrier connections</h2><div class="spacer"></div><span class="chip n">12 markets</span></div>
@@ -1146,7 +1146,7 @@ document.getElementById('lsTranscript').innerHTML = `
   <div class="note" style="margin-bottom:10px"><b>Summary:</b> ${c.sum}</div>
   <div style="margin-bottom:10px">${c.keys.map(k=>`<span class="chip a" style="margin:0 4px 4px 0">${k}</span>`).join('')}</div>
   ${turns}
-  <div style="display:flex;gap:6px;margin-top:10px"><button class="btn ghost sm" onclick="openClient('${cl.id}')">Open client file</button><button class="btn ghost sm" onclick="toast('Transcript attached to '+${JSON.stringify(cl.name)})">Attach to file</button></div>`;
+  <div style="display:flex;gap:6px;margin-top:10px"><button class="btn ghost sm" onclick="openClient('${cl.id}')">Open client file</button><button class="btn ghost sm" onclick="attachTranscript('${cl.id}')">Attach to file</button></div>`;
 const rows = document.querySelectorAll('#lsCalls tbody tr');
 rows.forEach((r,k)=>r.style.background = k===i ? '#F6F9FF' : '');
 }
@@ -1257,7 +1257,7 @@ function renderDashBase(){
   const m=[['Commission earned',money(4820)],['Renewal premium due',money(11920)],['Pending commission',money(2140)],['At risk of lapse',money(1180)]];
   document.getElementById('moneyBars').innerHTML=m.map(x=>`<div class="bar"><span>${x[0]}</span><div class="track"><div class="fill" style="width:${Math.min(100,Math.round(parseInt(x[1].replace(/\D/g,''))/11920*100))}%"></div></div><span class="n">${x[1]}</span></div>`).join('');
   const bd=CLIENTS.slice(0,5).map((c,i)=>({c,kind:i%2?'Annual review':'Birthday',when:fmtDate(addDays(TODAY,2+i*3))}));
-  document.getElementById('bdayBody').innerHTML=bd.map(b=>`<tr><td><b>${b.c.name}</b></td><td>${b.kind}</td><td>${b.when}</td><td><button class="btn sm ghost" onclick="toast('Message queued for ${b.c.name.split(' ')[0]}')">Send</button></td></tr>`).join('');
+  document.getElementById('bdayBody').innerHTML=bd.map(b=>`<tr><td><b>${b.c.name}</b></td><td>${b.kind}</td><td>${b.when}</td><td><button class="btn sm ghost" onclick="noteMsg('${b.c.id}','Birthday message')">Send</button></td></tr>`).join('');
 }
 
 /* ---------- clients ---------- */
@@ -1277,7 +1277,7 @@ function renderClients(){
     <td class="num">${money(premOf(c.id))}</td><td>${next?next.daysOut+' days':'—'}</td><td>${c.touch}d ago</td><td>${c.owner}</td>
     <td><button class="btn sm ghost" onclick="openClient('${c.id}')">Open</button></td></tr>`}).join('');
   const gaps=[['Rosa Nakamura','Auto','Home, Umbrella',2100],['Caleb Brennan','Auto, Renters','Umbrella',410],['Grant Pierce','Home','Auto',1180],['Owen Sorensen','Auto','Renters, Life',290],['Tom Duffy','Commercial Auto, GL','Workers Comp',4100]];
-  document.getElementById('gapBody').innerHTML=gaps.map(g=>`<tr><td><b>${g[0]}</b></td><td>${g[1]}</td><td><span class="chip a">${g[2]}</span></td><td class="num">${money(g[3])}</td><td><button class="btn sm ghost" onclick="toast('Bundle quote started for ${g[0].split(' ')[0]}')">Quote it</button></td></tr>`).join('');
+  document.getElementById('gapBody').innerHTML=gaps.map(g=>`<tr><td><b>${g[0]}</b></td><td>${g[1]}</td><td><span class="chip a">${g[2]}</span></td><td class="num">${money(g[3])}</td><td><button class="btn sm ghost" onclick="bundleQuote('${g[0]}','${g[2]}')">Quote it</button></td></tr>`).join('');
 }
 /* ---------- client drawer ---------- */
 function openClient(id){
@@ -1423,8 +1423,8 @@ function docModal(kind,pid){
       <tr><td>Forms in force</td><td class="num">4</td></tr></tbody></table></div>`;
   }
   document.getElementById('sheet').innerHTML=`<h3>${title}</h3><div class="p">${c.name} · ${p.carrier}</div>${inner}
-    <div class="acts" style="margin-top:12px"><button onclick="toast('${title} sent to ${c.email}')">Email to client</button>
-    <button onclick="toast('${title} texted to ${c.phone}')">Text to client</button>
+    <div class="acts" style="margin-top:12px"><button onclick="emailClient('${c.id}','${title}')">Email to client</button>
+    <button onclick="textClient('${c.id}','${title}')">Text to client</button>
     <button onclick="closeModal()">Close</button></div>`;
   document.getElementById('modal').classList.add('open');
 }
@@ -1583,12 +1583,8 @@ function showCamp(i){
     `<div class="kpi"><div class="k">Trigger</div><div class="v" style="font-size:13px">${c.trig}</div><div class="s">Runs whether or not anyone remembers it</div></div>
      <div class="tl" style="margin-top:12px">${c.detail.map(s=>`<div class="ev"><b>${s}</b><div class="w">step in sequence</div></div>`).join('')}</div>
      <div class="note">${c.enrolled} enrolled, ${c.sent} touches sent in 30 days, ${Math.round(c.reply/c.enrolled*100)}% replied, ${c.bound} bound. Replies route to the assigned producer as a task, not into a dead inbox.</div>`;
-  document.getElementById('msgLib').innerHTML=[['SMS · renewal',"Hi {first}, your {carrier} renewal lands {date}. I re-shopped it and I have two options before it auto-renews. Want me to send them over?"],
-    ['SMS · payment',"{first}, the {carrier} payment of {amount} did not go through. Coverage is at risk after {date}. Here is the secure link."],
-    ['Email · quote follow-up',"Subject: your numbers, side by side. {first}, attached is what each market came back with. The difference is mostly in the deductible and the roof age."],
-    ['SMS · birthday',"Happy birthday {first}. No pitch, just hoping the year treats you well. — {producer}"]]
-    .map(m=>`<div class="pol"><div class="r1"><span class="car">${m[0]}</span></div><div class="meta">${m[1]}</div>
-      <div class="acts"><button onclick="toast('Template copied')">Copy</button><button onclick="toast('Template opened in editor')">Edit</button></div></div>`).join('');
+  document.getElementById('msgLib').innerHTML=MSG_LIB.map((m,ti)=>`<div class="pol"><div class="r1"><span class="car">${m[0]}</span></div><div class="meta">${m[1]}</div>
+      <div class="acts"><button onclick="copyTemplate(${ti})">Copy</button><button onclick="editTemplate(${ti})">Edit</button></div></div>`).join('');
 }
 
 /* ---------- growth ---------- */
@@ -1622,7 +1618,7 @@ function renderSync(){
   document.getElementById('mapBody').innerHTML=MAPPING.map(m=>`<tr><td class="mono">${m[0]}</td><td class="mono">${m[1]}</td><td style="font-size:11.5px;color:var(--muted)">${m[2]}</td></tr>`).join('');
   document.getElementById('confCount').textContent=CONFLICTS.length+' open';
   document.getElementById('confBody').innerHTML=CONFLICTS.map(c=>`<tr><td><b>${c[0]}</b></td><td style="font-size:11.5px">${c[1]}</td>
-    <td><button class="btn sm ghost" onclick="toast('${c[2]} queued for ${c[0].split(' ')[0]}')">${c[2]}</button></td></tr>`).join('');
+    <td><button class="btn sm ghost" onclick="queueConflict('${c[0]}','${c[2]}')">${c[2]}</button></td></tr>`).join('');
   document.getElementById('formBody').innerHTML=FORMS.map(f=>`<tr><td><b>${f[0]}</b></td><td>${f[1]}</td><td style="font-size:11.5px">${f[2]}</td>
     <td style="font-size:11.5px">${f[3]}</td><td><span class="chip g">live</span></td></tr>`).join('');
 }
@@ -1669,7 +1665,7 @@ function renderProjections(){
     <td class="num">${money(t.fee+t.price*12)}</td><td class="num"><span class="chip g">${save}%</span></td></tr>`}).join('');
   document.getElementById('tierDetail').innerHTML=TIERS.map(t=>`<div class="pol" style="background:#fff">
     <div class="r1"><span class="car">${t.n}</span><span class="chip n">${money(t.fee)} + ${money(t.price)}/mo</span></div>
-    <div class="meta">${t.inc}</div><div class="acts"><button onclick="toast('${t.n} selected for the proposal')">Use this tier</button></div></div>`).join('')
+    <div class="meta">${t.inc}</div><div class="acts"><button onclick="useTier(${TIERS.indexOf(t)})">Use this tier</button></div></div>`).join('')
     +`<div class="note">Startup fee covers onboarding and setup. Monthly covers the platform. EZLynx remains in place for every agent and is not part of this price.</div>`;
   const mix=[[10,'60/30/10'],[25,'60/30/10'],[50,'55/35/10'],[100,'50/40/10']];
   document.getElementById('mrrBody').innerHTML=mix.map(m=>{
@@ -2065,12 +2061,8 @@ function showCamp(i,fromUser){
      <div class="tl" style="margin-top:12px">${c.detail.map((s,j)=>`<div class="ev"><b>${s}</b><div class="w">step ${j+1} of ${c.detail.length}</div></div>`).join('')}</div>
      <div class="acts"><button onclick="editStep(${i})">Edit steps</button><button onclick="enrollTest(${i})">Send test to myself</button></div>
      <div class="note">${c.enrolled} enrolled, ${c.sent} touches sent in 30 days, ${Math.round(c.reply/c.enrolled*100)}% replied, ${c.bound} bound. Replies route to the assigned producer as a task, not into a dead inbox.</div>`;
-  document.getElementById('msgLib').innerHTML=[['SMS · renewal',"Hi {first}, your {carrier} renewal lands {date}. I re-shopped it and I have two options before it auto-renews. Want me to send them over?"],
-    ['SMS · payment',"{first}, the {carrier} payment of {amount} did not go through. Coverage is at risk after {date}. Here is the secure link."],
-    ['Email · quote follow-up',"Subject: your numbers, side by side. {first}, attached is what each market came back with. The difference is mostly in the deductible and the roof age."],
-    ['SMS · birthday',"Happy birthday {first}. No pitch, just hoping the year treats you well. — {producer}"]]
-    .map((m,j)=>`<div class="pol"><div class="r1"><span class="car">${m[0]}</span></div><div class="meta">${m[1]}</div>
-      <div class="acts"><button onclick="editTemplate(${j})">Edit</button><button onclick="copyTemplate(${j})">Copy</button><button onclick="testSend('${m[0]}')">Send test</button></div></div>`).join('');
+  document.getElementById('msgLib').innerHTML=MSG_LIB.map((m,ti)=>`<div class="pol"><div class="r1"><span class="car">${m[0]}</span></div><div class="meta">${m[1]}</div>
+      <div class="acts"><button onclick="copyTemplate(${ti})">Copy</button><button onclick="editTemplate(${ti})">Edit</button></div></div>`).join('');
 }
 const MSG_LIB=[['SMS · renewal',"Hi {first}, your {carrier} renewal lands {date}. I re-shopped it and I have two options before it auto-renews. Want me to send them over?"],
     ['SMS · payment',"{first}, the {carrier} payment of {amount} did not go through. Coverage is at risk after {date}. Here is the secure link."],
@@ -2413,7 +2405,7 @@ function openMail(i){
     <h3>${m.subject}</h3>
     <div style="font-size:12.5px;color:var(--muted)">${m.from} &lt;${m.email}&gt; · to me · ${m.client?('<b style="color:var(--blue)">'+m.client+'</b>'):'unmatched sender'}</div>
     <div class="mbody">${m.body.map(p=>`<p>${p}</p>`).join('')}</div>
-    ${m.att.length?`<div>${m.att.map(a=>`<span class="att" onclick="toast('Opening ${a}')">📎 ${a}</span>`).join('')}</div>`:''}
+    ${m.att.length?`<div>${m.att.map(a=>`<span class="att" onclick="openAttachment('${a}')">📎 ${a}</span>`).join('')}</div>`:''}
     <div class="replybox">
       <textarea id="replyText" placeholder="Reply to ${m.from}…"></textarea>
       <div style="display:flex;gap:7px;align-items:center;margin-top:7px;flex-wrap:wrap">
@@ -2636,8 +2628,8 @@ function renderClaims(){
     <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:12px">
       <button class="btn blue sm" onclick="advanceClaim()">Advance status</button>
       <button class="btn ghost sm" onclick="claimNote()">Add note</button>
-      <button class="btn ghost sm" onclick="toast('Adjuster ${c.adj} emailed for an update')">Chase the adjuster</button>
-      <button class="btn ghost sm" onclick="toast('Claim summary PDF generated')">Claim summary</button>
+      <button class="btn ghost sm" onclick="claimChase()">Chase the adjuster</button>
+      <button class="btn ghost sm" onclick="claimSummary()">Claim summary</button>
     </div>`;
   const lr=[['Safeco',38,45],['Travelers',52,45],['Progressive',44,45],['Openly',21,45],['Chubb',63,45],['Foremost',18,45]];
   document.getElementById('lossBars').innerHTML=lr.map(([n,v,t])=>`<div class="bar"><span>${n}</span><div class="track"><div class="fill" style="width:${Math.min(100,Math.round(v/70*100))}%;background:${v>t?'var(--red)':'var(--green)'}"></div></div><b>${v}%</b></div>`).join('');
@@ -2645,7 +2637,7 @@ function renderClaims(){
   document.getElementById('claimNudges').innerHTML=nudges.map(c=>{const cl=byId(c.clientId);
     return `<div class="pol" style="background:#fff"><div class="r1"><span class="car">${c.id} · ${cl?cl.name:''}</span><span class="chip a">${c.status}</span></div>
       <div class="meta">${c.carrier} · ${c.type} · last step ${c.steps[c.steps.length-1][0]}</div>
-      <div class="acts"><button onclick="pickClaim(${CLAIM_CASES.indexOf(c)})">Open claim</button><button onclick="toast('Update request sent to ${c.adj}')">Request update</button></div></div>`;}).join('')
+      <div class="acts"><button onclick="pickClaim(${CLAIM_CASES.indexOf(c)})">Open claim</button><button onclick="claimUpdate(${CLAIM_CASES.indexOf(c)})">Request update</button></div></div>`;}).join('')
     ||`<div class="note">Nothing open. Every claim on file is closed.</div>`;
 }
 function pickClaim(i){CLAIM_PICK=i;renderClaims();}
@@ -2727,7 +2719,7 @@ function renderPayments(){
     return `<tr><td><b>${c?c.name:'—'}</b></td><td>${p.carrier} · ${p.pol}</td><td class="num">${money(p.amount)}</td><td>${p.due}</td>
       <td style="font-size:12px">${p.method}</td><td><span class="chip ${p.status==='Paid'?'g':p.status==='Failed'?'r':p.status==='Link sent'?'a':'n'}">${p.status}</span></td>
       <td style="font-size:11.5px;color:var(--muted)">${p.last}</td>
-      <td style="display:flex;gap:5px;flex-wrap:wrap">${p.status==='Paid'?`<button class="btn ghost sm" onclick="toast('Receipt emailed to the client')">Receipt</button>`:
+      <td style="display:flex;gap:5px;flex-wrap:wrap">${p.status==='Paid'?`<button class="btn ghost sm" onclick="sendReceipt(${i})">Receipt</button>`:
         `<button class="btn ghost sm" onclick="sendLink(${i})">Send link</button>
          <button class="btn ghost sm" onclick="markPaid(${i})">Mark paid</button>`}</td></tr>`;}).join('')
     ||`<tr><td colspan="8" style="color:var(--muted)">Nothing in that filter.</td></tr>`;
@@ -2735,7 +2727,7 @@ function renderPayments(){
   document.getElementById('payBars').innerHTML=bars.map(b=>`<div class="bar"><span>${b[0]}</span><div class="track"><div class="fill" style="width:${b[1]}%"></div></div><b>${b[0].includes('%')||b[0].includes('on file')?b[1]+'%':b[1]}</b></div>`).join('');
   document.getElementById('payLinks').innerHTML=PAY_LINKS.length?PAY_LINKS.map(l=>`<div class="pol" style="background:#fff"><div class="r1"><span class="car">${l.who}</span><span class="chip ${l.paid?'g':'a'}">${l.paid?'paid':'open'}</span></div>
     <div class="meta">${money(l.amount)} · sent ${l.sent} · ${l.channel} · expires ${l.exp}</div>
-    <div class="acts">${l.paid?'<button onclick="toast(\'Receipt resent\')">Receipt</button>':`<button onclick="markPaid(${l.idx})">Mark paid</button><button onclick="toast('Link resent')">Resend</button>`}</div></div>`).join('')
+    <div class="acts">${l.paid?'<button onclick="resendReceipt(${PAY_LINKS.indexOf(l)})">Receipt</button>':`<button onclick="markPaid(${l.idx})">Mark paid</button><button onclick="resendLink(${PAY_LINKS.indexOf(l)})">Resend</button>`}</div></div>`).join('')
     :`<div class="note">No links out right now. Send one from the queue and it shows here with its expiry.</div>`;
 }
 function sendLink(i){
@@ -3335,13 +3327,35 @@ function newQuote(){
 }
 function ingestQuote(q){
   if(!q||!q.line)return;
-  const c=CLIENTS.find(x=>x.name===q.client)||CLIENTS[0];
-  QUOTES.push({id:'Q'+(900+QUOTES.length+1),clientId:c.id,line:q.line,carrier:q.carrier,code:q.code||'',premium:q.premium,status:'sent',sent:q.sent||'today'});
-  TASKS.push({id:'T'+Date.now(),clientId:c.id,reason:'Quote delivered on '+q.line+' with '+q.carrier+', follow up in 48 hours',due:'tomorrow',owner:(q.by||CURRENT_USER),type:'quote',pri:'high',done:false});
-  log('Quote received from the workbench: '+q.line+' · '+q.carrier+' · '+money(q.premium));
+  let c=CLIENTS.find(x=>x.name===q.client);
+  if(!c&&q.client){
+    c={id:'C'+(9000+CLIENTS.length),name:q.client,type:'household',city:q.zip?('ZIP '+q.zip):'—',zip:q.zip||'—',
+      owner:(q.by||CURRENT_USER),since:'2026',tag:'prospect',touch:0,phone:q.phone||'—',email:q.email||'—',
+      street:q.addr||'—',dob:q.dob||'—'};
+    CLIENTS.push(c);
+    if(typeof renderClients==='function')renderClients();
+  } else if(c){
+    if(q.phone)c.phone=q.phone; if(q.email)c.email=q.email; if(q.zip)c.zip=q.zip; if(q.addr)c.street=q.addr;
+  }
+  if(!c)return;
+  const all=(q.quotes&&q.quotes.length)?q.quotes:[{carrier:q.carrier,code:q.code,premium:q.premium,qn:q.qn}];
+  const best=Math.min.apply(null,all.map(x=>x.premium));
+  let n=900+QUOTES.length+1;
+  all.forEach(x=>{
+    QUOTES.push({id:'Q'+(n++),clientId:c.id,line:q.line,carrier:x.carrier,code:x.code||'',premium:x.premium,
+      status:(x.carrier===q.carrier?'sent':'quoted'),sent:q.sent||'today',qn:x.qn||'',best:(x.premium===best)});
+  });
+  const due=(typeof d2==='function'&&typeof addDays==='function'&&typeof TODAY!=='undefined')?d2(addDays(TODAY,2)):'in 48 hours';
+  TASKS.push({id:'T'+Date.now(),clientId:c.id,
+    reason:'Quote delivered on '+q.line+' with '+q.carrier+' at '+money(q.premium)+', follow up in 48 hours',
+    due:due,owner:(q.by||CURRENT_USER),type:'quote',pri:'high',done:false});
+  const gap=all.length>1?(' · '+(all.length-1)+' other market'+(all.length>2?'s':'')+' kept for comparison'):'';
+  if(typeof act==='function')act(c.id,'quote','Quoted '+q.line+' across '+all.length+' markets. '+q.carrier+' at '+money(q.premium)+gap);
+  log('Quote received from the workbench: '+q.client+' · '+q.line+' · '+all.length+' market'+(all.length===1?'':'s')+' · '+q.carrier+' '+money(q.premium));
   if(typeof renderQuotes==='function')renderQuotes();
+  if(typeof renderClients==='function')renderClients();
   renderDash();renderTasks();
-  toast('Quote in: '+q.client+' · '+q.line+' · '+money(q.premium));
+  toast('Quote in: '+q.client+' · '+q.line+' · '+money(q.premium)+' with '+q.carrier);
 }
 window.addEventListener('storage',e=>{
   if(e.key!=='ignite_quote'||!e.newValue)return;
@@ -3350,4 +3364,113 @@ window.addEventListener('storage',e=>{
 window.addEventListener('focus',()=>{
   try{const raw=localStorage.getItem('ignite_quote'); if(raw){localStorage.removeItem('ignite_quote'); ingestQuote(JSON.parse(raw));}}catch(e){}
 });
+
+/* ---------- action layer: these buttons write to the record instead of only announcing ---------- */
+function queueSync(msg){
+  try{SYNCLOG.unshift([new Date().toTimeString().slice(0,5),msg]);}catch(e){}
+  if(typeof renderSync==='function')renderSync();
+  if(typeof log==='function')log(msg);
+  toast(msg);
+}
+function attachToChat(){
+  try{TEAMCHANS[CH].msgs.push({w:CURRENT_USER,t:new Date().toTimeString().slice(0,5),x:'📎 Attached a document from a client record (declaration page, ID card)'});}catch(e){}
+  if(typeof renderMessages==='function')renderMessages();
+  toast('Document attached to the thread');
+}
+function openMapping(){
+  var body='<div class="note">No mapping loaded.</div>';
+  try{body='<table><thead><tr><th>Epic field</th><th>Ignite field</th><th>Note</th></tr></thead><tbody>'
+    +MAPPING.map(function(m){return '<tr><td class="mono">'+m[0]+'</td><td class="mono">'+m[1]+'</td><td style="font-size:11.5px;color:var(--muted)">'+m[2]+'</td></tr>'}).join('')
+    +'</tbody></table>';}catch(e){}
+  shellModal('Field mapping','Epic export into Ignite fields',body);
+}
+function attachTranscript(clientId){
+  var c=(typeof byId==='function')?byId(clientId):null;
+  if(typeof act==='function')act(clientId,'call','Call transcript attached to the record');
+  toast('Transcript attached to '+(c?c.name.split(' ')[0]:'the record'));
+}
+function noteMsg(clientId,text){
+  var c=(typeof byId==='function')?byId(clientId):null;
+  if(typeof act==='function')act(clientId,'text',text+' queued to '+(c?c.name:''));
+  toast('Message queued for '+(c?c.name.split(' ')[0]:'client'));
+}
+function bundleQuote(name,lines){
+  var ln=String(lines||'Auto').split(',')[0].trim();
+  var ok=['Auto','Home','Renters','Landlord / Dwelling Fire','Umbrella','Collector Vehicle','Commercial Auto','General Liability','Workers Comp','BOP'];
+  if(ok.indexOf(ln)<0)ln='Auto';
+  openQuoteFor(name,ln);
+}
+function openQuoteFor(name,ln){
+  var who=(typeof CURRENT_USER!=='undefined')?CURRENT_USER:'John Chleboun';
+  var url='quote.html?by='+encodeURIComponent(who)+'&client='+encodeURIComponent(name||'')+(ln?'&line='+encodeURIComponent(ln):'');
+  window.open(url,'ignite_quote','width=1120,height=880,menubar=no,toolbar=no');
+  if(typeof log==='function')log('Quote workbench opened for '+(name||'a new applicant')+(ln?' · '+ln:''));
+  toast('Quote started for '+(name||'a new applicant'));
+}
+function emailClient(clientId,title){
+  var c=(typeof byId==='function')?byId(clientId):null;
+  if(typeof act==='function')act(clientId,'email','Emailed "'+title+'" to '+(c?c.email:'the client'));
+  if(c)c.touch=(c.touch||0)+1;
+  toast('"'+title+'" sent to '+(c?c.email:'the client'));
+}
+function textClient(clientId,title){
+  var c=(typeof byId==='function')?byId(clientId):null;
+  if(typeof act==='function')act(clientId,'text','Texted "'+title+'" to '+(c?c.phone:'the client'));
+  if(c)c.touch=(c.touch||0)+1;
+  toast('"'+title+'" texted to '+(c?c.phone:'the client'));
+}
+function queueConflict(row,action){
+  queueSync(action+' queued for '+String(row).split(' ')[0]);
+  try{for(var i=CONFLICTS.length-1;i>=0;i--){if(CONFLICTS[i][0]===row)CONFLICTS.splice(i,1);}renderSync();}catch(e){}
+}
+function openAttachment(a){
+  shellModal('Document',a,'<div class="note">'+a+' opened from the client file. Live, this is the stored document with its audit trail and who it was sent to.</div>'
+    +'<div style="margin-top:10px"><button class="btn blue sm" onclick="closeModal()">Close</button></div>');
+}
+function claimChase(){
+  try{var c=CLAIM_CASES[CLAIM_PICK];
+    c.steps.push(['now','Adjuster '+c.adj+' emailed for an update']);
+    if(typeof act==='function')act(c.clientId,'claims','Chased adjuster '+c.adj+' on '+c.id);
+    if(typeof syncClaims==='function')syncClaims();
+    renderClaims(); toast('Update request sent to '+c.adj);
+  }catch(e){toast('Request sent')}
+}
+function claimUpdate(i){
+  try{var c=CLAIM_CASES[i];
+    c.steps.push(['now','Update request sent to '+c.adj]);
+    if(typeof act==='function')act(c.clientId,'claims','Update requested from '+c.adj+' on '+c.id);
+    if(typeof syncClaims==='function')syncClaims();
+    renderClaims(); toast('Update request sent to '+c.adj);
+  }catch(e){toast('Request sent')}
+}
+function claimSummary(){
+  try{var c=CLAIM_CASES[CLAIM_PICK];
+    shellModal('Claim summary · '+c.id,c.carrier+' · '+c.type+' · '+c.loss,
+      '<div class="note">'+c.detail+'</div><table style="margin-top:10px"><tbody>'
+      +'<tr><td>Reserve</td><td class="num">'+money(c.reserve)+'</td></tr>'
+      +'<tr><td>Paid</td><td class="num">'+money(c.paid)+'</td></tr>'
+      +'<tr><td>Adjuster</td><td>'+c.adj+'</td></tr>'
+      +'<tr><td>Status</td><td>'+c.status+'</td></tr></tbody></table>'
+      +'<div style="margin-top:10px"><button class="btn blue sm" onclick="closeModal()">Close</button></div>');
+    if(typeof act==='function')act(c.clientId,'claims','Claim summary generated for '+c.id);
+  }catch(e){toast('Summary generated')}
+}
+function sendReceipt(i){
+  try{var p=PAYMENTS[i]; p.last='Receipt emailed just now';
+    if(typeof act==='function')act(p.clientId,'email','Receipt emailed for '+p.carrier+' '+p.pol);
+    renderPayments();}catch(e){}
+  toast('Receipt emailed to the client');
+}
+function resendReceipt(i){
+  try{var l=PAY_LINKS[i]; l.last='Receipt resent just now';
+    if(typeof act==='function')act(null,'email','Receipt resent to '+l.who);
+    renderPayments();}catch(e){}
+  toast('Receipt resent');
+}
+function resendLink(i){
+  try{var l=PAY_LINKS[i]; l.sent='just now';
+    if(typeof act==='function')act(null,'text','Payment link resent to '+l.who);
+    renderPayments();}catch(e){}
+  toast('Payment link resent, expires in 30 minutes');
+}
 </script></body></html>
