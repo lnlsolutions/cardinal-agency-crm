@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Agency Ignite 360 - Quoting: what runs today and the two ways forward</title>
+<style>
+  @page { size: Letter; margin: 20mm 18mm 18mm 18mm; }
+  body { font-family: Georgia, 'Times New Roman', serif; color: #16181c; font-size: 10.2pt; line-height: 1.5; margin: 0; }
+  .head { border-bottom: 2.5px solid #111; padding-bottom: 10px; margin-bottom: 16px; }
+  .brand { font-family: Helvetica, Arial, sans-serif; font-size: 8.2pt; letter-spacing: .2em; text-transform: uppercase; color: #6a6a72; font-weight: 700; }
+  h1 { font-family: Helvetica, Arial, sans-serif; font-size: 18pt; margin: 7px 0 4px; letter-spacing: -.01em; }
+  .meta { font-family: Helvetica, Arial, sans-serif; font-size: 8.4pt; color: #6a6a72; }
+  h2 { font-family: Helvetica, Arial, sans-serif; font-size: 10.2pt; text-transform: uppercase; letter-spacing: .1em; margin: 16px 0 6px; padding-bottom: 4px; border-bottom: 1px solid #ddd; }
+  h3 { font-family: Helvetica, Arial, sans-serif; font-size: 9.6pt; margin: 11px 0 4px; }
+  p { margin: 0 0 7px; }
+  ul { margin: 3px 0 8px; padding-left: 16px; }
+  li { margin-bottom: 2.5px; }
+  table { width: 100%; border-collapse: collapse; margin: 5px 0 9px; font-family: Helvetica, Arial, sans-serif; font-size: 8.6pt; }
+  th { text-align: left; background: #f3f2f0; padding: 5px 7px; border-bottom: 1.5px solid #ccc; font-weight: 700; }
+  td { padding: 5px 7px; border-bottom: 1px solid #e7e5e2; vertical-align: top; }
+  .r { text-align: right; }
+  .box { border-left: 3px solid #111; background: #faf9f7; padding: 8px 12px; margin: 8px 0 10px; }
+  .opt { border: 1px solid #ddd; border-radius: 3px; padding: 10px 12px; margin: 8px 0 12px; }
+  .tag { font-family: Helvetica, Arial, sans-serif; font-size: 7.6pt; letter-spacing: .12em; text-transform: uppercase; color: #fff; background: #111; padding: 2px 6px; border-radius: 2px; }
+  .tag.a { background: #7a1f1f; } .tag.b { background: #1d5c3a; }
+  .foot { margin-top: 14px; padding-top: 9px; border-top: 1px solid #ddd; font-family: Helvetica, Arial, sans-serif; font-size: 7.6pt; color: #8a8a92; }
+</style></head><body>
+
+<div class="head">
+  <div class="brand">LNL Solutions &middot; Agency Ignite 360 &middot; Internal decision brief</div>
+  <h1>Quoting: what runs today, and the two ways forward</h1>
+  <div class="meta">Cardinal Insurance Group &middot; December 1, 2026 &middot; prepared for Kelsey T</div>
+</div>
+
+<p>This brief covers three things: the quoting system that is running now, Option A, which moves us onto a rating engine like EZLynx and costs money, and Option B, which stays free and keeps the portal-by-portal flow. The last page is the rule for choosing between them.</p>
+
+<h2>1. What is running today</h2>
+
+<h3>The window view</h3>
+<p>Ignite is the record. The carrier portal opens as a window over Ignite, the producer works in it, and it closes back into Ignite. Nothing about the carrier's system is embedded, because carriers block framing both technically and in their terms, and no carrier credentials are stored anywhere in our build.</p>
+<p>What that means in practice: the client, the answers, the task, the follow-up and the audit line all live on our side. The portal is a transient window that produces a number, and that number comes back onto the record.</p>
+
+<h3>The quote system</h3>
+<ul>
+  <li>New quote opens the workbench window with the client already attached.</li>
+  <li>Line of business is selected first, then <b>Quoting to</b>: left on general, the form asks the union of every carrier question for that line, once, with each question labeled by who asks it. Picked to a carrier, it narrows to that carrier's own set in their own order.</li>
+  <li>One pass fills every answer any carrier on that line needs.</li>
+  <li>A <b>submission packet</b> is built per carrier, listing every answer in that carrier's order, with a count of what is still missing and a copy-answers control.</li>
+  <li>The portal opens, the packet is entered or pasted, the licensed producer reviews and submits.</li>
+  <li>The returned premium is recorded, and the comparison table ranks every carrier cheapest first with the monthly figure and what moved the price.</li>
+  <li>Bind writes the policy, the carrier and the premium onto the client record and creates the follow-up task.</li>
+</ul>
+
+<div class="box"><p style="margin:0"><b>Why this is the accurate path:</b> the carrier prices its own risk. The number is real and bindable because it came out of the carrier's engine, not ours. Our job is that the answers going in are complete, consistent and correct, which is where wrong prices actually come from.</p></div>
+
+<table>
+  <tr><th>Today, per multi-carrier quote</th><th class="r">Figure</th></tr>
+  <tr><td>Rating license cost to us</td><td class="r">$0</td></tr>
+  <tr><td>Time for four carriers, packet prepared</td><td class="r">15 to 20 minutes</td></tr>
+  <tr><td>Real, bindable prices</td><td class="r">Yes, from each carrier</td></tr>
+  <tr><td>Carriers quotable at once</td><td class="r">One portal at a time, worked in parallel</td></tr>
+</table>
+
+<h2>2. Option A: move onto a rater like EZLynx</h2>
+<div class="opt">
+<p><span class="tag a">Option A</span> &nbsp;One entry, many real quotes, in seconds, without opening a single portal.</p>
+<p>EZLynx is not a CRM in John's stack, it is a comparative rating engine. That is the piece that would be replaced last, because it is the piece that produces prices. Moving onto a rater means the answers entered once in Ignite are sent to the rating engine and premiums come back from many carriers at the same time.</p>
+
+<h3>What changes</h3>
+<ul>
+  <li>One pass produces quotes from every appointed carrier the rater is connected to, at once, instead of one portal at a time.</li>
+  <li>A four-carrier quote drops from roughly fifteen to twenty minutes to two or three.</li>
+  <li>Re-quoting on a coverage change becomes instant, which is what remarketing and renewals actually need.</li>
+  <li>The returned premiums land on the record without anyone retyping them.</li>
+</ul>
+
+<h3>What it does not change</h3>
+<ul>
+  <li>Appointments still decide coverage. A rater cannot quote a carrier the agency is not appointed with.</li>
+  <li>Every carrier still has to authorize the rating connection for that agency in that state.</li>
+  <li>Binding still happens with the carrier, and the record still has to be written back.</li>
+</ul>
+
+<h3>The two license shapes</h3>
+<table>
+  <tr><th>Shape</th><th>What it is</th><th class="r">Cost shape</th></tr>
+  <tr><td><b>Integration</b><br>(agency holds the seat)</td><td>The agency keeps its own rater subscription and Ignite calls it through a partner program or API. The agency is the licensee, we are the integration layer.</td><td class="r">Near $0 to us.<br>The agency keeps paying its rater, about $100 a month at Cardinal.</td></tr>
+  <tr><td><b>OEM / white label</b><br>(we hold the license)</td><td>We embed a rating engine inside Ignite under our brand and resell rating to every agency on the platform.</td><td class="r">Five-figure annual minimum, plus per-agency and per-quote fees. 60 to 120 days to paper.</td></tr>
+</table>
+
+<h3>What it costs the business</h3>
+<table>
+  <tr><th>Line</th><th class="r">Range</th></tr>
+  <tr><td>Agency-seat rater, per user per month</td><td class="r">$85 to $195</td></tr>
+  <tr><td>Same, a three-person agency</td><td class="r">$255 to $585 a month</td></tr>
+  <tr><td>Per rating transaction</td><td class="r">$0.25 to $2.00</td></tr>
+  <tr><td>OEM platform minimum, annual</td><td class="r">Five figures, negotiated</td></tr>
+</table>
+
+<div class="box"><p style="margin:0"><b>The margin consequence, and why it cannot be absorbed:</b> at a $649 Tier 1 with $100 of cost to serve, gross margin is about 85%. Add a $150 to $250 rater pass-through and it falls under 50%. So rating has to be its own line, roughly $149 to $249 a month, or included from Tier 2 up. It should never be bundled into Tier 1.</p></div>
+
+<p>Vendors to approach, in order: Zywave, which owns ITC TurboRater and sells to software vendors, for personal lines OEM. Semsee for small commercial, which offers API and RPA carrier connections and the easiest entry point. Then Vertafore PL Rating and Applied Rating Services, which are enterprise-quoted and slow. Before any of those, ask ASNOA what their rater arrangement permits for sub-agencies, because John's own network may already cover it.</p>
+
+<h2>3. Option B: stay free, portal by portal</h2>
+<div class="opt">
+<p><span class="tag b">Option B</span> &nbsp;No rating license, no new vendor, no monthly cost. The carrier does the rating, a person does the submitting.</p>
+<p>This is what runs today and it is not a compromise on accuracy, only on speed. The packet carries every answer, the producer works several portals in parallel, and each carrier returns a real number.</p>
+
+<h3>What it costs</h3>
+<table>
+  <tr><th>Line</th><th class="r">Figure</th></tr>
+  <tr><td>Rating license</td><td class="r">$0</td></tr>
+  <tr><td>New vendors or contracts</td><td class="r">None</td></tr>
+  <tr><td>Per-quote transaction fees</td><td class="r">$0</td></tr>
+  <tr><td>Time cost, four carriers</td><td class="r">15 to 20 minutes of producer time</td></tr>
+</table>
+
+<h3>What it needs to stay accurate</h3>
+<ul>
+  <li>The harvested question sets from each carrier's own start-new-quote flow, kept current as carriers change forms.</li>
+  <li>The submission packet discipline: nothing goes to a portal until the missing count is zero.</li>
+  <li>A producer who reviews before submitting, which is the same person who carries the E&amp;O.</li>
+</ul>
+
+<h3>Where it stops being good enough</h3>
+<ul>
+  <li>Volume. Above roughly six to eight multi-carrier quotes a day the click cost starts to bite.</li>
+  <li>Remarketing. Re-running a renewal across five carriers by hand is where the time goes.</li>
+  <li>An agency with no rater of its own that expects the platform to price for it.</li>
+</ul>
+
+<h2>4. How to choose</h2>
+<p>The decision is a time trade, not an accuracy trade. Both options produce real carrier prices. Only one costs money.</p>
+<table>
+  <tr><th>If a quote takes</th><th class="r">Portal flow</th><th class="r">With a rater</th><th class="r">Time recovered</th></tr>
+  <tr><td>One household, four carriers</td><td class="r">15 to 20 min</td><td class="r">2 to 3 min</td><td class="r">12 to 17 min</td></tr>
+  <tr><td>Eight of those a day</td><td class="r">2.0 to 2.7 hrs</td><td class="r">16 to 24 min</td><td class="r">1.6 to 2.2 hrs a day</td></tr>
+  <tr><td>Same, at $35 a loaded hour</td><td class="r">$2,100 to $2,800 a month</td><td class="r">$280 to $420 a month</td><td class="r">$1,800 to $2,400 a month recovered</td></tr>
+</table>
+<div class="box"><p style="margin:0"><b>The rule:</b> below about four multi-carrier quotes a day, Option B is right and a rater cannot pay for itself at Cardinal's size. Above six a day, or the moment we are selling to an agency that has no rater, Option A pays for itself in the first month and the rater becomes a line item, not a cost center.</p></div>
+
+<h2>5. What to do next, in order</h2>
+<ul>
+  <li>Harvest the question sets from each carrier's start-new-quote flow. This is needed for both options, so it is not a bet either way.</li>
+  <li>Ask ASNOA what their rater arrangement allows for sub-agencies. It is the cheapest possible version of Option A and it costs nothing to ask.</li>
+  <li>Request integration terms from EZLynx Connect and OEM terms from Zywave and Semsee, so the numbers are real rather than estimated.</li>
+  <li>Decide on volume, not on preference: count the multi-carrier quotes Cardinal actually runs in a week, and let that number pick the option.</li>
+</ul>
+
+<div class="foot">Agency Ignite 360 &middot; Quoting options &middot; internal decision brief &middot; December 1, 2026 &middot; not for Cardinal distribution</div>
+
+</body></html>
