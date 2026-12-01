@@ -71,7 +71,7 @@ footer{padding:0 20px 22px;font-size:11px;color:var(--muted);line-height:1.6}
   <div class="mark">IG</div>
   <div><h1>New quote</h1><div class="sub">Agency Ignite 360 · Cardinal Insurance Group</div></div>
   <div class="spacer"></div>
-  <div class="who">Started by <b style="color:#fff" id="byName">John Chleboun</b><br>licensed producer on the submit</div>
+  <div class="who">Started by <b style="color:#fff" id="byName">John Chleboun</b><br>licensed producer</div>
 </header>
 
 <div class="wrap">
@@ -113,10 +113,10 @@ footer{padding:0 20px 22px;font-size:11px;color:var(--muted);line-height:1.6}
 </div>
 
 <div class="bar">
-  <div class="gate" id="attest"><span class="chip g">licensed</span><span id="attestTxt">Submitting as a licensed producer</span></div>
-  <div class="spacer"></div>
   <div class="stat" id="barStat">Fill the applicant block to start.</div>
+  <div class="spacer"></div>
   <button class="blue big" id="sendBtn" onclick="send()" disabled>Send to Ignite</button>
+</div>
 
 <footer>Working rendition. Each carrier response is simulated and labelled as returned by that carrier, because the price has to come from the carrier, never from us. Live, the same button either calls the carrier's quote API where Cardinal holds an appointment, or opens the carrier portal with the packet prefilled for a licensed producer to submit. Nothing binds here: a person reviews and submits, and the carrier issues the quote.</footer>
 
@@ -545,8 +545,6 @@ function sync(){
     :got&&!CHOSEN?'Pick the quote you want on the record.'
     :CHOSEN?'Ready: '+CHOSEN.carrier+' at '+money(CHOSEN.premium)+'.'
     :ready+' of '+open.length+' open markets have their own checklist met.';
-  const at=document.getElementById('attestTxt');
-  if(at)at.textContent='Submitting as '+BY+', licensed producer on the '+line().toLowerCase()+' submission.';
 }
 function renderFactors(){
   const r=rate(); const box=document.getElementById('factorPanel'); if(!box)return;
