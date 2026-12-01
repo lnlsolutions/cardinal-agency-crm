@@ -11,7 +11,7 @@ header h1{font-size:15px;margin:0;font-weight:800}
 header .sub{font-size:11.5px;color:#9FB2CC}
 header .spacer{flex:1}
 header .who{font-size:11.5px;color:#9FB2CC;text-align:right;line-height:1.35}
-.wrap{display:grid;grid-template-columns:1.25fr .75fr;gap:15px;padding:15px 20px 24px;align-items:start}
+.wrap{display:block;max-width:1000px;margin:0 auto;padding:15px 20px 24px}
 .panel{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:13px}
 .panel>.head{padding:10px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;background:#FBFCFE}
 .panel>.head h2{font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;margin:0;color:#22314A;font-weight:800}
@@ -65,7 +65,7 @@ footer{padding:0 20px 22px;font-size:11px;color:var(--muted);line-height:1.6}
 .cmp table{font-size:11.5px}
 .cmp td,.cmp th{padding:6px 10px}
 .best{background:#E4F6EC;font-weight:700}
-@media(max-width:900px){.wrap{grid-template-columns:1fr}}
+@media(max-width:900px){.wrap{padding:12px 12px 20px}}
 </style></head><body>
 <header>
   <div class="mark">IG</div>
@@ -115,18 +115,20 @@ footer{padding:0 20px 22px;font-size:11px;color:var(--muted);line-height:1.6}
       <div class="body" id="packetBox" style="display:none;border-top:1px solid var(--line)"></div>
       <div class="body" style="border-top:1px solid var(--line)"><div class="note" id="rateNote">Every question below is on the screen because a named carrier asks it. Nothing is asked for the sake of asking, and the same answer is reused by every carrier that wants it.</div></div></div>
 
-    <div class="panel"><div class="head"><h2>3 · Send to the carriers</h2><div class="spacer"></div><span class="chip" id="mktChip">nothing sent</span></div>
-      <div class="body" id="markets"></div>
+    <div class="panel"><div class="head"><h2>3 · Carriers and submission</h2><div class="spacer"></div><span class="chip" id="mktChip">nothing sent</span></div>
+      <div class="body">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:9px">
+          <span style="font-size:12px;font-weight:800;color:#22314A">Pick the carriers, then submit</span>
+          <div class="spacer"></div>
+          <button class="btn ghost sm" onclick="mktAll(true)">Select ready</button>
+          <button class="btn ghost sm" onclick="mktAll(false)">Clear</button>
+          <button class="btn blue sm" onclick="submitSelected()">Submit to selected</button>
+        </div>
+        <div id="markets"></div>
+      </div>
       <div class="body" style="border-top:1px solid var(--line)" id="cmpBox"></div></div>
   </div>
 
-  <div>
-    <div class="panel"><div class="head"><h2>Markets in the book</h2></div><div class="body" id="asks"></div></div>
-    <div class="panel"><div class="head"><h2>How the number is built</h2></div><div class="body" id="factorPanel"><div class="note">Answer the rating questions and this shows the factors this applicant is being priced on, before any carrier's own appetite is applied.</div></div></div>
-    <div class="panel"><div class="head"><h2>What is stored on the record</h2></div><div class="body">
-      <div class="note">Applicant and every answer, each carrier it was sent to and when, every number that came back with its quote number and response time, the one you pick, and a 48-hour follow-up task for the producer who started it. The carrier code is written with the quote so it matches the Epic import.</div>
-    </div></div>
-  </div>
 </div>
 
 <div class="bar">
@@ -644,6 +646,7 @@ function renderFactors(){
     +'<div class="note" style="margin-top:9px">Each carrier then applies its own appetite and price level to this, which is why the same applicant gets different numbers.</div>';
 }
 function renderAsks(){
+  if(!document.getElementById('asks'))return;
   document.getElementById('asks').innerHTML='<table><thead><tr><th>Carrier</th><th>Code</th><th>Path</th><th>Asks for</th></tr></thead><tbody>'
     +(MARKETS[line()]||[]).map(m=>{
       const fs=needFor(m[0]).map(fname);
@@ -652,7 +655,7 @@ function renderAsks(){
         +'<td style="font-size:11px;color:var(--muted)">'+(fs.join(', ')||'applicant only')+'</td></tr>';
     }).join('')+'</tbody></table><div class="note" style="margin-top:9px">Ordered the way the book is: by premium written. '+BOOK_TOTAL+'.</div>';
 }
-var CLI_REF='';
+var CLI_REF='', MKT_SEL={};
 function cliToast(m){try{if(typeof toast==='function'){toast(m);return}}catch(e){}var n=document.getElementById('cliNote');if(n)n.innerHTML='<b>'+m+'</b>';}
 function cliSlug(){return Math.random().toString(36).slice(2,8).toUpperCase()}
 function cliMake(){
@@ -709,31 +712,41 @@ function cliScan(){
 }
 function renderMarkets(){
   const box=document.getElementById('markets'); if(!box)return;
-  box.innerHTML=(MARKETS[line()]||[]).map(m=>{
+  const rows=(MARKETS[line()]||[]).map(m=>{
     const c=m[0], need=needFor(c), missing=need.filter(k=>!filled(k)), ok=!missing.length, r=RESULT[c], dead=declineFor(c);
-    let inner='';
-    if(dead){
-      inner='<div class="miss">Will not write this: '+dead+'.</div>';
-    } else if(r){
-      const fac=r.adj.slice(0,3).map(x=>x.l+' '+(x.v>0?'+':'')+Math.round(x.v*100)+'%').join(' · ');
-      inner='<div class="ret"><div class="big">'+money(r.premium)+' <span class="chip g">returned</span> <span class="m" style="font-size:12px">'+money(Math.round(r.premium/12))+' a month</span></div>'
-        +'<div class="m">'+c+' quote '+r.qn+' · back in '+r.secs+' · valid 30 days · annual, before fees and taxes</div>'
-        +(fac?'<div class="fac">Priced on: '+fac+'</div>':'')
-        +'<div style="margin-top:7px"><button class="sm '+(CHOSEN&&CHOSEN.carrier===c?'blue':'')+'" onclick="choose(\''+c+'\')">'+(CHOSEN&&CHOSEN.carrier===c?'On the record':'Use this quote')+'</button></div></div>';
-    } else if(RUNNING[c]){
-      inner='<div class="log">'+RUNNING[c].map((s,i)=>'<div class="'+(i<RUNNING[c].length-1?'ok':'')+'">'+s+'</div>').join('')+'</div>';
-    } else {
-      inner=(ok?'':'<div class="miss">Missing: '+missing.map(fname).join(', ')+'</div>')
-        +'<div style="margin-top:8px"><button class="sm '+(ok?'blue':'')+'" '+(ok?'':'disabled')+' onclick="submitTo(\''+c+'\')">'+(m[2]==='api'?'Send to API':m[2]==='download'?'Request download':'Open portal and submit')+'</button>'
-        +'<span class="hintline" style="display:inline-block;margin-left:8px">'+(ok?'ready':(need.length-missing.length)+' of '+need.length+' fields')+'</span></div>';
-    }
-    const stateChip=dead?'<span class="chip r">declined</span>':r?'<span class="chip g">quoted</span>':ok?'<span class="chip b">ready</span>':'<span class="chip">needs '+missing.length+'</span>';
-    return '<div class="car '+(dead?'dead':r?'done':ok?'ready':'')+'"><div class="top"><b>'+c+'</b>'
-      +(m[1]?'<span class="code">'+m[1]+'</span>':'')
-      +'<span class="chip '+(m[2]==='api'?'g':m[2]==='download'?'b':'a')+'">'+m[2]+'</span><div class="spacer"></div>'+stateChip+'</div>'
-      +'<div class="why">'+m[3]+'</div><div class="book">'+m[4]+'</div>'+inner+'</div>';
+    if(MKT_SEL[c]===undefined)MKT_SEL[c]=ok&&!dead;
+    const checked=MKT_SEL[c]?' checked':'';
+    const dis=(dead||!ok)?' disabled':'';
+    let status;
+    if(dead)status='<span class="chip r">will not write</span>';
+    else if(r)status='<span class="chip g">'+money(r.premium)+'</span>';
+    else if(RUNNING[c])status='<span class="chip a">working</span>';
+    else if(ok)status='<span class="chip b">ready</span>';
+    else status='<span class="chip">needs '+missing.length+'</span>';
+    const act=r?'<button class="btn sm '+(CHOSEN&&CHOSEN.carrier===c?'blue':'ghost')+'" onclick="choose(\''+c+'\')">'+(CHOSEN&&CHOSEN.carrier===c?'On the record':'Use quote')+'</button>'
+      :'<button class="btn sm ghost" onclick="submitTo(\''+c+'\')"'+(dead||!ok?' disabled':'')+'>'+(m[2]==='api'?'Send':m[2]==='download'?'Request':'Open')+'</button>';
+    return '<tr><td><input type="checkbox" style="width:16px;height:16px"' + checked + dis + ' onchange="MKT_SEL[\''+c+'\']=this.checked"></td>'
+      +'<td><b>'+c+'</b>'+(m[1]?' <span class="code">'+m[1]+'</span>':'')+'<div style="font-size:10.5px;color:var(--muted)">'+m[3]+'</div></td>'
+      +'<td><span class="chip '+(m[2]==='api'?'g':m[2]==='download'?'b':'a')+'">'+m[2]+'</span></td>'
+      +'<td>'+status+'</td><td style="text-align:right">'+act+'</td></tr>';
   }).join('');
+  box.innerHTML='<table><thead><tr><th style="width:30px"></th><th>Carrier</th><th>Path</th><th>Status</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>';
+  const sent=Object.keys(RESULT).length;
+  const chip=document.getElementById('mktChip');
+  if(chip){chip.textContent=sent?sent+' quoted':'nothing sent';chip.className='chip '+(sent?'g':'');}
 }
+function mktAll(on){
+  (MARKETS[line()]||[]).forEach(m=>{const c=m[0];
+    const ok=!needFor(c).filter(k=>!filled(k)).length && !declineFor(c);
+    MKT_SEL[c]=on&&ok;});
+  renderMarkets();
+}
+function submitSelected(){
+  const sel=(MARKETS[line()]||[]).map(m=>m[0]).filter(c=>MKT_SEL[c]&&!RESULT[c]&&!declineFor(c));
+  if(!sel.length){cliToast('Pick at least one carrier that is ready');return}
+  sel.forEach((c,i)=>setTimeout(()=>submitTo(c),i*450));
+}
+
 function renderCompare(){
   const box=document.getElementById('cmpBox'); if(!box)return;
   const rs=Object.values(RESULT).sort((a,b)=>a.premium-b.premium);
