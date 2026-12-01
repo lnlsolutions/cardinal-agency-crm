@@ -2201,6 +2201,7 @@ const IGW_SUG={dash:['What needs me today?','Book summary'],clients:['Who is beh
 function igwView(){const el=document.querySelector('.view.on');return el?el.id.replace('v-',''):'dash';}
 function igwBuild(){
   if(document.getElementById('igw'))return;
+  const locked=igwLocked();
   const tip=document.createElement('div');tip.id='igwTip';document.body.appendChild(tip);
   const btn=document.createElement('button');btn.id='igwBtn';btn.type='button';
   btn.innerHTML='<span class="mk">\u2726</span><span>Ignite AI</span><span id="igwBadge" style="display:none">0</span>';
@@ -2231,9 +2232,13 @@ function igwTipShow(msg){
   clearTimeout(IGW_TIP_T);
   IGW_TIP_T=setTimeout(function(){t.classList.remove('on');},7000);
 }
+function igwLocked(){
+  const g=document.getElementById('gate');
+  return !!(g&&getComputedStyle(g).display!=='none');
+}
 function igwModalOpen(){
   const m=document.getElementById('modal'); if(m&&m.classList.contains('open'))return true;
-  const g=document.getElementById('gate'); if(g&&getComputedStyle(g).display!=='none'&&g.offsetParent!==null)return true;
+  if(igwLocked())return true;
   const c=document.getElementById('call'); if(c&&c.classList.contains('on'))return true;
   return false;
 }
@@ -2242,6 +2247,12 @@ function igwOnView(v){
   igwBuild();
   const w=document.getElementById('igw');
   clearTimeout(IGW_AUTO_T);
+  if(igwLocked()){
+    if(w)w.classList.remove('on');
+    const pb=document.getElementById('igwBtn'); if(pb)pb.style.display='none';
+    const pt=document.getElementById('igwTip'); if(pt)pt.classList.remove('on');
+    return;
+  }
   if(v==='ignite'){ if(w&&w.classList.contains('on'))igwClose(); const b=document.getElementById('igwBtn'); if(b)b.style.display='none'; return; }
   if(w&&w.classList.contains('on')){renderIgw();return;}
   const b=document.getElementById('igwBtn'); if(b)b.style.display='flex';
@@ -2253,6 +2264,7 @@ function igwOnView(v){
   },2500);
 }
 function igwOpenAuto(){
+  if(igwLocked())return;
   const w=document.getElementById('igw'); if(!w||w.classList.contains('on'))return;
   w.classList.add('on');
   const b=document.getElementById('igwBtn'); if(b)b.style.display='none';
