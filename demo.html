@@ -42,6 +42,13 @@ input,select{font:inherit;color:inherit}
 #qResults .qrow:hover{border-color:#9DB8E0;background:#F7FAFF}
 #qResults .qrow b{font-size:12.5px}
 #qResults .qrow span{font-size:11.5px;color:var(--muted)}
+
+/* global search: lives under the page heading on every view */
+.gsearch{position:relative;padding:0 22px 10px}
+.gsearch .search.wide{background:#fff}
+#qResults{display:none;position:absolute;left:22px;right:22px;top:calc(100% - 4px);z-index:80;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;box-shadow:0 16px 34px rgba(13,22,34,.16);max-height:58vh;overflow:auto;margin-top:0}
+#qResults.on{display:block}
+
 .assignsel{font-size:11.5px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:#fff;color:#22314a;max-width:132px}
 .btn.big{padding:10px 17px;font-size:13.5px;font-weight:800;border-radius:9px}
 .scope{display:flex;gap:6px}
@@ -284,13 +291,14 @@ tbody tr:hover{background:#FAFBFD}
       <div class="avatar" title="John Chleboun">JC</div>
     </div>
 
+    <div class="gsearch">
+      <div class="search wide"><span style="color:var(--muted);font-size:15px">&#9906;</span>
+        <input id="q" placeholder="Search anyone or anything: a name, phone, policy, claim, payment, carrier or ZIP" oninput="quickSearch(this.value)" onkeydown="if(event.key==='Enter'){const f=document.querySelector('#qResults .qrow');if(f)f.click();}if(event.key==='Escape'){this.value='';quickSearch('');}">
+        <span class="hint">Works on every tab</span></div>
+      <div id="qResults"></div>
+    </div>
+
     <section class="view on" id="v-dash">
-      <div class="panel" style="margin:0 0 14px"><div class="body" style="padding:11px 14px">
-        <div class="search wide"><span style="color:var(--muted);font-size:15px">⌕</span>
-          <input id="q" placeholder="Search a client, policy number, phone, carrier or ZIP" oninput="quickSearch(this.value)" onkeydown="if(event.key==='Enter'){const f=document.querySelector('#qResults .qrow');if(f)f.click();}">
-          <span class="hint">Enter to open</span></div>
-        <div id="qResults"></div>
-      </div></div>
       <div class="cards" id="dashKpis"></div>
       <div class="panel"><div class="head"><h2>Book of business at a glance</h2><div class="spacer"></div><span class="chip n">AMS summary</span></div>
         <div class="body">
@@ -1395,25 +1403,47 @@ function go(v){
   if(R[v])R[v]();
 }
 function quickSearch(v){
+  const box=document.getElementById('qResults'); if(!box) return;
   const q=(v||'').toLowerCase().trim();
-  const box=document.getElementById('qResults'); if(!box)return;
-  if(!q){box.classList.remove('on');box.innerHTML='';return;}
-  const hits=[];
-  CLIENTS.forEach(c=>{
-    const pols=polsOf(c.id);
-    const byPol=pols.find(p=>(p.policy||'').toLowerCase().includes(q)||(p.carrier||'').toLowerCase().includes(q));
-    if(c.name.toLowerCase().includes(q)||(c.phone||'').includes(q)||(c.zip||'').includes(q)||(c.city||'').toLowerCase().includes(q)||byPol){
-      hits.push({kind:'Client',title:c.name,sub:[c.city+' '+c.zip,c.phone,byPol?('policy '+byPol.policy):pols.length+' policies'].filter(Boolean).join(' · '),act:'openClient(\''+c.id+'\')'});
-    }
-  });
-  if(!hits.length)polsOf && POLICIES.forEach(p=>{
-    if((p.policy||'').toLowerCase().includes(q)||(p.carrier||'').toLowerCase().includes(q)){const c=byId(p.clientId);if(c)hits.push({kind:'Policy',title:p.policy,sub:c.name+' · '+p.carrier+' '+p.line+' · '+money(p.premium),act:'openClient(\''+c.id+'\')'});}
-  });
-  box.classList.toggle('on',hits.length>0);
-  box.innerHTML=hits.slice(0,6).map(h=>'<div class="qrow" onclick="'+h.act+';document.getElementById(\'qResults\').classList.remove(\'on\')">'
-    +'<span class="chip n">'+h.kind+'</span><div style="flex:1"><b>'+h.title+'</b><div><span>'+h.sub+'</span></div></div>'
-    +'<span class="btn sm ghost">Open</span></div>').join('')
-    + (hits.length?'' : '');
+  if(!q){ box.classList.remove('on'); box.innerHTML=''; return; }
+  const hit=(...xs)=>xs.some(x=>String(x==null?'':x).toLowerCase().includes(q));
+  const d=n=>'$'+Number(n||0).toLocaleString();
+  const arr=n=>(typeof window[n]!=='undefined'?window[n]:[]);
+  const clients=(typeof CLIENTS!=='undefined'?CLIENTS:[]), policies=(typeof POLICIES!=='undefined'?POLICIES:[]),
+        claims=(typeof CLAIMS!=='undefined'?CLAIMS:[]), payments=(typeof PAYMENTS!=='undefined'?PAYMENTS:[]),
+        quotes=(typeof QUOTES!=='undefined'?QUOTES:[]), tasks=(typeof TASKS!=='undefined'?TASKS:[]),
+        leads=(typeof LEADS!=='undefined'?LEADS:[]), calls=(typeof CALLS!=='undefined'?CALLS:[]);
+  const nameOf=id=>{const c=clients.find(x=>x.id===id); return c?c.name:''};
+  const safe=s=>String(s==null?'':s).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+  const out=[];
+  clients.forEach(c=>{ if(hit(c.name,c.phone,c.email,c.zip,c.city,c.address))
+    out.push({k:'Client',t:c.name,s:[c.city,c.zip,c.phone,c.email].filter(Boolean).join(' · '),w:'Clients',a:"go('clients');openClient('"+c.id+"')"}); });
+  policies.forEach(p=>{ if(hit(p.policy,p.carrier,p.line,p.status))
+    out.push({k:'Policy',t:p.policy||'Policy',s:[nameOf(p.clientId),p.carrier,p.line,d(p.premium)].filter(Boolean).join(' · '),w:'Policies',a:"go('policies');openClient('"+p.clientId+"');setDrawerTab('policies')"}); });
+  claims.forEach(cl=>{ if(hit(cl.id,cl.type,cl.line,cl.carrier,cl.adjuster,cl.status,nameOf(cl.clientId)))
+    out.push({k:'Claim',t:(cl.id||'Claim')+' · '+(cl.type||cl.line||''),s:[nameOf(cl.clientId),cl.carrier,cl.status,d(cl.reserve)].filter(Boolean).join(' · '),w:'Claims',a:"go('claims');openClient('"+cl.clientId+"');setDrawerTab('claims')"}); });
+  payments.forEach(pm=>{ if(hit(pm.pol,pm.carrier,pm.status,pm.method,pm.amount,nameOf(pm.clientId)))
+    out.push({k:'Payment',t:nameOf(pm.clientId)+' · '+d(pm.amount),s:[pm.pol,pm.carrier,pm.status,pm.due].filter(Boolean).join(' · '),w:'Payments',a:"go('payments');openClient('"+pm.clientId+"')"}); });
+  quotes.forEach(qt=>{ if(hit(qt[1],qt[2],qt[4],nameOf(qt[0])))
+    out.push({k:'Quote',t:nameOf(qt[0])+' · '+qt[1],s:[qt[2],qt[4],d(qt[3]),qt[5]].filter(Boolean).join(' · '),w:'Quotes',a:"go('quotes');openClient('"+qt[0]+"')"}); });
+  tasks.forEach(t=>{ if(hit(t.reason,t.owner,t.type,t.due,nameOf(t.clientId)))
+    out.push({k:'Task',t:t.reason||'Task',s:[nameOf(t.clientId),t.owner,t.due,t.type].filter(Boolean).join(' · '),w:'Tasks',a:"go('tasks')"}); });
+  leads.forEach(l=>{ if(hit(l.name,l.phone,l.email,l.source,l.need,l.zip))
+    out.push({k:'Lead',t:l.name||'Lead',s:[l.source,l.need,l.zip,l.phone].filter(Boolean).join(' · '),w:'Leads',a:"gsLead('"+safe(l.name)+"')"}); });
+  calls.forEach(c=>{ if(hit(c.by,c.sum,(Array.isArray(c.keys)?c.keys.join(' '):String(c.keys||'')),c.at))
+    out.push({k:'Call',t:(c.by||'Call')+' · '+(c.at||''),s:String(c.sum||'').slice(0,90),w:'Calls & texts',a:"go('calls')"}); });
+
+  box.classList.add('on');
+  box.innerHTML = out.length
+    ? out.slice(0,10).map(h=>'<div class="qrow" onclick="'+h.a+';document.getElementById(\'qResults\').classList.remove(\'on\')"><span class="chip n">'+h.k+'</span><div style="flex:1"><b>'+h.t+'</b><div><span>'+h.s+'</span></div></div><span class="btn sm ghost">Open in '+h.w+'</span></div>').join('')
+      + (out.length>10?'<div style="font-size:11.5px;color:var(--muted);padding:4px 10px">'+(out.length-10)+' more matches, keep typing</div>':'')
+    : '<div class="qrow" style="cursor:default"><span class="chip n">0</span><div style="flex:1"><b>Nothing under "'+q+'"</b><div><span>Try a name, phone, policy number, claim, carrier or ZIP</span></div></div></div>';
+}
+function gsLead(name){
+  go('leads');
+  const el=document.getElementById('leadSearch');
+  if(el) el.value=name||'';
+  if(typeof renderLeads==='function') renderLeads();
 }
 
 
