@@ -115,6 +115,9 @@ footer{padding:0 20px 22px;font-size:11px;color:var(--muted);line-height:1.6}
       <div class="body" id="packetBox" style="display:none;border-top:1px solid var(--line)"></div>
       <div class="body" style="border-top:1px solid var(--line)"><div class="note" id="rateNote">Every question below is on the screen because a named carrier asks it. Nothing is asked for the sake of asking, and the same answer is reused by every carrier that wants it.</div></div></div>
 
+    <div class="panel"><div class="head"><h2>Best carriers for this risk</h2><div class="spacer"></div><span class="chip b">carrier fit</span></div>
+      <div class="body" id="fitBox"></div></div>
+
     <div class="panel"><div class="head"><h2>3 · Carriers and submission</h2><div class="spacer"></div><span class="chip" id="mktChip">nothing sent</span></div>
       <div class="body">
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:9px">
@@ -824,4 +827,135 @@ if(p.get('line')&&LINES.includes(p.get('line')))document.getElementById('f_line'
 if(p.get('client'))document.getElementById('f_name').value=p.get('client');
 setLine();
 if(p.get('client'))sync();
+/* ================= carrier fit: which markets deserve the effort =================
+   Scores every appointed carrier on the line against the answers already given.
+   This is our appetite model, not a carrier decision: it ranks who is worth the
+   effort and names who cannot write the risk, then the carrier still prices it. */
+const FIT_RULES={
+  Auto:[
+    ['GEICO',function(a){var r=[];
+      if(a.viol&&a.viol!=='None')return{out:'one or more violations, GEICO wants a clean record'};
+      if(a.prior&&a.prior!=='Yes, continuous')return{out:'needs continuous prior coverage'};
+      r.push('clean record and continuous prior, their best tier');return{score:16,why:r};}],
+    ['Safeco',function(a){var r=[];
+      if(a.viol&&a.viol!=='None')return{out:'preferred market, declines any violation'};
+      if(a.prior&&a.prior!=='Yes, continuous')return{out:'preferred market, needs continuous prior'};
+      r.push('preferred tier, safe driver credit');return{score:12,why:r};}],
+    ['Travelers',function(a){var r=[];
+      if(a.viol&&a.viol!=='None')return{out:'declines violations on new business'};
+      r.push('responds well to clean records');return{score:10,why:r};}],
+    ['Liberty Mutual',function(a){var r=[];
+      if(a.viol==='Two or more'||a.prior==='No')return{out:'preferred only, needs a clean three year record'};
+      r.push('multi-policy credit if the home comes too');return{score:8,why:r};}],
+    ['Progressive',function(a){var r=[];
+      if(a.sr22==='Yes'&&a.viol==='Two or more')return{out:'SR-22 with two or more violations is outside appetite'};
+      r.push('takes one violation and lapses');return{score:10,why:r};}],
+    ['National General',function(a){var r=[];
+      r.push('non-standard appetite, lapses and SR-22 welcome');return{score:9,why:r};}],
+    ['Foremost',function(a){var r=[];
+      r.push('writes SR-22 with filing');return{score:7,why:r};}],
+    ['Bristol West',function(a){var r=[];
+      r.push('non-standard, prior cancellation accepted');return{score:6,why:r};}],
+    ['Farmers',function(a){var r=[];
+      r.push('appointment only, strongest on multi-policy');return{score:5,why:r};}],
+    ['Auto-Owners',function(a){var r=[];
+      if(a.viol&&a.viol!=='None')return{out:'preferred market, declines violations'};
+      if(a.prior==='No')return{out:'needs prior coverage'};
+      r.push('preferred, competitive on clean risks');return{score:11,why:r};}],
+    ['Mutual of Enumclaw',function(a){var r=[];
+      if(a.viol==='Two or more'||a.prior==='No')return{out:'preferred only, needs a clean record'};
+      r.push('preferred, strong on multi-policy households');return{score:9,why:r};}],
+    ['Sanborns',function(a){var r=[];
+      r.push('specialty Mexico travel add-on, rarely the primary market');return{score:-4,why:r};}]
+  ],
+  Home:[
+    ['Openly',function(a){var r=[];var roof=+a.roof||10;
+      if(roof>20)return{out:'roof age '+roof+' years, their ceiling is about 20'};
+      r.push('roof inside appetite');return{score:14,why:r};}],
+    ['Safeco',function(a){var r=[];var roof=+a.roof||10;var built=+a.built||2000;
+      if(roof>20)return{out:'roof over 20 years is outside preferred appetite'};
+      if(built<1970)return{out:'pre-1970 construction needs a prior inspection'};
+      if(a.claims==='Two or more')return{out:'two or more claims, preferred market declines'};
+      r.push('preferred, replacement cost and water backup included');return{score:12,why:r};}],
+    ['Travelers',function(a){var r=[];var roof=+a.roof||10;
+      if(roof>22)return{out:'roof beyond appetite'};
+      if(a.constr==='Manufactured')return{out:'does not write manufactured homes'};
+      r.push('multi-policy credit with the auto');return{score:10,why:r};}],
+    ['Liberty Mutual',function(a){var r=[];var built=+a.built||2000;
+      if(built<1970)return{out:'pre-1970 homes are referral only'};
+      r.push('strong on newer masonry homes');return{score:8,why:r};}],
+    ['Foremost',function(a){var r=[];var roof=+a.roof||10;
+      if(a.constr==='Manufactured'){r.push('writes manufactured homes');return{score:13,why:r};}
+      if(roof>25){r.push('takes older roofs that others decline');return{score:11,why:r};}
+      r.push('standard and non-standard');return{score:7,why:r};}],
+    ['American Modern',function(a){var r=[];
+      if(a.constr!=='Manufactured'&&(+a.roof||10)<25)return{out:'specialist appetite, saved for hard risks'};
+      r.push('specialist for manufactured and older roofs');return{score:10,why:r};}],
+    ['Pacific Specialty',function(a){var r=[];
+      if((+a.dwell||450000)<900000)return{out:'surplus lines, kept for high value dwellings'};
+      r.push('high value dwelling appetite');return{score:9,why:r};}],
+    ['National General',function(a){var r=[];
+      r.push('takes prior claims and older construction');return{score:6,why:r};}]
+  ]
+};
+
+function fitScore(){
+  const a=(typeof ans==='function')?ans():{};
+  const L=(typeof line==='function')?line():'Auto';
+  const list=(typeof MARKETS!=='undefined'&&MARKETS[L])?MARKETS[L]:[];
+  const rules=FIT_RULES[L]||[];
+  const out=list.map(function(m){
+    const name=m[0], code=m[1], chan=m[2], appetite=m[3], book=m[4], factor=+m[5]||1;
+    const rule=rules.filter(function(r){return r[0]===name})[0];
+    let res={name:name,code:code,chan:chan,book:book,appetite:appetite,factor:factor,why:[],out:null,score:0};
+    if(rule){
+      const v=rule[1](a);
+      if(v.out){res.out=v.out;return res;}
+      res.score=(v.score||0);
+      res.why=v.why||[];
+    } else {
+      res.score=3;res.why=['appointed on this line, no appetite limit on record'];
+    }
+    /* price positioning from the book, then the answers, then how far the market travels */
+    res.score+=Math.round((1.30-factor)*14);
+    if(L==='Auto'&&a.prior==='Yes, continuous')res.score+=2;
+    if(L==='Home'&&(+a.roof||10)<=10)res.score+=2;
+    if(L==='Home'&&a.claims==='One')res.score-=3;
+    return res;
+  });
+  const ok=out.filter(function(r){return !r.out}).sort(function(x,y){return y.score-x.score});
+  const no=out.filter(function(r){return r.out});
+  return {ok:ok,no:no,line:L};
+}
+
+function renderFit(){
+  const box=document.getElementById('fitBox'); if(!box)return;
+  const f=fitScore();
+  const chip={api:'API',portal:'portal',download:'download'};
+  if(!f.ok.length&&!f.no.length){box.innerHTML='<div class="hintline">Pick a line of business to see which carriers fit.</div>';return;}
+  const top=f.ok.slice(0,4);
+  const rest=f.ok.slice(4);
+  box.innerHTML=
+    '<div style="font-size:11.5px;font-weight:800;color:#22314A;margin-bottom:6px">Work these first on a '+f.line.toLowerCase()+' quote</div>'+
+    top.map(function(r,i){
+      return '<div style="display:flex;gap:9px;align-items:flex-start;padding:7px 0;border-bottom:1px solid #EEF2F7">'+
+        '<div style="width:19px;height:19px;border-radius:50%;background:#1E6B5C;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none">'+(i+1)+'</div>'+
+        '<div style="min-width:0"><div style="font-size:12px;font-weight:800;color:#22314A">'+r.name+
+          ' <span style="font-weight:600;color:#6B7A90;font-size:10.5px">'+r.code+' · '+chip[r.chan]+' · '+r.book+'</span></div>'+
+          '<div style="font-size:11px;color:#5D6B80;line-height:1.35">'+(r.why.length?r.why.join('. '):r.appetite)+'</div></div>'+
+      '</div>';
+    }).join('')+
+    (rest.length?'<div style="font-size:10.5px;color:#8A97A8;padding:6px 0">Also appointed but a longer shot here: '+rest.map(function(r){return r.name}).join(', ')+'</div>':'')+
+    (f.no.length?'<div style="margin-top:7px;padding:7px 9px;background:#FDF3F2;border:1px solid #F3D9D5;border-radius:8px">'+
+      '<div style="font-size:11px;font-weight:800;color:#A33B2C;margin-bottom:3px">Cannot write this risk, do not spend the time</div>'+
+      f.no.map(function(r){return '<div style="font-size:11px;color:#7A4A44;line-height:1.35"><b>'+r.name+'</b> · '+r.out+'</div>'}).join('')+
+    '</div>':'')+
+    '<div class="hintline" style="margin-top:7px">Ranked on each carrier\'s appetite and how they price in Cardinal\'s own book. A fit score is a guess at who wins, never a price. The carrier still returns the number.</div>';
+}
+
+document.addEventListener('input',function(){clearTimeout(window._fitT);window._fitT=setTimeout(renderFit,180)},true);
+document.addEventListener('change',function(){clearTimeout(window._fitT);window._fitT=setTimeout(renderFit,180)},true);
+document.addEventListener('DOMContentLoaded',function(){setTimeout(renderFit,300)});
+if(document.readyState!=='loading'){setTimeout(renderFit,300)}
+
 </script></body></html>
