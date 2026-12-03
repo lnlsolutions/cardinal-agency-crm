@@ -248,6 +248,7 @@ tbody tr:hover{background:#FAFBFD}
     <div class="logo"><div class="mark">I</div><div><b>Agency Ignite 360</b><span>Cardinal Insurance Group</span></div></div>
     <nav class="navi" id="nav">
       <button data-v="ignite"><span class="ic">✦</span><span>Ignite AI</span></button>
+      <button data-v="req"><span class="ic">✓</span><span>Requirements</span></button>
       <button data-v="dash" class="on"><span class="ic">▦</span><span>Dashboard</span></button>
       <button data-v="leads"><span class="ic">◈</span><span>Leads</span></button>
       <button data-v="clients"><span class="ic">◉</span><span>Clients</span></button>
@@ -517,6 +518,16 @@ tbody tr:hover{background:#FAFBFD}
             <button class="btn blue sm" onclick="lsSend()">Send</button></div></div>
       </div></div>
       <div class="panel" style="margin-top:12px"><div class="head"><h2>Lightspeed connection (my line)</h2></div><div class="body" id="lsConn"></div></div>
+    </section>
+    <section class="view" id="v-req">
+      <div class="cards" id="rqKpis"></div>
+      <div class="panel"><div class="head"><h2>Epic, while certification is in flight</h2><div class="spacer"></div><span class="chip b">mirror live, API pending</span></div>
+        <div class="body" id="rqEpic"></div></div>
+      <div class="panel"><div class="head"><h2>John's 22 areas, classified</h2><div class="spacer"></div><span class="chip">tap any row for the full answer</span></div>
+        <div class="body p0"><table><thead><tr><th>Area</th><th>Status</th><th>Build</th><th>Phase</th><th>Live</th><th></th></tr></thead><tbody id="rqRows"></tbody></table></div>
+        <div class="body"><div class="note"><b>Built</b> works in this demo. <b>In scope</b> is planned and funded. <b>Partial</b> needs more work. <b>Roadmap</b> is added and not yet scoped.</div></div></div>
+      <div class="panel"><div class="head"><h2>The four phases</h2><div class="spacer"></div><span class="chip g">February 1 is phase one</span></div>
+        <div class="body" id="rqPhases"></div></div>
     </section>
             <section class="view" id="v-ignite"><div id="ignShell"></div></section>
 
@@ -1320,7 +1331,7 @@ function leadById(id){return LEADS.find(l=>l.id===id)}
 function daysTo(d){if(!d)return null;const a=new Date(d),b=new Date(LEAD_TODAY);return Math.round((a-b)/86400000)}
 function xLabel(d){if(!d)return 'Not set';const n=daysTo(d);if(n<0)return Math.abs(n)+'d overdue';if(n===0)return 'Due today';if(n===1)return 'Tomorrow';return 'In '+n+' days'}
 function xChip(d){if(!d)return '<span class="chip n">Not set</span>';const n=daysTo(d);const c=n<0?'r':n<=2?'a':'n';return '<span class="chip '+c+'">'+xLabel(d)+'</span>'}
-const NAV={ignite:['Ignite AI','Ask, approve, and let it do the admin'],dash:['Dashboard','Book of business at a glance'],leads:['Leads','Worked by X-Date, moved to prospect on contact'],clients:['Clients','One record per household and business'],quotes:['Quotes','Quoted in each carrier portal, sent from here'],policies:['Policies','Renewals, payments and documents'],claims:['Claims','Losses, reserves and status by carrier'],
+const NAV={req:['Requirements','Every area John listed, classified and phased, with what it costs and what is blocked'],ignite:['Ignite AI','Ask, approve, and let it do the admin'],dash:['Dashboard','Book of business at a glance'],leads:['Leads','Worked by X-Date, moved to prospect on contact'],clients:['Clients','One record per household and business'],quotes:['Quotes','Quoted in each carrier portal, sent from here'],policies:['Policies','Renewals, payments and documents'],claims:['Claims','Losses, reserves and status by carrier'],
   payments:['Payments','Who owes what, and how it gets collected'],
   commissions:['Commissions','Carrier statements reconciled against the book'],
   tasks:['Tasks','Who does what, and who covers'],
@@ -1537,7 +1548,7 @@ function goBase(v){
   document.getElementById('sub').textContent=NAV[v][1];
 
 
-const R={ignite:renderIgnite,dash:renderDash,leads:renderLeads,clients:renderClients,quotes:renderQuotes,policies:renderPolicies,claims:renderClaims,payments:renderPayments,commissions:renderComms,tasks:renderTasks,email:renderEmail,access:renderAccess,team:renderTeam,calls:renderCalls,messages:renderMessages,campaigns:renderCampaigns,growth:renderGrowth,sync:renderSync,security:renderSecurity,brand:renderProjections};
+const R={req:renderReq,ignite:renderIgnite,dash:renderDash,leads:renderLeads,clients:renderClients,quotes:renderQuotes,policies:renderPolicies,claims:renderClaims,payments:renderPayments,commissions:renderComms,tasks:renderTasks,email:renderEmail,access:renderAccess,team:renderTeam,calls:renderCalls,messages:renderMessages,campaigns:renderCampaigns,growth:renderGrowth,sync:renderSync,security:renderSecurity,brand:renderProjections};
   if(R[v])R[v]();
 }
 function quickSearch(v){
@@ -4370,4 +4381,88 @@ function resendLink(i){
     renderPayments();}catch(e){}
   toast('Payment link resent, expires in 30 minutes');
 }
+
+
+const REQ=[
+ {n:'1. Agency health and financial intelligence',s:'Built',b:'Native',p:'Phase 1 base, Phase 2 full',live:'Working now',d:'Written and in-force premium, new and renewal commission, gross and net, expenses and estimated profit, revenue by carrier, producer, line and source, retention by policy, customer and premium, cancellations and lost business, receivables, forecasting, goals. The AI explains the movement in plain sentences above the numbers.',t:'Epic mirror gives it the book nightly; live numbers need the certified API.',c:'In the 640 hours for the base view. The AI narrative layer is phase 2 and is quoted separately.',a:'An owner opens one screen and can state written premium, commission received, retention and profit without opening another system, and the AI names at least one cause and one action.',r:'No limits. Native build, ours to sell.'},
+ {n:'2. AI revenue growth and opportunity',s:'Built',b:'Native',p:'Phase 2',live:'Working now',d:'Lead source profitability, producer conversion, campaign revenue, where business is lost, mono-line cross-sell, renewal attention, dormant lead reactivation, daily recommended actions ranked by expected value, and the source data behind every recommendation.',t:'None beyond the book and the campaign data already in Ignite.',c:'In scope. The ranking model is part of the AI layer.',a:'Every recommendation shows its value estimate and the records it came from, and clicking it opens those records.',r:'No limits.'},
+ {n:'3. Commission accounting and producer comp',s:'Built',b:'Native',p:'Phase 2, accounting integration phase 3',live:'Working now',d:'Carrier schedules, gross and net, new and renewal, splits, aggregator deductions, direct and agency bill reconciliation, statement import, chargebacks, bonuses, tiers, minimums, advances, expected versus received, monthly producer statements.',t:'Statement formats from each carrier; accounting export to QuickBooks or Xero.',c:'In scope for reconciliation. Full general ledger is phase 3.',a:'Expected, received and paid producer compensation reconcile to the carrier statements for a closed month with zero unexplained lines.',r:'No limits on the module. Carrier statement formats are our own parsers.'},
+ {n:'4. Sales CRM and lead management',s:'Built',b:'Native',p:'Phase 1',live:'Working now',d:'Capture from web, ads, referrals and imports, assignment rules, scoring, recommended next action, pipelines, producer activity, quote to bind, source ROI, forecasting, referral partners, lost reporting, reactivation, leaderboards.',t:'None.',c:'In scope.',a:'A lead captured from any source reaches an assigned producer with a scored next action in under a minute, and the close is attributed back to the source.',r:'No limits.'},
+ {n:'5. CRM and AMS with Epic integration',s:'Built',b:'Native plus integrated',p:'Phase 1 mirror, API when certified',live:'Mirror working now',d:'Client and prospect records, policies and coverage, renewals and cancellations, claims and history, documents, service requests, tasks, Epic sync, activity write-back, document sync, duplicate prevention, freshness indicators, error reporting, and an adapter layer so a second AMS can be added without rebuilding.',t:'Applied certification for read and write. Until then the nightly book download.',c:'Mirror is in scope. Certified API work is quoted when Applied confirms terms.',a:'A record edited in Ignite appears in Epic, and one edited in Epic appears in Ignite, with a visible timestamp and no duplicates.',r:'No limits. The AMS adapter is ours.'},
+ {n:'6. Proprietary comparative rating',s:'Roadmap',b:'Integrated first, native later',p:'Phase 3',live:'Carrier panel and portal submission today',d:'Single entry multi-carrier quoting, personal lines first, commercial where supported, carrier APIs, appetite, prefill, saved quotes, proposals, remarketing, quote to bind, producer dashboards, appointment management.',t:'Carrier appointments and either a rater OEM licence or carrier rating APIs. Applied Rating Services, Zywave or Semsee are the realistic routes.',c:'Not in the 640 hours. Needs its own phase and its own budget.',a:'Two or three carriers return real bindable rates from one entry of data, and the number shown is the number the carrier will bind.',r:'Depends on the licence. An OEM rater licence may restrict sublicensing, so this is the one area where our commercial rights are not fully ours.'},
+ {n:'7. VoIP and AI call intelligence',s:'Built',b:'Integrated',p:'Phase 1',live:'Working now',d:'Inbound and outbound, click to call, screen pop, routing, queues, voicemail, recording and playback, transcription, summaries, automatic logging on the client, follow-up tasks, opportunity detection, talk time, calls to quotes and calls to sales, mobile and desktop, consent controls.',t:'Telnyx for numbers and calls, Deepgram for transcription.',c:'In scope.',a:'A call placed from a client record logs itself, transcribes, summarises and creates a follow-up task with no typing, and the recording plays back from the record.',r:'No limits. Telnyx and Deepgram are commodity providers.'},
+ {n:'8. Internal communication system',s:'Partial',b:'Native',p:'Phase 2',live:'Team chat and client-linked threads working',d:'Direct and group messaging, mentions, presence, file sharing, searchable history, shared tasks, client-linked discussions, supervisor views, voice and video, desktop and mobile.',t:'Video needs a media provider such as LiveKit or Daily.',c:'Chat is in scope. Voice and video are an add.',a:'Two employees hold a conversation tied to a client record and find it again by searching the client or the message.',r:'No limits.'},
+ {n:'9. Customer self-service portal',s:'Partial',b:'Native',p:'Phase 2',live:'Portal shell and policy view working',d:'Secure login, policies and coverage, dec pages and ID cards, COI requests, change requests, new quote requests, uploads, e-signature, billing links, renewal reminders, request tracking, messaging, AI answers, announcements, mobile, engagement reporting.',t:'Policy data comes from the AMS mirror. Payments need a processor. Signatures need a provider or our own.',c:'Portal shell in scope. Full self-service is phase 2.',a:'A customer logs in, sees their own policies and documents, requests a COI, and the request appears as a task on the right employee with the record attached.',r:'No limits.'},
+ {n:'10. Website chat and customer messaging',s:'Built',b:'Native',p:'Phase 2',live:'Chat widget working',d:'Widget, portal messaging, real-time notification, matching to records, routing, transfers, internal notes hidden from the customer, after-hours AI, transcript and history, task creation, follow-up, unanswered tracking.',t:'None.',c:'In scope.',a:'A website visitor chats, gets matched to a record or created as a lead, and any employee can take over without the customer repeating themselves.',r:'No limits.'},
+ {n:'11. Email and SMS marketing automation',s:'Built',b:'Native',p:'Phase 2',live:'Builder and sequences working',d:'Drag and drop builder, insurance templates, email and SMS drips, welcome, renewal, retention, cross-sell, reactivation and referral campaigns, birthdays and anniversaries, portal onboarding, AI campaign drafting, segmentation, triggers, response tracking, consent and suppression.',t:'A sending domain with SPF, DKIM and DMARC, plus a registered SMS sender.',c:'In scope.',a:'An owner with no marketing background builds and launches a campaign in one sitting, and every resulting policy traces back to it.',r:'No limits.'},
+ {n:'12. Advanced AI operations',s:'Partial',b:'Native',p:'Phase 1 drafts, phase 3 depth',live:'Inbox drafting and approvals working',d:'Read and categorise email, draft from verified policy data, retrieve carrier documents, prepare renewals, assist ACORD and certificates, find missing information, create tasks, prepare submissions, compare quotes, spot cross-sell, watch overdue work, find commission discrepancies, daily summaries, follow agency SOPs, cite sources, escalate when unsure.',t:'Carrier document retrieval needs carrier access. Everything else runs on our own data.',c:'Drafting, approvals and audit are in the 640 hours. The deeper autonomous workflows are phase 3.',a:'A request arrives by email and is researched, drafted and staged for approval with its source documents attached, and the employee only clicks send.',r:'No limits.'},
+ {n:'13. Document and service automation',s:'Partial',b:'Native',p:'Phase 1 forms, phase 3 library',live:'ACORD prefill and certificates working',d:'Expanded ACORD library, prefill from verified records, certificate holders, e-signature, templates, carrier document retrieval, change workflows, claims documentation, classification and matching, search, versioning, automatic activity logging, cloud storage, retention controls.',t:'ACORD redistribution rights before commercial sale. Cloud storage for scale.',c:'The three core ACORD forms are in scope. The wider library and ACORD licensing are a phase 3 cost.',a:'A certificate issues in under a minute from verified policy data with the correct holder and limits, and the issuance logs itself on the account.',r:'ACORD licensing limits redistribution of the forms themselves, not our software.'},
+ {n:'14. Producer and employee accountability',s:'Built',b:'Native',p:'Phase 2',live:'Working now',d:'Daily activity, calls, emails, texts, quotes and binds, tasks, producer goals, conversion ratios, workload, month and quarter comparison, contests, leaderboards, configurable bonus plans, alerts on missed activity, AI coaching, automated daily and weekly reports, role dashboards.',t:'None. Activity comes from the systems we already run.',c:'In scope.',a:'An owner can see what every employee did yesterday without anyone entering it by hand, and each number opens the underlying record.',r:'No limits.'},
+ {n:'15. User experience and mobile',s:'Built',b:'Native',p:'All phases, continuous',live:'Working now',d:'Modern interface, minimal clicks, customisable dashboards, global search, unified history, role workspaces, responsive to mobile, quick AI access, clear notifications, onboarding, accessibility, fast loading, no dead buttons, in-product help.',t:'None.',c:'In scope.',a:'A new employee completes their first real task unaided within an hour, and a full audit finds no button that does nothing.',r:'No limits.'},
+ {n:'16. Native or integrated, per capability',s:'Built',b:'Architectural',p:'Phase 1 decision, holds throughout',live:'Documented in Architecture',d:'Every capability is declared either native or integrated, with the provider named, so nothing is advertised as replaced until it is demonstrated.',t:'Whatever each integration needs.',c:'In scope as a design rule.',a:'The capability map matches what actually runs, and no subscription is called replaced until its function is proven.',r:'No limits.'},
+ {n:'17. Multi-agency scalability',s:'Partial',b:'Native',p:'Phase 1 core, phase 4 scale',live:'Tenant model and roles working',d:'Multi-tenant separation, branding, roles, per-agency AI instructions and SOPs, commission plans, carrier appointments, subscription billing, feature tiers, onboarding, migration tools, support tools, integration monitoring, white label, cost monitoring, data portability.',t:'Billing needs Stripe or similar.',c:'Tenant, roles and branding are in the 640 hours. Billing and automated onboarding are phase 4.',a:'A second agency goes live under its own brand with its own data, and neither agency can see the other, proven by test.',r:'White label rights are ours to grant.'},
+ {n:'18. Security, reliability and data protection',s:'Partial',b:'Native',p:'Phase 1 controls, phase 3 testing',live:'MFA, roles, encryption, audit log working',d:'MFA, role based access, separated agency data and credentials, encryption, recording consent, email and SMS compliance, AI approvals, audit logs, secure API access, backup and recovery, independent testing, monitoring, retention and deletion, AI guardrails, documentation, uptime and support expectations.',t:'An independent penetration test and an E&O policy before the first outside agency.',c:'Controls are in scope. The penetration test is a phase 3 line item.',a:'An outside test finds no critical findings, a restore from backup is proven, and every AI action is in the audit log.',r:'No limits.'},
+ {n:'19. Intellectual property and commercial rights',s:'Partial',b:'Business',p:'Before the first outside agency',live:'Side letter drafted',d:'Ownership of custom code, repository access, rights to improvements, licence for pre-existing LNL technology, right to sell nationally, sublicense and white label, expansion to other industries, customer data ownership and portability, ability to change developers, compensation and revenue share, maintenance responsibilities.',t:'Legal review on both sides. The OEM rater licence in area 6 is the one known restriction.',c:'Drafted, not signed.',a:'A signed agreement that names ownership of code, data and improvements, and the revenue share, with no open items.',r:'This is the area that sets them. Nothing ships commercially until it is signed.'},
+ {n:'20. Phased roadmap',s:'Built',b:'Planning',p:'Four phases',live:'On this screen',d:'Phase 1 commercial MVP, phase 2 differentiation, phase 3 full operating platform, phase 4 national scale and other industries.',t:'None.',c:'In scope.',a:'Each phase has entry and exit criteria, and February 1 is phase one only.',r:'No limits.'},
+ {n:'21. This reconciliation',s:'Built',b:'Planning',p:'Delivered with this build',live:'On this screen',d:'All ten classification points answered for every area: built, in scope, partial, roadmap, native or integrated, dependencies, timeline, cost, acceptance and commercial rights.',t:'None.',c:'In scope.',a:'John reads one screen and knows exactly what exists, what is planned, what is extra and what is blocked by someone else.',r:'No limits.'},
+ {n:'22. Demonstrable results',s:'Built',b:'Native',p:'Phase 1 and 2',live:'This demo is the demonstration',d:'Agency health, revenue intelligence, employee productivity, AI automation, communications capture, marketing, portal, rating later, integrations, and cost comparison against the stack being replaced.',t:'Rating is the only item that waits on outside permission.',c:'In scope.',a:'Each of the ten results is shown on a working account, not a slide.',r:'No limits.'}
+];
+
+const PHASES=[
+ ['Phase 1 · Commercial MVP, live February 1',['Core CRM and leads','Microsoft 365 and Google connected','AI inbox and drafting with approvals','Calling, texting, recording, transcription','Producer dashboards','Base agency health','Epic mirror nightly, API when certified','Documents and ACORD 25, 125, 126','Multi-agency architecture and security controls']],
+ ['Phase 2 · Differentiation',['Full agency health with AI narrative','Commission intelligence and producer statements','AI opportunity scoring','Employee accountability and coaching','Customer portal and website chat','Internal messaging','Advanced campaigns','Servicing and renewal automation']],
+ ['Phase 3 · Full operating platform',['Comparative rating on two or three carriers','More carrier integrations','Accounting and full commission reconciliation','Deeper native AMS features','Expanded collaboration','Deeper AI automation','Wider ACORD library and self-service']],
+ ['Phase 4 · National scale and other industries',['Automated multi-agency onboarding','Large-scale support tooling','Advanced white label','Other industry versions','Partner and distributor capabilities','Continued proprietary AI']]
+];
+
+const SCALE=[
+ ['10 agencies',420,380,90,150,2200,3240,324],
+ ['50 agencies',1650,1420,340,420,5400,9230,185],
+ ['100 agencies',3100,2650,640,700,9200,16290,163],
+ ['300 agencies',8600,7400,1750,1600,21000,40350,135],
+ ['500 agencies',13800,11900,2800,2400,31000,61900,124]
+];
+
+function renderReq(){
+  const count=s=>REQ.filter(r=>r.s===s).length;
+  document.getElementById('rqKpis').innerHTML=[
+    ['Working in this demo',count('Built'),'of 22 areas','g'],
+    ['In scope and funded','5','in the 640 hours',''],
+    ['Needs more work',count('Partial'),'built in part','a'],
+    ['Added to the roadmap',count('Roadmap'),'not yet scoped','a'],
+    ['Native',REQ.filter(r=>r.b==='Native').length,'Ignite builds it',''],
+    ['Integrated',REQ.filter(r=>/integrated/i.test(r.b)).length,'rides a provider','']
+  ].map(k=>'<div class="card"><span class="kl">'+k[0]+'</span><b>'+k[1]+'</b><span class="kd">'+k[2]+'</span></div>').join('');
+
+  const _chip=document.getElementById('rqEpicChip'); if(_chip) _chip.textContent='mirror live, API pending';
+  document.getElementById('rqEpic').innerHTML=
+    '<div class="note" style="font-size:13px;line-height:1.65">Epic stays the system of record. Until Applied certification clears, Ignite runs on the <b>nightly Epic book download</b>: every account, policy, premium and renewal lands here each night, and every workflow above it runs on that mirror. Nothing waits on Applied.<br><br>'+
+    '<b>What the mirror cannot do:</b> write back into Epic, see changes made after last night, or pull documents that only live inside Epic. Those three are exactly what the certified API adds, and the build is already shaped to switch to it without a rewrite because the mirror and the API sit behind the same adapter.<br><br>'+
+    '<b>Second AMS:</b> the same adapter is how EZLynx, and any other system, gets added later without rebuilding the CRM, which is his point five.</div>';
+
+  document.getElementById('rqRows').innerHTML=REQ.map((r,i)=>{
+    const cls=r.s==='Built'?'g':(r.s==='Roadmap'?'a':'b');
+    return '<tr onclick="rqOpen('+i+')" style="cursor:pointer"><td class="wrap"><b>'+r.n+'</b></td><td><span class="chip '+cls+'">'+r.s+'</span></td><td>'+r.b+'</td><td>'+r.p+'</td><td>'+r.live+'</td><td style="white-space:nowrap"><button class="btn sm" onclick="event.stopPropagation();rqOpen('+i+')">Open</button></td></tr>'+
+    '<tr id="rqx'+i+'" style="display:none"><td colspan="6" style="background:#faf6ee"><div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:12.5px;line-height:1.6;padding:4px 2px">'+
+      '<div><b>What it covers</b><div class="muted">'+r.d+'</div></div>'+
+      '<div><b>Third-party dependencies</b><div class="muted">'+r.t+'</div></div>'+
+      '<div><b>Cost</b><div class="muted">'+r.c+'</div></div>'+
+      '<div><b>Acceptance criteria</b><div class="muted">'+r.a+'</div></div>'+
+      '<div style="grid-column:1/-1"><b>Commercial rights</b><div class="muted">'+r.r+'</div></div>'+
+    '</div></td></tr>';
+  }).join('');
+
+  document.getElementById('rqPhases').innerHTML=PHASES.map((p,i)=>
+    '<div style="margin-bottom:14px"><div style="display:flex;align-items:center;gap:8px"><span class="chip '+(i===0?'g':'b')+'">'+(i+1)+'</span><b style="font-size:13px">'+p[0]+'</b></div>'+
+    '<ul style="margin:7px 0 0 22px;padding:0;font-size:12.5px;line-height:1.75;color:var(--ink2)">'+p[1].map(x=>'<li>'+x+'</li>').join('')+'</ul></div>').join('');
+
+  const _sc=document.getElementById('rqScale'); if(_sc) _sc.innerHTML=SCALE.map(r=>
+    '<tr><td><b>'+r[0]+'</b></td><td class="num">$'+r[1].toLocaleString()+'</td><td class="num">$'+r[2].toLocaleString()+'</td><td class="num">$'+r[3].toLocaleString()+'</td><td class="num">$'+r[4].toLocaleString()+'</td><td class="num">$'+r[5].toLocaleString()+'</td><td class="num"><b>$'+r[6].toLocaleString()+'</b></td><td class="num">$'+r[7]+'</td></tr>').join('')+
+    '<tr style="background:#f6f1e6"><td><b>What it is</b></td><td class="num">inference</td><td class="num">numbers and SMS</td><td class="num">documents</td><td class="num">licences</td><td class="num">people</td><td class="num"><b>all in</b></td><td class="num">per agency</td></tr>';
+}
+function rqOpen(i){
+  const r=document.getElementById('rqx'+i);
+  if(r) r.style.display = r.style.display==='none'?'table-row':'none';
+}
+
 </script></body></html>
