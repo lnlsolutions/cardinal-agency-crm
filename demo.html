@@ -244,7 +244,11 @@ tbody tr:hover{background:#FAFBFD}
 .msg.mine .tx{background:#EAF1FB}
 #v-messages .chatgrid#msgGrid{grid-template-columns:270px 1fr !important;min-height:600px}
 @media(max-width:900px){#v-messages .chatgrid#msgGrid{grid-template-columns:1fr !important}}
-</style></head><body>
+</style><style>
+.navsec{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:#8B97A8;padding:12px 10px 5px}
+.phelp{font-size:12px;color:#5D6B80;padding:8px 13px;background:#F7FAFD;border-bottom:1px solid var(--line);line-height:1.45}
+</style>
+</head><body>
 <div class="gate" id="gate"><div class="box">
   <div class="mark" style="margin-bottom:12px">C</div>
   <h2>Agency Ignite 360</h2><div style="font-size:11px;color:#5D6B80;margin:-4px 0 8px">Cardinal Insurance Group · John Chleboun, owner</div>
@@ -5240,5 +5244,57 @@ function rqOpen(i){
   if(r) r.style.display = r.style.display==='none'?'table-row':'none';
 }
 
+</script>
+<script>
+/* ================= plain-reading layer ================= */
+(function(){
+const GROUPS=[['Today',['dash','health','ignite']],['Sales',['leads','clients','quotes','growth','campaigns']],['Service',['policies','claims','tasks','calls','email','messages']],['Money',['commissions','payments']],['Team',['team','access']],['Set up',['sync','arch','security','brand','capture','req']]];
+const HELP=[
+ ['book of business','What the agency holds right now: accounts, policies, premium and the carriers behind it.'],
+ ['renewals at risk','Policies coming up for renewal where something needs doing before the date.'],
+ ['today','Everything due from this team today, and who owns each item.'],
+ ['production','Premium and policy count written this month against the same month last year.'],
+ ['commission','What the carriers say they owe, what has actually arrived, and the gap between them.'],
+ ['retention','How much of the book stayed, by policy, by customer and by premium.'],
+ ['pipeline','Every open opportunity, what stage it is in, and what moves it forward.'],
+ ['producer','Each producer against their own goal, with the activity behind the number.'],
+ ['carrier','One row per carrier: written premium, commission rate, received and outstanding.'],
+ ['zip','Where the business comes from geographically and what each area costs to win.'],
+ ['document','Every file on the account, what it is, and who can see it.'],
+ ['call','Every call in and out, who took it, what was said and what it created.'],
+ ['campaign','Marketing that is running, what it cost, and the business it produced.'],
+ ['search','Type any name, phone, ZIP, policy or claim number to open that record.']];
+function helpFor(t){const k=t.toLowerCase();for(const p of HELP){if(k.includes(p[0]))return p[1]}return ''}
+function groupNav(){
+  const nav=document.getElementById('nav'); if(!nav||nav.dataset.grouped==='1')return;
+  const btns=[...nav.querySelectorAll('button[data-v]')]; const byV={}; btns.forEach(b=>byV[b.dataset.v]=b);
+  const order=[]; GROUPS.forEach(g=>g[1].forEach(v=>{if(byV[v])order.push([g[0],byV[v]])}));
+  btns.forEach(b=>{if(!order.some(x=>x[1]===b))order.push(['More',b])});
+  nav.innerHTML=''; let last='';
+  order.forEach(p=>{ if(p[0]!==last){const d=document.createElement('div');d.className='navsec';d.textContent=p[0];nav.appendChild(d);last=p[0]} nav.appendChild(p[1]); });
+  nav.dataset.grouped='1';
+}
+function explainPanels(){
+  document.querySelectorAll('.view .panel').forEach(p=>{
+    if(p.dataset.helped==='1')return;
+    const h=p.querySelector('.head h2'); if(!h)return;
+    const s=helpFor(h.textContent); if(!s)return;
+    const d=document.createElement('div'); d.className='phelp'; d.textContent=s;
+    p.querySelector('.head').insertAdjacentElement('afterend',d); p.dataset.helped='1';
+  });
+}
+function kpiLinks(){
+  const MAP=[[/premium|polic|book/i,'policies'],[/commission|revenue|receivab/i,'commissions'],[/renewal/i,'policies'],[/lead/i,'leads'],[/task|overdue/i,'tasks'],[/call/i,'calls'],[/claim/i,'claims'],[/retention/i,'health'],[/producer|team/i,'team']];
+  document.querySelectorAll('.view .card').forEach(c=>{
+    if(c.dataset.linked==='1')return; c.dataset.linked='1';
+    const hit=MAP.find(m=>m[0].test(c.textContent||'')); if(!hit)return;
+    c.style.cursor='pointer'; c.title='Open '+hit[1];
+    c.addEventListener('click',()=>{try{go(hit[1])}catch(e){}});
+  });
+}
+function tidy(){try{groupNav();explainPanels();kpiLinks()}catch(e){}}
+const _go=window.go; if(typeof _go==='function'){window.go=function(v){_go(v);tidy()}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(tidy,60)); else setTimeout(tidy,60);
+})();
 </script>
 </body></html>
