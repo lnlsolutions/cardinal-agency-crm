@@ -5551,6 +5551,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     }catch(e){}
   })();
 
+  window.addEventListener('error',function(ev){
+    var e=document.getElementById('igErr'); if(e)e.textContent='JS: '+(ev.message||'');
+  });
+  try{ var dbg=document.getElementById('igErr'); if(dbg)dbg.textContent='module ran · token:'+(tok()?'yes':'no'); }catch(e){}
+
   if(tok()){
     var g=document.getElementById('gate'); if(g)g.remove();
     loadEpic().catch(function(){ try{localStorage.removeItem(KEY)}catch(e){} location.reload() });
