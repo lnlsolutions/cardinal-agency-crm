@@ -17,7 +17,7 @@
       return attempt(HOSTS,0,init);
     });
   };
-  try{ real(HOSTS[0],{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'me'})}).catch(function(){}); }catch(e){}
+  try{ real(HOSTS[0],{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'me'})}).catch(function(){}); }catch(e){}
 })();
 </script><script>/* ignite session bootstrap: capture a link token before anything else runs */
 (function(){
@@ -5531,7 +5531,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     var p=document.getElementById('igPass').value.replace(/^\s+|\s+$/g,'');
     var err=document.getElementById('igErr'); err.textContent='';
     try{
-      var r=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'login',email:e,password:p})});
+      var r=await fetch(FN,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'login',email:e,password:p})});
       var d=await r.json();
       if(!d.ok) throw new Error(d.error||'Sign in failed');
       localStorage.setItem(KEY,d.token);
@@ -5546,7 +5546,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   };
 
   async function loadEpic(){
-    var r=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'snapshot',token:tok()})});
+    var r=await fetch(FN,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'snapshot',token:tok()})});
     var d=await r.json();
     if(!d.ok){
       if(String(d.error||'').toLowerCase().indexOf('auth')>=0){try{localStorage.removeItem(KEY)}catch(e){} location.reload(); return }
@@ -5593,9 +5593,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   })();
 
   window.addEventListener('error',function(ev){
-    var e=document.getElementById('igErr'); if(e)e.textContent='JS: '+(ev.message||'');
+    var e=document.getElementById('igErr'); if(e&&/SyntaxError|ReferenceError/.test(ev.message||''))e.textContent='Page error: '+(ev.message||'');
   });
-  try{ var dbg=document.getElementById('igErr'); if(dbg)dbg.textContent='module ran · tok:'+(tok()?'yes':'no')+' · q:'+String(location.search).slice(0,30)+' · g:'+(window.__IGTOK?'yes':'no')+' · s:'+(window.__IGERR||'ok'); }catch(e){}
+  
 
   if(tok()){
     var g=document.getElementById('gate'); if(g)g.remove();

@@ -17,7 +17,7 @@
       return attempt(HOSTS,0,init);
     });
   };
-  try{ real(HOSTS[0],{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'me'})}).catch(function(){}); }catch(e){}
+  try{ real(HOSTS[0],{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'me'})}).catch(function(){}); }catch(e){}
 })();
 </script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -3320,7 +3320,7 @@ function ignAcord(name){
       '<div id="lbErr" style="color:#FF9B9B;font-size:12.5px;margin-top:8px"></div></div></div>');
     document.getElementById('lbGo').onclick=async function(){
       try{
-        var r=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'login',email:document.getElementById('lbEmail').value.trim(),password:document.getElementById('lbPass').value.replace(/^\s+|\s+$/g,'')})});
+        var r=await fetch(FN,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'login',email:document.getElementById('lbEmail').value.trim(),password:document.getElementById('lbPass').value.replace(/^\s+|\s+$/g,'')})});
         var d=await r.json();
         if(!d.ok)throw new Error(d.error||'Sign in failed');
         localStorage.setItem(KEY,d.token); render();
@@ -3333,7 +3333,7 @@ function ignAcord(name){
     shell('<div class="panel"><div class="body">Loading Cardinal\'s live Epic book…</div></div>');
     var d;
     try{
-      var r=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'snapshot',token:tok()})});
+      var r=await fetch(FN,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'snapshot',token:tok()})});
       d=await r.json();
     }catch(e){shell('<div class="panel"><div class="body">Could not reach the Epic feed. Try again in a moment.</div></div>');return}
     if(!d.ok){ if(String(d.error||'').indexOf('auth')>=0){localStorage.removeItem(KEY);signIn();return}
@@ -4892,7 +4892,7 @@ window.gateSignIn=async function(){
   var FN='https://superagent-c4c9cb88.base44.app/functions/igniteApi';
   var err=document.getElementById('igErr'); if(err)err.textContent='';
   try{
-    var r=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    var r=await fetch(FN,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({
       action:'login',
       email:(document.getElementById('igEmail').value||'').trim(),
       password:(document.getElementById('igPass').value||'').replace(/^\s+|\s+$/g,'')})});
