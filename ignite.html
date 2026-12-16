@@ -5595,7 +5595,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   window.addEventListener('error',function(ev){
     var e=document.getElementById('igErr'); if(e)e.textContent='JS: '+(ev.message||'');
   });
-  try{ var dbg=document.getElementById('igErr'); if(dbg)dbg.textContent='module ran · token:'+(tok()?'yes':'no')+(window.__IGERR?(' · storage:'+window.__IGERR):''); }catch(e){}
+  try{ var dbg=document.getElementById('igErr'); if(dbg)dbg.textContent='module ran · tok:'+(tok()?'yes':'no')+' · q:'+String(location.search).slice(0,30)+' · g:'+(window.__IGTOK?'yes':'no')+' · s:'+(window.__IGERR||'ok'); }catch(e){}
 
   if(tok()){
     var g=document.getElementById('gate'); if(g)g.remove();
