@@ -151,6 +151,36 @@
   .modal h3{margin:0 0 8px;font-size:17px}
   .modal p{margin:0 0 14px;color:var(--muted);font-size:13px;line-height:1.55}
 
+
+  .gsearch{position:sticky;top:0;z-index:35;background:rgba(10,14,23,.96);backdrop-filter:blur(12px);padding:10px 0 8px;border-bottom:1px solid var(--line)}
+  .gsearch .in{display:flex;align-items:center;gap:9px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 13px}
+  .gsearch input{border:0;background:transparent;padding:0;font-size:14.5px}
+  .gsearch input:focus{outline:none}
+  .gsearch .hint{font-size:11px;color:var(--muted);white-space:nowrap}
+  #gsRes{display:none;margin-top:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;max-height:56vh;overflow-y:auto}
+  #gsRes.open{display:block}
+  .gsrow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:11px 13px;border-bottom:1px solid rgba(255,255,255,.05);cursor:pointer}
+  .gsrow:last-child{border-bottom:0}
+  .gsrow:hover{background:rgba(76,134,255,.08)}
+  .gsrow .t{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--blue2);background:rgba(76,134,255,.12);padding:3px 7px;border-radius:999px}
+  .gsrow .m{font-size:11.5px;color:var(--muted)}
+
+  .aidock{position:fixed;right:16px;bottom:18px;z-index:95;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+  .aifab{background:linear-gradient(150deg,#4C86FF,#7BA8FF);color:#fff;border:0;border-radius:999px;padding:13px 18px;font-size:14px;font-weight:800;box-shadow:0 12px 30px rgba(76,134,255,.42);cursor:pointer;display:flex;align-items:center;gap:8px}
+  .aipanel{display:none;width:min(94vw,380px);max-height:72vh;background:var(--panel);border:1px solid rgba(76,134,255,.35);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.6);overflow:hidden;flex-direction:column}
+  .aipanel.open{display:flex}
+  .aihead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:13px 14px;border-bottom:1px solid var(--line);background:linear-gradient(150deg,rgba(76,134,255,.18),rgba(76,134,255,.03))}
+  .aihead b{font-size:14px}
+  .aihead .x{background:transparent;border:0;color:var(--muted);font-size:19px;cursor:pointer;padding:0 4px}
+  .aibody{padding:13px 14px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:9px;min-height:150px}
+  .msg{font-size:13px;line-height:1.5;padding:10px 12px;border-radius:13px;max-width:92%}
+  .msg.ai{background:var(--panel2);border:1px solid var(--line);align-self:flex-start}
+  .msg.me{background:rgba(76,134,255,.18);border:1px solid rgba(76,134,255,.4);align-self:flex-end}
+  .aichips{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 10px}
+  .aichips button{background:rgba(76,134,255,.12);border:1px solid rgba(76,134,255,.35);color:var(--blue2);border-radius:999px;padding:6px 10px;font-size:11.5px;font-weight:700;cursor:pointer}
+  .aiform{display:flex;gap:7px;padding:10px 12px;border-top:1px solid var(--line)}
+  .aiform input{flex:1;font-size:13.5px}
+  .aiform button{background:var(--blue);border:0;color:#fff;border-radius:10px;padding:10px 13px;font-weight:800;cursor:pointer}
   .printdoc{background:#fff;color:#111;border-radius:12px;padding:22px;font-size:12.5px;line-height:1.55}
   .printdoc h1{color:#111;font-size:19px;margin:0 0 2px}
   .printdoc .hdr{display:flex;justify-content:space-between;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:12px;gap:10px}
@@ -187,6 +217,14 @@
     </div>
   </div>
   <div class="wrap">
+    <div class="gsearch">
+      <div class="in">
+        <span style="color:var(--muted);font-size:15px">&#9906;</span>
+        <input id="gs" type="search" placeholder="Search anyone or anything: client, policy, ZIP, quote, task, message, document" autocomplete="off" />
+        <span class="hint">Every page</span>
+      </div>
+      <div id="gsRes"></div>
+    </div>
     <div class="tabs" id="tabs">
       <button data-v="overview" class="on">Overview</button>
       <button data-v="clients">Clients</button>
@@ -470,6 +508,19 @@
     <div class="note green" style="margin-top:12px">Read-only discipline: Ignite only issues GET requests to Epic. There is no code path in this build that creates, updates or deletes anything in Cardinal's Epic.</div>
   </section>
 
+
+  <div class="aidock">
+    <div class="aipanel" id="aiPanel">
+      <div class="aihead"><b>Ignite AI</b><button class="x" id="aiClose">&times;</button></div>
+      <div class="aibody" id="aiBody"></div>
+      <div class="aichips" id="aiChips"></div>
+      <form class="aiform" id="aiForm">
+        <input id="aiInput" placeholder="Ask, or tell me to do something" autocomplete="off" />
+        <button type="submit">Go</button>
+      </form>
+    </div>
+    <button class="aifab" id="aiFab">&#10022; Ask Ignite AI</button>
+  </div>
   <footer>Agency Ignite 360 · live from Epic through Constellations, read-only · branch CJC</footer>
 </main>
 </div>
@@ -880,6 +931,199 @@
     }).join(''):'<div class="meta">Nothing in the outbox yet.</div>';
   }
 
+
+  /* ================= GLOBAL SEARCH ================= */
+  function gsIndex(){
+    var out=[], cl=(data&&data.clients)||[], po=(data&&data.policies)||[];
+    cl.forEach(function(c){
+      out.push({t:'Client',label:c.name,meta:[c.city,c.state,c.zip,c.phone].filter(Boolean).join(' · '),
+        hay:[c.name,c.city,c.state,c.zip,c.phone,c.email,c.epic_id].join(' ').toLowerCase(),
+        go:function(){openClient(c.client_key)}});
+    });
+    po.forEach(function(p){
+      out.push({t:'Policy',label:(p.policy_number||'policy')+' · '+p.client_name,meta:[p.line,p.carrier,fdate(p.expiration_date)].filter(Boolean).join(' · '),
+        hay:[p.policy_number,p.client_name,p.line,p.carrier].join(' ').toLowerCase(),
+        go:function(){openClient(p.client_key)}});
+      out.push({t:'Document',label:'Policy summary · '+p.client_name,meta:[p.policy_number,p.line].join(' · '),
+        hay:['document doc summary',p.policy_number,p.client_name,p.line].join(' ').toLowerCase(),
+        go:function(){setView('documents');document.getElementById('dQ').value=p.policy_number;renderDocs();openDoc(p.policy_key)}});
+    });
+    load(LSQ).forEach(function(q){
+      out.push({t:'Quote',label:q.client_name+' · '+q.line,meta:money(q.best)+' best of '+q.markets+' markets',
+        hay:['quote',q.client_name,q.line].join(' ').toLowerCase(),
+        go:function(){setView('quotes')}});
+    });
+    load(LST).forEach(function(t){
+      out.push({t:'Task',label:t.title,meta:[t.client,t.due?'due '+fdate(t.due):'',t.done?'done':'open'].filter(Boolean).join(' · '),
+        hay:['task',t.title,t.client].join(' ').toLowerCase(),
+        go:function(){setView('tasks')}});
+    });
+    load(LSM).forEach(function(m){
+      out.push({t:'Text',label:m.client_name||'Text',meta:m.body.slice(0,70),
+        hay:['message text sms',m.client_name,m.body].join(' ').toLowerCase(),
+        go:function(){setView('messages');document.getElementById('mClient').value=m.client_key||'';document.getElementById('mBody').value=m.body}});
+    });
+    load(LSE).forEach(function(m){
+      out.push({t:'Email',label:m.subj||'(no subject)',meta:[m.client_name,m.to].filter(Boolean).join(' · '),
+        hay:['email mail',m.client_name,m.to,m.subj,m.body].join(' ').toLowerCase(),
+        go:function(){setView('email');document.getElementById('eClient').value=m.client_key||'';document.getElementById('eTo').value=m.to||'';document.getElementById('eSubj').value=m.subj||'';document.getElementById('eBody').value=m.body||''}});
+    });
+    CARRIERS.forEach(function(c){
+      out.push({t:'Carrier',label:c.name,meta:c.code+' · '+c.lines.join(', '),
+        hay:['carrier market',c.name,c.code,c.lines.join(' ')].join(' ').toLowerCase(),
+        go:function(){setView('carriers')}});
+    });
+    return out;
+  }
+  function runSearch(){
+    var q=(document.getElementById('gs').value||'').trim().toLowerCase();
+    var box=document.getElementById('gsRes');
+    if(!q){box.classList.remove('open');box.innerHTML='';return}
+    var hits=gsIndex().filter(function(r){return r.hay.indexOf(q)>=0}).slice(0,25);
+    box.innerHTML=hits.length?hits.map(function(r,i){
+      return '<div class="gsrow" data-i="'+i+'"><div><div style="font-weight:650;font-size:13.5px">'+esc(r.label)+'</div><div class="m">'+esc(r.meta||'')+'</div></div><span class="t">'+esc(r.t)+'</span></div>';
+    }).join(''):'<div class="gsrow" style="cursor:default"><div class="m">Nothing matches that yet. Try a name, ZIP, policy number or carrier.</div></div>';
+    box.classList.add('open');
+    box.querySelectorAll('[data-i]').forEach(function(el){
+      el.onclick=function(){hits[Number(el.dataset.i)].go();box.classList.remove('open');document.getElementById('gs').value=''};
+    });
+  }
+
+  /* ================= IGNITE AI ================= */
+  function aiSay(text,who){
+    var b=document.getElementById('aiBody');
+    var d=document.createElement('div');
+    d.className='msg '+(who||'ai');
+    d.innerHTML=esc(text).replace(/\n/g,'<br>');
+    b.appendChild(d);b.scrollTop=b.scrollHeight;
+  }
+  function aiBook(){
+    var po=(data&&data.policies)||[], cl=(data&&data.clients)||[];
+    var act=po.filter(function(p){return p.status!=='Expired'});
+    return {po:po,cl:cl,act:act,prem:act.reduce(function(t,p){return t+(p.premium||0)},0)};
+  }
+  function findClient(q){
+    var cl=(data&&data.clients)||[];
+    q=(q||'').toLowerCase().trim();
+    if(!q)return null;
+    var exact=cl.find(function(c){return (c.name||'').toLowerCase()===q});
+    if(exact)return exact;
+    return cl.find(function(c){return (c.name||'').toLowerCase().indexOf(q)>=0})||null;
+  }
+  function aiRun(raw){
+    var t=(raw||'').trim(); if(!t)return;
+    aiSay(t,'me');
+    var q=t.toLowerCase(), b=aiBook();
+    if(!data){aiSay('Still loading the Epic book. One moment.');return}
+
+    // tasks
+    if(/^(add task|task|todo|remind me)/.test(q)){
+      var body=t.replace(/^(add task|task|todo|remind me to|remind me)/i,'').trim();
+      var c=findClient(body);
+      var ts=load(LST);
+      ts.push({title:body||'Follow up',client:c?c.name:'',client_key:c?c.client_key:'',due:'',pri:'Normal',done:false});
+      lss(LST,ts);renderTasks();
+      aiSay('Added the task'+(c?' to '+c.name:'')+'. It is in Tasks now.');
+      return;
+    }
+    // quote
+    if(/quote/.test(q)){
+      var qc=findClient(t.replace(/.*quote (for )?/i,''));
+      setView('quotes');
+      if(qc){document.getElementById('qClient').value=qc.client_key;
+        var pl=polsByKey(qc.client_key)[0];
+        if(pl&&pl.line)document.getElementById('qLine').value=pl.line;
+        if(qc.premium_total)document.getElementById('qPrem').value=Math.round(qc.premium_total);
+        rate();
+        aiSay('Opened a quote for '+qc.name+' on '+(pl?pl.line:'their line')+' and rated the markets. Best price is at the top.');
+      } else aiSay('Opened Quotes. Pick the client and I will rate the markets.');
+      return;
+    }
+    // email
+    if(/e-?mail/.test(q)){
+      var ec=findClient(t.replace(/.*e-?mail (to )?/i,''));
+      setView('email');
+      if(ec){document.getElementById('eClient').value=ec.client_key;applyEmailTpl();
+        aiSay('Drafted an email to '+ec.name+(ec.email?' at '+ec.email:' (no email on file, add one)')+'. Review it and hit Send.');}
+      else aiSay('Opened Email. Choose the client and the template fills in.');
+      return;
+    }
+    // text
+    if(/text|sms|message/.test(q)){
+      var mc=findClient(t.replace(/.*(text|sms|message) (to )?/i,''));
+      setView('messages');
+      if(mc){document.getElementById('mClient').value=mc.client_key;applyTpl();
+        aiSay('Drafted a text to '+mc.name+'. Telnyx still needs connecting before it sends.');}
+      else aiSay('Opened Messages.');
+      return;
+    }
+    // renewals
+    if(/renew/.test(q)){
+      var soon=b.po.filter(function(p){var d=days(p.expiration_date);return d>=0&&d<=30}).sort(function(a,c){return days(a.expiration_date)-days(c.expiration_date)});
+      setView('renewals');
+      aiSay(soon.length?('Renewing in 30 days: '+soon.length+' polic'+(soon.length===1?'y':'ies')+', '+money(soon.reduce(function(s,p){return s+(p.premium||0)},0))+' of premium.\n'+soon.slice(0,5).map(function(p){return '· '+p.client_name+' · '+p.line+' · '+fdate(p.expiration_date)}).join('\n')):'Nothing renewing in the next 30 days in the loaded book.');
+      return;
+    }
+    // carrier
+    if(/carrier|market/.test(q)){
+      var by={};b.act.forEach(function(p){var k=p.carrier||'—';by[k]=(by[k]||0)+(p.premium||0)});
+      var top=Object.keys(by).map(function(k){return[k,by[k]]}).sort(function(a,c){return c[1]-a[1]}).slice(0,4);
+      setView('carriers');
+      aiSay(top.length?('Top carriers by premium in the book:\n'+top.map(function(x){return '· '+x[0]+' · '+money(x[1])}).join('\n')):'No carrier premium loaded yet.');
+      return;
+    }
+    // biggest account
+    if(/biggest|largest|top client/.test(q)){
+      var top1=b.cl.slice().sort(function(a,c){return (c.premium_total||0)-(a.premium_total||0)})[0];
+      if(top1){openClient(top1.client_key);aiSay('Largest account is '+top1.name+' at '+money(top1.premium_total)+' annual premium across '+(top1.policy_count||0)+' policies. Opened the record.');}
+      else aiSay('No clients loaded yet.');
+      return;
+    }
+    // open client
+    if(/^(open|show|find|pull up)/.test(q)){
+      var oc=findClient(t.replace(/^(open|show|find|pull up) (client )?/i,''));
+      if(oc){openClient(oc.client_key);aiSay('Opened '+oc.name+'.');}
+      else aiSay('I could not find that client in the loaded book.');
+      return;
+    }
+    // summary / premium
+    if(/summary|how much|premium|book|overview|total/.test(q)){
+      setView('overview');
+      aiSay('Cardinal\'s loaded book:\n· '+b.cl.length+' clients, '+b.act.length+' active policies\n· '+money(b.prem)+' annual premium\n· '+b.po.filter(function(p){var d=days(p.expiration_date);return d>=0&&d<=90}).length+' policies renewing in 90 days\nAll read-only from Epic.');
+      return;
+    }
+    // search fallback
+    var hit=gsIndex().filter(function(r){return r.hay.indexOf(q)>=0})[0];
+    if(hit){hit.go();aiSay('Found it: '+hit.label+'. Opened the record.');return}
+    aiSay('I can run the dashboard for you. Try:\n· summary of the book\n· who renews in 30 days\n· quote for <client>\n· email <client>\n· add task <what to do>\n· biggest account\n· top carriers');
+  }
+  function aiOpen(){
+    document.getElementById('aiPanel').classList.add('open');
+    if(!document.getElementById('aiBody').dataset.greeted){
+      document.getElementById('aiBody').dataset.greeted='1';
+      var b=aiBook();
+      aiSay('I am Ignite AI. I run this dashboard for you.\n'+b.cl.length+' clients, '+b.act.length+' active policies, '+money(b.prem)+' premium, all read-only from Epic.\nAsk me anything or tell me what to do.');
+    }
+    setTimeout(function(){var i=document.getElementById('aiInput');if(i)i.focus()},120);
+  }
+  function aiBoot(){
+    var chips=['Book summary','Who renews in 30 days','Biggest account','Top carriers','Add task'];
+    document.getElementById('aiChips').innerHTML=chips.map(function(c){return '<button data-c="'+esc(c)+'">'+esc(c)+'</button>'}).join('');
+    document.getElementById('aiChips').querySelectorAll('[data-c]').forEach(function(b){
+      b.onclick=function(){aiRun(b.dataset.c)};
+    });
+    document.getElementById('aiFab').onclick=function(){
+      var p=document.getElementById('aiPanel');
+      if(p.classList.contains('open'))p.classList.remove('open'); else aiOpen();
+    };
+    document.getElementById('aiClose').onclick=function(){document.getElementById('aiPanel').classList.remove('open')};
+    document.getElementById('aiForm').onsubmit=function(e){
+      e.preventDefault();
+      var i=document.getElementById('aiInput');var v=i.value;i.value='';
+      aiRun(v);
+    };
+  }
+
   function renderDocs(){
     var q=(document.getElementById('dQ').value||'').toLowerCase();
     var po=((data&&data.policies)||[]).filter(function(p){
@@ -956,6 +1200,11 @@
   document.querySelectorAll('[data-mclose]').forEach(function(el){el.onclick=function(){document.getElementById('modal').classList.remove('open')}});
   document.getElementById('dRefresh').onclick=function(){load();setView('overview')};
   document.getElementById('dLogout').onclick=signOut;
+  document.getElementById('gs').oninput=runSearch;
+  document.getElementById('gs').onkeydown=function(e){
+    if(e.key==='Enter'){var f=document.querySelector('#gsRes .gsrow[data-i]');if(f)f.click();}
+    if(e.key==='Escape'){this.value='';runSearch();}
+  };
   document.getElementById('cQ').oninput=renderClients;
   document.getElementById('pQ').oninput=renderPolicies;
   document.getElementById('dQ').oninput=renderDocs;
@@ -1025,7 +1274,12 @@
     toast('Add Cardinal\'s Telnyx account with its own number and 10DLC brand. Once it is connected, Messages sends live and every text logs to the client record. Nothing else in Ignite changes.');
   }});
 
-  function showApp(){document.getElementById('gate').classList.add('hide');document.getElementById('app').classList.remove('hide')}
+  function showApp(){
+    document.getElementById('gate').classList.add('hide');
+    document.getElementById('app').classList.remove('hide');
+    aiBoot();
+    setTimeout(aiOpen,2500);
+  }
   function signOut(){localStorage.removeItem(KEY);document.getElementById('app').classList.add('hide');document.getElementById('gate').classList.remove('hide')}
 
   document.getElementById('loginForm').addEventListener('submit',async function(e){
