@@ -282,6 +282,16 @@ tbody tr:hover{background:#101826}
 .pwEye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;padding:6px;
   cursor:pointer;color:#93a1b5;line-height:0;border-radius:6px}
 .pwEye:hover{color:#eef3fa}
+
+/* dashboard reads top to bottom in one clear column instead of a jumble of boxes */
+#v-dash .cols { grid-template-columns: 1fr !important; gap: 16px !important; }
+#v-dash .cols > div { display: flex; flex-direction: column; gap: 16px; }
+#v-dash .panel { margin-bottom: 0 !important; }
+#v-dash .cards { margin-bottom: 16px !important; }
+#v-dash .note { margin-bottom: 14px !important; }
+.panel .head h2 { letter-spacing: -.01em; }
+.panel .body { padding: 14px 16px; }
+.panel .head { padding: 13px 16px; }
 </style><style>
 .navsec{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:#93a1b5;padding:12px 10px 5px}
 .phelp{font-size:12px;color:#93a1b5;padding:8px 13px;background:#101826;border-bottom:1px solid var(--line);line-height:1.45}
@@ -325,6 +335,15 @@ tbody tr:hover{background:#101826}
   img, svg, canvas { max-width: 100% !important; height: auto; }
   .bar { position: sticky; bottom: 0; z-index: 55; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
   .modal .box, .drawer { max-width: 100% !important; border-radius: 14px 14px 0 0 !important; }
+  /* phone top bar: title left, New quote pinned top right */
+  .top { flex-wrap: nowrap !important; align-items: center !important; }
+  .top .sub { display: none !important; }
+  .top .spacer { display: none !important; }
+  .top h1 { flex: 1 1 auto !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top button[onclick*="queueSync"] { display: none !important; }
+  .top .avatar { order: 2; }
+  .top .btn.big.blue { order: 3; margin-left: 8px !important; padding: 8px 13px !important;
+    font-size: 12.5px !important; min-height: 38px !important; white-space: nowrap; }
 }
 @media (max-width: 420px){
   .cards { grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)) !important; }
