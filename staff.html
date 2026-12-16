@@ -3231,7 +3231,143 @@ function ignAcord(name){
   + row('COVERAGES', (gl.line || 'General Liability') + (gl.premium ? ' &middot; premium $' + Number(gl.premium).toLocaleString() : ''))
   + row('LIMITS', 'Per policy declarations. This certificate does not amend, extend or alter coverage.')
   + row('CERTIFICATE HOLDER', 'To be completed by the requesting party')
-  + '</table><div class="f">Issued as a matter of information only and confers no rights upon the certificate holder. Nothing here creates coverage, alters policy terms or issues coverage the policy does not carry.</div></body></html>');
+  + '</table><div class="f">Issued as a matter of information only and confers no rights upon the certificate holder. Nothing here creates coverage, alters policy terms or issues coverage the policy does not carry.</div>
+<script>
+/* ig-livebook-module: same Constellations key and same Epic book as the Ignite dashboard */
+(function(){
+  var FN='https://superagent-c4c9cb88.base44.app/functions/igniteApi';
+  var KEY='ig_token', LSMB='ig_mailboxes_v1';
+  function tok(){try{return localStorage.getItem(KEY)||''}catch(e){return ''}}
+  function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]})}
+  function money(n){n=Number(n)||0;return n>=1e6?'$'+(n/1e6).toFixed(2)+'M':'$'+Math.round(n).toLocaleString()}
+  function fdate(d){if(!d)return '–';return new Date(d+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}
+  function days(d){if(!d)return 9999;return Math.round((new Date(d+'T12:00:00').getTime()-Date.now())/864e5)}
+  function mbs(){try{return JSON.parse(localStorage.getItem(LSMB)||'[]')}catch(e){return []}}
+  function setMbs(v){localStorage.setItem(LSMB,JSON.stringify(v))}
+
+  // nav button
+  var nav=document.getElementById('nav');
+  var btn=document.createElement('button');
+  btn.innerHTML='<span class="ic">◫</span><span>Live Epic book</span>';
+  btn.onclick=function(){openBook()};
+  nav.insertBefore(btn, nav.firstChild);
+
+  // view
+  var sec=document.createElement('section');
+  sec.className='view'; sec.id='v-livebook';
+  sec.innerHTML='<div id="lbWrap"><div class="panel"><div class="body">Loading Cardinal\'s live Epic book…</div></div></div>';
+  document.querySelector('main.main').appendChild(sec);
+
+  function openBook(){
+    document.querySelectorAll('#nav button').forEach(function(b){b.classList.remove('on')});
+    btn.classList.add('on');
+    document.querySelectorAll('.view').forEach(function(v){v.classList.toggle('on',v.id==='v-livebook')});
+    var t=document.getElementById('ttl'), sb=document.getElementById('sub');
+    if(t)t.textContent='Live Epic book';
+    if(sb)sb.textContent='Cardinal\'s real book through Constellations, read-only';
+    render();
+  }
+
+  function shell(inner){
+    document.getElementById('lbWrap').innerHTML=inner;
+  }
+
+  function signIn(){
+    shell('<div class="panel"><div class="head"><h2>Sign in to the live book</h2></div><div class="body">'+
+      '<p style="color:var(--muted);font-size:13px;margin:0 0 10px">Use the Ignite login. The same session carries across both dashboards.</p>'+
+      '<div class="field"><label>Email</label><input id="lbEmail" placeholder="you@cardinalinsurancegrp.com"></div>'+
+      '<div class="field" style="margin-top:8px"><label>Password</label><input id="lbPass" type="password" placeholder="Password"></div>'+
+      '<button class="btn blue" style="margin-top:12px" id="lbGo">Sign in</button>'+
+      '<div id="lbErr" style="color:#FF9B9B;font-size:12.5px;margin-top:8px"></div></div></div>');
+    document.getElementById('lbGo').onclick=async function(){
+      try{
+        var r=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'login',email:document.getElementById('lbEmail').value.trim(),password:document.getElementById('lbPass').value})});
+        var d=await r.json();
+        if(!d.ok)throw new Error(d.error||'Sign in failed');
+        localStorage.setItem(KEY,d.token); render();
+      }catch(e){document.getElementById('lbErr').textContent=e.message}
+    };
+  }
+
+  async function render(){
+    if(!tok()){signIn();return}
+    shell('<div class="panel"><div class="body">Loading Cardinal\'s live Epic book…</div></div>');
+    var d;
+    try{
+      var r=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'snapshot',token:tok()})});
+      d=await r.json();
+    }catch(e){shell('<div class="panel"><div class="body">Could not reach the Epic feed. Try again in a moment.</div></div>');return}
+    if(!d.ok){ if(String(d.error||'').indexOf('auth')>=0){localStorage.removeItem(KEY);signIn();return}
+      shell('<div class="panel"><div class="body">'+esc(d.error||'Could not load the book')+'</div></div>');return}
+    var cl=d.clients||[], po=d.policies||[];
+    var active=po.filter(function(x){return x.status!=='Expired'});
+    var prem=active.reduce(function(t,x){return t+(x.premium||0)},0);
+    var ren=po.filter(function(x){var k=days(x.expiration_date);return k>=0&&k<=90});
+    var by={};active.forEach(function(x){var k=x.line||'Other';by[k]=(by[k]||0)+(x.premium||0)});
+    var lines=Object.keys(by).map(function(k){return[k,by[k]]}).sort(function(a,b){return b[1]-a[1]}).slice(0,6);
+    var mx=lines.length?lines[0][1]:1;
+    var top=cl.slice().sort(function(a,b){return (b.premium_total||0)-(a.premium_total||0)}).slice(0,12);
+    var soon=po.filter(function(x){return days(x.expiration_date)>=0}).sort(function(a,b){return days(a.expiration_date)-days(b.expiration_date)}).slice(0,12);
+    shell(
+      '<div class="cards">'+
+      '<div class="card"><span>Annual premium</span><b>'+money(prem)+'</b><small>active policies</small></div>'+
+      '<div class="card"><span>Clients</span><b>'+cl.length+'</b><small>with bound policies</small></div>'+
+      '<div class="card"><span>Active policies</span><b>'+active.length+'</b><small>'+(po.length-active.length)+' expired on file</small></div>'+
+      '<div class="card"><span>Renewing 90 days</span><b>'+ren.length+'</b><small>'+money(ren.reduce(function(t,x){return t+(x.premium||0)},0))+'</small></div>'+
+      '</div>'+
+      '<div class="panel" style="margin-top:12px"><div class="head"><h2>Lines of business</h2><div class="spacer"></div><span class="chip g">live from Epic</span></div><div class="body">'+
+      (lines.length?lines.map(function(l){return '<div style="display:grid;grid-template-columns:150px 1fr 90px;gap:10px;align-items:center;margin-bottom:9px;font-size:13px"><div>'+esc(l[0])+'</div><div style="height:9px;border-radius:99px;background:#0B1220;overflow:hidden"><div style="height:100%;width:'+Math.max(4,Math.round(l[1]/mx*100))+'%;background:linear-gradient(90deg,#4C86FF,#7BA8FF)"></div></div><div style="text-align:right;color:var(--muted)">'+money(l[1])+'</div></div>'}).join(''):'<div style="color:var(--muted)">Nothing loaded yet.</div>')+
+      '</div></div>'+
+      '<div class="panel" style="margin-top:12px"><div class="head"><h2>Largest accounts</h2><div class="spacer"></div><span class="chip n">read-only</span></div><div class="body" style="padding:0;overflow:auto"><table class="tbl"><thead><tr><th>Client</th><th>City</th><th>Policies</th><th>Premium</th><th>Next renewal</th></tr></thead><tbody>'+
+      (top.length?top.map(function(c){return '<tr><td><b>'+esc(c.name)+'</b></td><td style="color:var(--muted)">'+esc(c.city||'')+'</td><td>'+(c.policy_count||0)+'</td><td>'+money(c.premium_total)+'</td><td style="color:var(--muted)">'+fdate(c.next_renewal)+'</td></tr>'}).join(''):'<tr><td colspan="5" style="color:var(--muted)">Nothing loaded yet.</td></tr>')+
+      '</tbody></table></div></div>'+
+      '<div class="panel" style="margin-top:12px"><div class="head"><h2>Next expirations</h2><div class="spacer"></div><span class="chip n">from Epic term dates</span></div><div class="body" style="padding:0;overflow:auto"><table class="tbl"><thead><tr><th>Expires</th><th>Client</th><th>Policy</th><th>Line</th><th>Premium</th></tr></thead><tbody>'+
+      (soon.length?soon.map(function(x){return '<tr><td><b>'+fdate(x.expiration_date)+'</b><div style="font-size:11px;color:var(--muted)">'+days(x.expiration_date)+' days</div></td><td>'+esc(x.client_name)+'</td><td style="color:var(--muted)">'+esc(x.policy_number)+'</td><td style="color:var(--muted)">'+esc(x.line)+'</td><td>'+money(x.premium)+'</td></tr>'}).join(''):'<tr><td colspan="5" style="color:var(--muted)">Nothing expiring in the loaded book.</td></tr>')+
+      '</tbody></table></div></div>'+
+      '<div class="panel" style="margin-top:12px"><div class="body" style="font-size:12.5px;color:var(--muted)">Read-only discipline: this view only reads Cardinal\'s Epic data through Constellations. Nothing here creates, changes or deletes anything in Epic.</div></div>'
+    );
+  }
+
+  // Mailbox connect inside the Email tab
+  function mailPanel(){
+    var host=document.getElementById('v-email'); if(!host||document.getElementById('igMailConnect'))return;
+    var list=mbs();
+    var wrap=document.createElement('div');
+    wrap.id='igMailConnect';
+    wrap.className='panel'; wrap.style.marginTop='12px';
+    wrap.innerHTML='<div class="head"><h2>Connect a mailbox</h2><div class="spacer"></div><span class="chip n">Gmail or Outlook</span></div><div class="body" id="igMailBody"></div>';
+    host.appendChild(wrap);
+    paint();
+    function paint(){
+      var l=mbs();
+      document.getElementById('igMailBody').innerHTML=
+        [['gmail','Gmail','Google Workspace or personal Gmail. Reads the inbox and sends as the agency.'],
+         ['outlook','Outlook','Microsoft 365 or outlook.com. Reads the inbox and sends as the agency.']].map(function(m){
+          var on=l.indexOf(m[0])>=0;
+          return '<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)">'+
+            '<div><div style="font-weight:650">'+m[1]+(on?' <span class="chip g" style="margin-left:6px">Connected</span>':'')+'</div>'+
+            '<div style="font-size:11.5px;color:var(--muted);margin-top:2px">'+m[2]+'</div></div>'+
+            '<button class="btn '+(on?'':'blue')+' sm" data-mb="'+m[0]+'">'+(on?'Disconnect':'Connect '+m[1])+'</button></div>';
+        }).join('')+
+        '<div style="font-size:11.5px;color:var(--muted);margin-top:10px">One sign-in with the agency Google or Microsoft account, read and send on that mailbox only. Every thread is matched to the client record by sender.</div>';
+      document.querySelectorAll('#igMailBody [data-mb]').forEach(function(b){
+        b.onclick=function(){
+          var id=b.dataset.mb, cur=mbs();
+          if(cur.indexOf(id)>=0){setMbs(cur.filter(function(x){return x!==id}))}
+          else{cur.push(id);setMbs(cur)}
+          paint();
+        };
+      });
+    }
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest?e.target.closest('[data-v="email"]'):null;
+    if(b)setTimeout(mailPanel,60);
+  });
+  setTimeout(mailPanel,1200);
+})();
+</script>
+</body></html>');
   w.document.close();
 }
 
