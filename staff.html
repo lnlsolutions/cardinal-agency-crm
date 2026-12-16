@@ -2302,7 +2302,7 @@ document.querySelectorAll('#clientFilters button').forEach(b=>b.onclick=()=>setC
 document.querySelectorAll('#polFilters button').forEach(b=>b.onclick=()=>setPolFilter(b.dataset.f));
 document.getElementById('modal').onclick=e=>{if(e.target.id==='modal')closeModal()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closeDrawer();}});
-document.getElementById('gateCode').addEventListener('keydown',e=>{if(e.key==='Enter')unlock()});
+(function(){const gc=document.getElementById('gateCode'); if(gc)gc.addEventListener('keydown',e=>{if(e.key==='Enter')unlock()});})();
 /* ================= action layer: everything below is simulated end-product behavior ================= */
 const CLIENT_ACT={};
 let PROJ_RANGE='m';
