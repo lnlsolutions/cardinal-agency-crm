@@ -1,5 +1,25 @@
 <!DOCTYPE html>
-<html lang="en"><head><script>/* ignite session bootstrap: capture a link token before anything else runs */
+<html lang="en"><head><script>/* ignite api: host fallback + warm up so a blocked or cold host never shows "Load failed" */
+(function(){
+  var HOSTS=['https://superagent-c4c9cb88.base44.app/functions/igniteApi',
+             'https://base44.app/api/apps/6a2d822fbf09c0a2c4c9cb88/functions/igniteApi'];
+  var real=(window.fetch||function(){}).bind(window);
+  function attempt(urls,i,init){
+    return real(urls[i],init).catch(function(e){
+      if(i+1<urls.length) return attempt(urls,i+1,init);
+      return new Promise(function(res,rej){ setTimeout(function(){ rej(e); },700); });
+    });
+  }
+  window.fetch=function(input,init){
+    var url=String(input&&input.url?input.url:input);
+    if(url.indexOf('/functions/igniteApi')<0) return real(input,init);
+    return attempt(HOSTS,0,init).catch(function(e){
+      return attempt(HOSTS,0,init);
+    });
+  };
+  try{ real(HOSTS[0],{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'me'})}).catch(function(){}); }catch(e){}
+})();
+</script><script>/* ignite session bootstrap: capture a link token before anything else runs */
 (function(){
   var m=location.href.match(/[?&#]k=([^&#]+)/);
   if(m){ window.__IGTOK=decodeURIComponent(m[1]);
@@ -5519,7 +5539,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       await loadEpic();
     }catch(ex){
       var m=String(ex.message||'');
-      err.textContent=(/wrong password/i.test(m)?'Password not accepted. Tap the eye to check what you typed.':m);
+      err.textContent=(/wrong password/i.test(m)?'Password not accepted. Tap the eye to check what you typed.'
+        :/load failed|failed to fetch|networkerror|network error|timed out/i.test(m)?'Could not reach the server. Check the connection and tap Sign in again.'
+        :m);
     }
   };
 
