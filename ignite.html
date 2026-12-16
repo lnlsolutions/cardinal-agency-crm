@@ -427,6 +427,10 @@ tbody tr:hover{background:#FAFBFD}
     <div class="pwW"><input id="igPass" type="password" placeholder="Password" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="pwEye" type="button" onclick="pwEye('igPass',this)" aria-label="Show password" title="Show password"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
   </div>
   <button class="btn blue" style="width:100%;justify-content:center;margin-top:12px" onclick="igSignIn()">Sign in</button>
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px">
+    <button type="button" onclick="igTest()" style="background:none;border:0;color:#5D6B80;font-size:11.5px;text-decoration:underline;cursor:pointer;padding:0">Test connection</button>
+    <span style="color:#93A1B5;font-size:11px">Build 90</span>
+  </div>
   <div id="igErr" style="color:#C0392B;font-size:12px;margin-top:8px"></div>
 </div></div>
 
@@ -5613,6 +5617,25 @@ window.pwEye=function(id,btn){
   btn.setAttribute('title', show?'Hide password':'Show password');
   btn.innerHTML=show?'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>':'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
   i.focus();
+};
+</script>
+
+<script>
+window.igTest=async function(){
+  var out=document.getElementById('igErr'); if(out)out.textContent='Testing\u2026';
+  var HOSTS=['https://superagent-c4c9cb88.base44.app/functions/igniteApi',
+             'https://base44.app/api/apps/6a2d822fbf09c0a2c4c9cb88/functions/igniteApi'];
+  var lines=[];
+  for(var i=0;i<HOSTS.length;i++){
+    var t0=Date.now();
+    try{
+      var r=await fetch(HOSTS[i],{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'me'})});
+      lines.push('Host '+(i+1)+': reached, HTTP '+r.status+' ('+(Date.now()-t0)+'ms)');
+    }catch(e){
+      lines.push('Host '+(i+1)+': '+(e&&e.message?e.message:'failed')+' ('+(Date.now()-t0)+'ms)');
+    }
+  }
+  if(out)out.textContent=lines.join(' \u00b7 ');
 };
 </script>
 </body></html>
