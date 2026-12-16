@@ -281,6 +281,37 @@ tbody tr:hover{background:#101826}
 .panel .head h2 { letter-spacing: -.01em; }
 .panel .body { padding: 14px 16px; }
 .panel .head { padding: 13px 16px; }
+/* menu drawer works at every width, and carries the Epic book summary */
+.navDrawer{position:fixed;inset:0;z-index:900;background:rgba(6,10,18,.55);opacity:0;pointer-events:none;transition:opacity .18s ease}
+.navDrawer.on{opacity:1;pointer-events:auto}
+.navPanel{position:absolute;top:0;left:0;height:100%;width:90%;max-width:390px;background:#101826;
+  border-right:1px solid #1E2A3C;box-shadow:14px 0 40px rgba(0,0,0,.55);transform:translateX(-100%);
+  transition:transform .22s ease;display:flex;flex-direction:column;overflow-y:auto;padding:14px 14px 24px}
+.navDrawer.on .navPanel{transform:translateX(0)}
+.navHead{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 12px}
+.navHead b{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#93A1B5}
+.navClose{background:#0A0E17;border:1px solid #1E2A3C;color:#C6D2E3;width:34px;height:34px;
+  border-radius:10px;font-size:15px;cursor:pointer;line-height:1}
+.navBook{background:#0A0E17;border:1px solid #1E2A3C;border-radius:12px;padding:12px 13px;margin:0 0 12px}
+.navBook .k{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:#93A1B5;margin-bottom:7px}
+.navBook .v{font-size:20px;font-weight:800;color:#EEF3FA;letter-spacing:-.02em}
+.navBook .s{font-size:11.5px;color:#93A1B5;margin-top:4px;line-height:1.5}
+.navBook .live{display:inline-block;margin-top:8px;font-size:10px;font-weight:800;letter-spacing:.06em;
+  text-transform:uppercase;color:#34C08A;background:rgba(52,192,138,.12);border:1px solid rgba(52,192,138,.3);
+  border-radius:999px;padding:3px 8px}
+.navDrawer .navi{display:flex !important;flex-direction:column !important;gap:2px !important;
+  padding:0 !important;border:0 !important;overflow:visible !important}
+.navDrawer .navi button{display:flex !important;align-items:center;gap:10px;width:100%;text-align:left;
+  padding:11px 12px !important;border:0 !important;background:none;color:#C6D2E3;font:inherit;
+  font-size:13.5px;font-weight:650;border-radius:9px;cursor:pointer;min-height:0 !important}
+.navDrawer .navi button.on{background:#16203A !important;color:#EEF3FA !important}
+.navDrawer .navi button:hover{background:#131C2B}
+.navDrawer .navi .ic{width:18px;text-align:center;color:#4C86FF;font-size:14px;flex:0 0 auto}
+.navDrawer .navi .nl{display:flex;flex-direction:column;gap:1px;min-width:0}
+.navDrawer .navi .nh{font-size:11px;color:#7C8BA1;font-weight:500;line-height:1.35}
+.navDrawer .navActions{display:flex;gap:8px;padding:0 0 12px}
+.navDrawer .navsec,.navDrawer .grp{display:block !important;font-size:10px !important;letter-spacing:.09em !important;
+  text-transform:uppercase;color:#7C8BA1 !important;padding:14px 12px 6px !important}
 </style><style>
 .navsec{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:#93a1b5;padding:12px 10px 5px}
 .phelp{font-size:12px;color:#93a1b5;padding:8px 13px;background:#101826;border-bottom:1px solid var(--line);line-height:1.45}
@@ -4874,6 +4905,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     var close=document.createElement('button'); close.className='navClose'; close.type='button';
     close.innerHTML='&#10005;'; close.setAttribute('aria-label','Close menu');
     head.appendChild(close); panel.appendChild(head);
+
+  var book=document.createElement('div'); book.className='navBook'; book.id='navBook';
+  book.innerHTML='<div class="k">Epic book, read only</div><div class="v" id="navBookV">Loading</div>'
+    + '<div class="s" id="navBookS">Clients, policies and premium pulled from Cardinal&#39;s Epic</div>'
+    + '<span class="live">Live from Epic</span>';
+  panel.appendChild(book);
     var acts=document.createElement('div'); acts.className='navActions';
     var moved=[];
     if(top){
@@ -4885,6 +4922,18 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if(moved.length)panel.appendChild(acts);
     wrap.appendChild(panel); document.body.appendChild(wrap);
     var home=nav.parentNode, next=nav.nextSibling;
+
+    [].slice.call(nav.querySelectorAll('button')).forEach(function(b){
+      if(b.querySelector('.nh'))return;
+      var v=b.getAttribute('data-v'); var info=(typeof NAV!=='undefined')?NAV[v]:null;
+      if(!info||!info[1])return;
+      var lbl=b.querySelector('span:not(.ic)'); if(!lbl)return;
+      var wrap=document.createElement('span'); wrap.className='nl';
+      lbl.parentNode.insertBefore(wrap, lbl); wrap.appendChild(lbl);
+      var h=document.createElement('span'); h.className='nh'; h.textContent=info[1]; wrap.appendChild(h);
+    });
+    if(window.paintNavBook)window.paintNavBook();
+
     function open(){panel.appendChild(nav);wrap.classList.add('on');document.documentElement.style.overflow='hidden';}
     function shut(){if(next&&next.parentNode===home){home.insertBefore(nav,next);}else{home.appendChild(nav);}
       wrap.classList.remove('on');document.documentElement.style.overflow='';}
