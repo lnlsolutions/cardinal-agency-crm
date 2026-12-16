@@ -1977,8 +1977,16 @@ function renderDash(){
   const renew=POLICIES.filter(p=>p.daysOut<=30).sort((a,b)=>a.daysOut-b.daysOut);
   const due=POLICIES.filter(p=>p.payDue);
   const open=TASKS.filter(t=>!t.done);
+  const active=POLICIES.filter(p=>String(p.status||'').toLowerCase().indexOf('active')===0);
+  const comm=POLICIES.reduce((s,p)=>s+(Number(p.commission)||0),0);
+  const openQuotes=(typeof QUOTES!=='undefined'?QUOTES:[]).filter(q=>!q.bound&&!q.lost);
+  const liveLeads=(typeof LEADS!=='undefined'?LEADS:[]).filter(l=>!l.done);
   const k=[['Book of business',money(totalPrem()),POLICIES.length+' policies · '+CLIENTS.length+' clients',''],
+    ['Active policies',active.length,money(active.reduce((s,p)=>s+(Number(p.premium)||0),0))+' active premium',''],
     ['Renewals next 30 days',renew.length,money(renew.reduce((s,p)=>s+p.premium,0))+' in premium',''],
+    ['Commission on the book',money(comm),'carrier paid, year to date',''],
+    ['Open quotes',openQuotes.length,'waiting on the client or the carrier',''],
+    ['Leads working',liveLeads.length,'in the pipeline right now',''],
     ['Payments due',due.length,money(due.reduce((s,p)=>s+p.premium/12,0))+' monthly at risk','dn'],
     ['Open tasks',open.length,open.filter(t=>t.due==='today').length+' due today','']];
   document.getElementById('dashKpis').innerHTML=k.map(x=>`<div class="card"><div class="lab">${x[0]}</div><div class="val">${x[1]}</div><div class="delta ${x[3]}">${x[2]}</div></div>`).join('');
