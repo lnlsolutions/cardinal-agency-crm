@@ -5545,7 +5545,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   (function hashToken(){
     try{
       var m=(location.hash||'').match(/t=([^&]+)/);
-      if(m){ localStorage.setItem(KEY, decodeURIComponent(m[1])); history.replaceState(null,'',location.pathname+location.search); }
+      var q=new URLSearchParams(location.search).get('k');
+      var v=m?decodeURIComponent(m[1]):q;
+      if(v){ localStorage.setItem(KEY, v); history.replaceState(null,'',location.pathname); }
     }catch(e){}
   })();
 
