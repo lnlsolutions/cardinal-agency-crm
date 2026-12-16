@@ -312,6 +312,13 @@ tbody tr:hover{background:#101826}
 .navDrawer .navActions{display:flex;gap:8px;padding:0 0 12px}
 .navDrawer .navsec,.navDrawer .grp{display:block !important;font-size:10px !important;letter-spacing:.09em !important;
   text-transform:uppercase;color:#7C8BA1 !important;padding:14px 12px 6px !important}
+
+/* labels stay readable inside the menu drawer at every width, including iOS */
+.navDrawer .navi button span:not(.ic){display:inline !important}
+.navDrawer .navi button .nl{display:flex !important;flex-direction:column !important;min-width:0}
+.navDrawer .navi button .nl > span{display:block !important}
+.navDrawer .navi button .nl > span:not(.nh){font-size:13.5px !important;color:#EEF3FA !important;font-weight:650 !important;line-height:1.25}
+.navDrawer .navi button .nh{display:block !important;font-size:11px !important;color:#7C8BA1 !important;font-weight:500 !important;line-height:1.35}
 </style><style>
 .navsec{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:#93a1b5;padding:12px 10px 5px}
 .phelp{font-size:12px;color:#93a1b5;padding:8px 13px;background:#101826;border-bottom:1px solid var(--line);line-height:1.45}
@@ -3329,7 +3336,10 @@ function ignAcord(name){
   + row('COVERAGES', (gl.line || 'General Liability') + (gl.premium ? ' &middot; premium $' + Number(gl.premium).toLocaleString() : ''))
   + row('LIMITS', 'Per policy declarations. This certificate does not amend, extend or alter coverage.')
   + row('CERTIFICATE HOLDER', 'To be completed by the requesting party')
-  + '</table><div class="f">Issued as a matter of information only and confers no rights upon the certificate holder. Nothing here creates coverage, alters policy terms or issues coverage the policy does not carry.</div>
+  + '</table><div class="f">Issued as a matter of information only and confers no rights upon the certificate holder. Nothing here creates coverage, alters policy terms or issues coverage the policy does not carry.</div></body></html>');
+  w.document.close();
+}
+</script>
 <script>
 /* ig-livebook-module: same Constellations key and same Epic book as the Ignite dashboard */
 (function(){
@@ -3464,10 +3474,7 @@ function ignAcord(name){
   });
   setTimeout(mailPanel,1200);
 })();
-<\/script>
-</body></html>');
-  w.document.close();
-}
+</script>
 
 function renderIgnite(){
   const el = document.getElementById('ignShell'); if (!el) return;
@@ -3555,7 +3562,7 @@ function igwOpen(){
   const i=document.getElementById('igwIn'); if(i) setTimeout(function(){i.focus();},120);
 }
 function igwClose(){
-  try{IGW_DISMISS[igwView()]=1;}catch(e){}
+  igwMarkAuto();
   const w=document.getElementById('igw'); if(w) w.classList.remove('on');
   const b=document.getElementById('igwBtn'); if(b) b.style.display='flex';
 }
@@ -3591,15 +3598,19 @@ function igwOnView(v){
   if(v==='ignite'){ if(w&&w.classList.contains('on'))igwClose(); const b=document.getElementById('igwBtn'); if(b)b.style.display='none'; return; }
   if(w&&w.classList.contains('on')){renderIgw();return;}
   const b=document.getElementById('igwBtn'); if(b)b.style.display='flex';
+  if(IGW_AUTO_DONE)return;
   IGW_AUTO_T=setTimeout(function(){
-    if(igwView()!==v)return;
+    if(igwView()!==v||IGW_AUTO_DONE)return;
     if(IGW_DISMISS[v])return;
     if(igwModalOpen()){ IGW_AUTO_T=setTimeout(function(){ if(igwView()===v&&!IGW_DISMISS[v]&&!igwModalOpen())igwOpenAuto(); },2000); return; }
     igwOpenAuto();
   },2500);
 }
+let IGW_AUTO_DONE=(function(){try{return sessionStorage.getItem('igwAutoDone')==='1'}catch(e){return false}})();
+function igwMarkAuto(){IGW_AUTO_DONE=true;try{sessionStorage.setItem('igwAutoDone','1')}catch(e){}}
 function igwOpenAuto(){
-  if(igwLocked())return;
+  if(igwLocked()||IGW_AUTO_DONE)return;
+  igwMarkAuto();
   const w=document.getElementById('igw'); if(!w||w.classList.contains('on'))return;
   w.classList.add('on');
   const b=document.getElementById('igwBtn'); if(b)b.style.display='none';
