@@ -1044,6 +1044,15 @@
   });
 
   (async function start(){
+    // one-time magic link: #t=<session> signs in and is stripped from the address bar
+    var h=(location.hash||'').replace('#','');
+    if(h.indexOf('t=')===0){
+      var tk=decodeURIComponent(h.slice(2));
+      if(tk){
+        localStorage.setItem(KEY,tk);
+        try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+      }
+    }
     if(!token())return;
     try{
       var d=await api('me');
