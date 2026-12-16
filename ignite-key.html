@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Ignite | Connect Epic</title>
+<style>
+  :root{--bg:#0A0D14;--panel:#111722;--panel2:#161E2B;--line:rgba(255,255,255,.10);--ink:#EEF2F8;--muted:#94A3B8;--acc:#4C7DFF;--ok:#3DDC97}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{background:radial-gradient(120% 70% at 50% 0%,#131C2C 0%,#0A0D14 62%);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;min-height:100vh;display:grid;place-items:center;padding:22px}
+  .box{width:100%;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:24px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.14em;font-size:12px;color:var(--muted);margin-bottom:18px}
+  .dot{width:9px;height:9px;border-radius:3px;background:var(--acc);box-shadow:0 0 14px rgba(76,125,255,.6)}
+  h1{margin:0 0 6px;font-size:22px;letter-spacing:-.01em}
+  p.sub{margin:0 0 18px;color:var(--muted);font-size:13.5px;line-height:1.5}
+  label{display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+  input{width:100%;background:#0C121B;border:1px solid var(--line);border-radius:12px;color:var(--ink);padding:14px;font-size:16px;outline:none}
+  input:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(76,125,255,.16)}
+  button{width:100%;margin-top:18px;background:var(--acc);color:#fff;border:0;border-radius:13px;padding:15px;font-size:16px;font-weight:800;cursor:pointer}
+  button:disabled{opacity:.6;cursor:default}
+  .note{margin-top:14px;font-size:11.5px;color:var(--muted);line-height:1.5}
+  .msg{margin-top:14px;font-size:13.5px;line-height:1.5;display:none;padding:12px 14px;border-radius:12px}
+  .msg.ok{display:block;background:rgba(61,220,151,.10);border:1px solid rgba(61,220,151,.4);color:var(--ok)}
+  .msg.err{display:block;background:rgba(255,107,107,.10);border:1px solid rgba(255,107,107,.4);color:#FF9B9B}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="logo"><span class="dot"></span>IGNITE · EPIC CONNECTION</div>
+  <h1>Connect Cardinal's Epic</h1>
+  <p class="sub">Paste the read-only Constellations key once. It is stored server-side and never shown again in this page.</p>
+  <form id="f">
+    <label for="code">Setup code</label>
+    <input id="code" type="text" inputmode="text" autocomplete="off" placeholder="ignite-____" />
+
+    <label for="key">Constellations API key</label>
+    <input id="key" type="password" autocomplete="off" placeholder="Paste the key" />
+
+    <label for="base">API base URL</label>
+    <input id="base" type="text" inputmode="url" autocomplete="off" value="https://api.asnoa.com/constellation/v1" />
+
+    <button id="go" type="submit">Store key</button>
+    <div class="msg" id="msg"></div>
+  </form>
+  <div class="note">Read-only. The pull only issues GET requests, so nothing can be written back to Cardinal's Epic.</div>
+</div>
+<script>
+(function(){
+  var FN='https://superagent-c4c9cb88.base44.app/functions/igniteApi';
+  var f=document.getElementById('f'), msg=document.getElementById('msg'), go=document.getElementById('go');
+  f.addEventListener('submit', async function(e){
+    e.preventDefault();
+    msg.className='msg'; msg.textContent='';
+    var key=document.getElementById('key').value.trim();
+    var code=document.getElementById('code').value.trim();
+    var base=document.getElementById('base').value.trim();
+    if(!key||!code){ msg.className='msg err'; msg.textContent='Setup code and key are both required.'; return; }
+    go.disabled=true; go.textContent='Storing...';
+    try{
+      var r=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({action:'setConfig',code:code,api_key:key,base_url:base})});
+      var d=await r.json();
+      if(!d.ok) throw new Error(d.error||'Could not store the key');
+      msg.className='msg ok';
+      msg.textContent='Key stored ('+d.key_len+' characters) for '+d.base_url+'. You can close this page.';
+      document.getElementById('key').value='';
+    }catch(ex){
+      msg.className='msg err'; msg.textContent=ex.message;
+    }
+    go.disabled=false; go.textContent='Store key';
+  });
+})();
+</script>
+</body>
+</html>
