@@ -1057,6 +1057,8 @@
     try{
       var d=await api('me');
       if(d.ok){
+        var want=new URLSearchParams(location.search).get('v');
+        if(want)setTimeout(function(){setView(want)},400);
         document.getElementById('whoBox').innerHTML='<b>'+esc(d.user.name||d.user.email)+'</b>'+esc(d.user.role||'staff')+' · read-only';
         showApp();await load();setInterval(load,60000);
       }
