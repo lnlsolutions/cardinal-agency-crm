@@ -1,9 +1,11 @@
 <!DOCTYPE html>
 <html lang="en"><head><script>/* ignite session bootstrap: capture a link token before anything else runs */
-(function(){try{
+(function(){
   var m=location.href.match(/[?&#]k=([^&#]+)/);
-  if(m){ localStorage.setItem('ig_token', decodeURIComponent(m[1])); }
-}catch(e){}})();
+  if(m){ window.__IGTOK=decodeURIComponent(m[1]);
+    try{ localStorage.setItem('ig_token', window.__IGTOK); }catch(e){ window.__IGERR=String(e&&e.message||e); }
+  }
+})();
 </script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Agency Ignite 360 — Agency Operating System</title>
@@ -5491,7 +5493,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 (function(){
   var FN='https://superagent-c4c9cb88.base44.app/functions/igniteApi';
   var KEY='ig_token';
-  function tok(){try{return localStorage.getItem(KEY)||''}catch(e){return ''}}
+  function tok(){ var t=''; try{t=localStorage.getItem(KEY)||''}catch(e){} return t||window.__IGTOK||'' }
   function daysTo(d){ if(!d)return 9999; return Math.round((new Date(d+'T12:00:00').getTime()-Date.now())/864e5) }
   function safe(fn){ try{ fn() }catch(e){ console.warn('render skipped',e&&e.message) } }
 
@@ -5559,7 +5561,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   window.addEventListener('error',function(ev){
     var e=document.getElementById('igErr'); if(e)e.textContent='JS: '+(ev.message||'');
   });
-  try{ var dbg=document.getElementById('igErr'); if(dbg)dbg.textContent='module ran · token:'+(tok()?'yes':'no'); }catch(e){}
+  try{ var dbg=document.getElementById('igErr'); if(dbg)dbg.textContent='module ran · token:'+(tok()?'yes':'no')+(window.__IGERR?(' · storage:'+window.__IGERR):''); }catch(e){}
 
   if(tok()){
     var g=document.getElementById('gate'); if(g)g.remove();
