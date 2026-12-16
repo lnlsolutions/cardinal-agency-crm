@@ -3660,6 +3660,15 @@ function igwSend(preset){
   document.addEventListener('DOMContentLoaded',function(){ setTimeout(igwBuild,900); });
   setTimeout(function(){ try{igwBuild();igwOnView(igwView());}catch(e){} },300);
 })();
+/* the AI panel gets its one appearance as soon as the sign-in gate clears */
+(function(){
+  var tries=0;
+  var t=setInterval(function(){
+    tries++;
+    try{ if(!igwLocked()){ clearInterval(t); if(!IGW_AUTO_DONE) igwOnView(igwView()); } }catch(e){}
+    if(tries>15) clearInterval(t);
+  },1000);
+})();
 
 
 
