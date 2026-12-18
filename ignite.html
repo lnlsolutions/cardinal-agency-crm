@@ -413,6 +413,13 @@ tbody tr:hover{background:#FFFFFF}
 .navClone button.on .ic{color:#1E63F5}
 .navClone button:hover{background:#F2F6FD}
 .navPanel .navHead{padding-bottom:10px!important}
+
+/* keep the phone menu simple: one line per tab, name only */
+.navClone{gap:1px;padding:4px 0 14px}
+.navClone button{align-items:center!important;gap:11px!important;padding:12px 12px!important;border-radius:8px!important}
+.navClone button .ic{line-height:1!important;font-size:13px!important}
+.navClone button .nl > span:first-child{font-size:14px!important;font-weight:600!important;letter-spacing:0!important}
+.navClone button .nh{display:none!important}
 </style><style>
 .navsec{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:#6B7A90;padding:12px 10px 5px}
 .phelp{font-size:12px;color:#6B7A90;padding:8px 13px;background:#FFFFFF;border-bottom:1px solid var(--line);line-height:1.45}
@@ -5873,13 +5880,12 @@ window.igTest=async function(){
     var list=document.createElement('div'); list.className='navClone';
     [].slice.call(src.querySelectorAll('button')).forEach(function(b){
       var v=b.getAttribute('data-v'); if(!v) return;
-      var ic=b.querySelector('.ic'); var lbl=b.querySelector('span:not(.ic)');
+      var ic=b.querySelector('.ic');
+      var lbl=b.querySelector('.nl > span:not(.nh)')||b.querySelector('span:not(.ic)');
       var info=(typeof NAV!=='undefined'&&NAV[v])?NAV[v]:null;
       var nb=document.createElement('button'); nb.type='button';
       var html='<span class="ic">'+(ic?ic.textContent:'')+'</span><span class="nl"><span>'+
-        (lbl?lbl.textContent:v)+'</span>';
-      if(info&&info[1]) html+='<span class="nh">'+info[1]+'</span>';
-      html+='</span>';
+        (lbl?lbl.textContent:v)+'</span></span>';
       nb.innerHTML=html;
       if(b.classList.contains('on')) nb.classList.add('on');
       nb.addEventListener('click',function(){
