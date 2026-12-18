@@ -386,6 +386,33 @@ tbody tr:hover{background:#FFFFFF}
 .navPanel .navBook .k{color:#6B7A90!important}
 .navPanel .navBook .s{color:#5A6A82!important}
 .navDrawer .navi{padding:6px 2px 10px!important}
+
+/* drawer tab rows: name on one line, hint underneath, never run together */
+.navDrawer .navi button{align-items:flex-start!important;padding:10px 12px!important}
+.navDrawer .navi button .ic{margin-top:1px!important}
+.navDrawer .navi button .nl{display:block!important;flex:1 1 auto!important;min-width:0!important;line-height:1.25!important}
+.navDrawer .navi button .nl > span:first-child{display:block!important;color:#101826!important;
+  font-weight:700!important;font-size:13.5px!important;letter-spacing:-.01em!important}
+.navDrawer .navi button .nl > span.nh{display:block!important;color:#6B7A90!important;font-weight:500!important;
+  font-size:11.5px!important;line-height:1.35!important;margin-top:2px!important;white-space:normal!important}
+.navDrawer .navi button.on .nl > span:first-child{color:#14479E!important}
+.navDrawer .navi button.on .nl > span.nh{color:#3B6BC7!important}
+
+/* drawer tab list, owned by us so nothing can shuffle it away */
+.navPanel > .navi{display:none!important}
+.navClone{display:flex;flex-direction:column;gap:2px;padding:2px 0 12px}
+.navClone button{display:flex!important;align-items:flex-start;gap:10px;width:100%;text-align:left;
+  background:none;border:0;padding:10px 12px;border-radius:9px;cursor:pointer;color:#22303F;font:inherit}
+.navClone button .ic{width:16px;color:#5A6A82;font-size:12px;line-height:1.5;flex:0 0 16px;text-align:center}
+.navClone button .nl{display:block;flex:1 1 auto;min-width:0;line-height:1.25}
+.navClone button .nl > span:first-child{display:block;font-size:13.5px;font-weight:700;color:#101826;letter-spacing:-.01em}
+.navClone button .nh{display:block;font-size:11.5px;font-weight:500;color:#6B7A90;margin-top:2px;line-height:1.35;white-space:normal}
+.navClone button.on{background:#E8F0FF;box-shadow:inset 3px 0 0 #1E63F5}
+.navClone button.on .nl > span:first-child{color:#14479E}
+.navClone button.on .nh{color:#3B6BC7}
+.navClone button.on .ic{color:#1E63F5}
+.navClone button:hover{background:#F2F6FD}
+.navPanel .navHead{padding-bottom:10px!important}
 </style><style>
 .navsec{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:#6B7A90;padding:12px 10px 5px}
 .phelp{font-size:12px;color:#6B7A90;padding:8px 13px;background:#FFFFFF;border-bottom:1px solid var(--line);line-height:1.45}
@@ -5826,6 +5853,62 @@ window.igTest=async function(){
     return true;
   }
   var n=0, iv=setInterval(function(){ if(wire()||++n>60) clearInterval(iv); },150);
+})();
+</script>
+
+<script>
+/* phone menu: build our own tab list inside the drawer, with hints */
+(function(){
+  function shutDrawer(){
+    var w=document.querySelector('.navDrawer');
+    if(w) w.classList.remove('on');
+    document.documentElement.style.overflow='';
+  }
+  function buildList(){
+    var panel=document.querySelector('.navPanel');
+    var src=document.getElementById('nav')||document.querySelector('.navi');
+    if(!panel||!src) return false;
+    if(panel.querySelector('.navClone')) return true;
+    var head=panel.querySelector('.navHead');
+    var list=document.createElement('div'); list.className='navClone';
+    [].slice.call(src.querySelectorAll('button')).forEach(function(b){
+      var v=b.getAttribute('data-v'); if(!v) return;
+      var ic=b.querySelector('.ic'); var lbl=b.querySelector('span:not(.ic)');
+      var info=(typeof NAV!=='undefined'&&NAV[v])?NAV[v]:null;
+      var nb=document.createElement('button'); nb.type='button';
+      var html='<span class="ic">'+(ic?ic.textContent:'')+'</span><span class="nl"><span>'+
+        (lbl?lbl.textContent:v)+'</span>';
+      if(info&&info[1]) html+='<span class="nh">'+info[1]+'</span>';
+      html+='</span>';
+      nb.innerHTML=html;
+      if(b.classList.contains('on')) nb.classList.add('on');
+      nb.addEventListener('click',function(){
+        try{ if(typeof _go==='function') _go(v); if(typeof tidy==='function') tidy(); }catch(e){}
+        [].slice.call(list.querySelectorAll('button')).forEach(function(x){x.classList.remove('on');});
+        nb.classList.add('on');
+        setTimeout(shutDrawer,120);
+      });
+      list.appendChild(nb);
+    });
+    if(head&&head.nextSibling) panel.insertBefore(list, head.nextSibling);
+    else panel.insertBefore(list, panel.firstChild);
+    return true;
+  }
+  function wire(){
+    var btn=document.querySelector('.menuBtn');
+    if(!btn) return false;
+    buildList();
+    if(btn.getAttribute('data-navwired')) return true;
+    btn.setAttribute('data-navwired','1');
+    btn.addEventListener('click',function(){
+      buildList();
+      var w=document.querySelector('.navDrawer');
+      if(w) w.classList.add('on');
+      document.documentElement.style.overflow='hidden';
+    },true);
+    return true;
+  }
+  var n=0, iv=setInterval(function(){ if(wire()||++n>80) clearInterval(iv); },150);
 })();
 </script>
 </body></html>
