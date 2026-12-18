@@ -359,6 +359,33 @@ tbody tr:hover{background:#FFFFFF}
 
 .gate{background:linear-gradient(180deg,#F8FAFD,#EAF0F8)!important}
 .gate .box{background:#fff!important;border:1px solid #E2E8F1;box-shadow:0 12px 34px rgba(16,24,38,.11),0 2px 6px rgba(16,24,38,.05)}
+
+/* ---- phone menu drawer: readable tabs on the light theme ---- */
+.navDrawer{background:rgba(16,24,38,.42)!important}
+.navPanel{background:#fff!important;border-right:1px solid #E2E8F1!important;
+  box-shadow:14px 0 40px rgba(16,24,38,.18)!important;color:#22303F!important}
+.navPanel .navHead{border-bottom:1px solid #E2E8F1!important}
+.navPanel .navHead b{color:#101826!important}
+.navPanel .navClose{color:#5A6A82!important}
+.navDrawer .navi{display:flex!important;flex-direction:column!important;padding:8px!important}
+.navDrawer .navi button{display:flex!important;align-items:center;gap:10px!important;width:100%!important;
+  text-align:left!important;padding:11px 12px!important;border:0!important;background:none!important;
+  color:#22303F!important;font-size:13.5px!important;font-weight:650!important;border-radius:9px!important}
+.navDrawer .navi button .ic{color:#5A6A82!important;opacity:1!important;width:16px!important}
+.navDrawer .navi button span:not(.ic){display:inline!important;color:inherit!important}
+.navDrawer .navi button.on{background:#E8F0FF!important;color:#14479E!important;font-weight:750!important;
+  box-shadow:inset 3px 0 0 #1E63F5!important}
+.navDrawer .navi button.on .ic{color:#1E63F5!important}
+.navDrawer .navi button:hover{background:#F2F6FD!important}
+.navPanel .navBook,.navPanel .navBook *{color:#22303F!important}
+.navPanel .navBook{background:#F7F9FD!important;border:1px solid #E2E8F1!important;border-radius:10px!important}
+
+
+.navPanel .navClose{background:#F4F6FA!important;border:1px solid #E2E8F1!important;color:#33425A!important}
+.navPanel .navBook .v{color:#101826!important}
+.navPanel .navBook .k{color:#6B7A90!important}
+.navPanel .navBook .s{color:#5A6A82!important}
+.navDrawer .navi{padding:6px 2px 10px!important}
 </style><style>
 .navsec{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:#6B7A90;padding:12px 10px 5px}
 .phelp{font-size:12px;color:#6B7A90;padding:8px 13px;background:#FFFFFF;border-bottom:1px solid var(--line);line-height:1.45}
@@ -5766,5 +5793,39 @@ window.igTest=async function(){
   }
   if(out)out.textContent=lines.join(' \u00b7 ');
 };
+</script>
+
+<script>
+/* phone menu: guarantee the tab list actually lands inside the drawer */
+(function(){
+  function wire(){
+    var panel=document.querySelector('.navPanel'), nav=document.querySelector('.navi');
+    var wrap=document.querySelector('.navDrawer'), btn=document.querySelector('.menuBtn');
+    if(!panel||!nav||!wrap||!btn) return false;
+    if(btn.getAttribute('data-navwired')) return true;
+    btn.setAttribute('data-navwired','1');
+    var home=nav.parentNode, next=nav.nextSibling;
+    function open(){
+      if(!panel.contains(nav)) panel.appendChild(nav);
+      nav.style.display='flex';
+      wrap.classList.add('on');
+      document.documentElement.style.overflow='hidden';
+    }
+    function shut(){
+      if(next&&next.parentNode===home){home.insertBefore(nav,next);} else {home.appendChild(nav);}
+      nav.style.display='';
+      wrap.classList.remove('on');
+      document.documentElement.style.overflow='';
+    }
+    btn.addEventListener('click',open,true);
+    var close=document.querySelector('.navClose');
+    if(close) close.addEventListener('click',shut);
+    wrap.addEventListener('click',function(e){ if(e.target===wrap) shut(); });
+    document.addEventListener('keydown',function(e){ if(e.key==='Escape') shut(); });
+    nav.addEventListener('click',function(e){ var t=e.target.closest('button,a'); if(t) setTimeout(shut,140); });
+    return true;
+  }
+  var n=0, iv=setInterval(function(){ if(wire()||++n>60) clearInterval(iv); },150);
+})();
 </script>
 </body></html>
