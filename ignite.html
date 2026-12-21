@@ -6027,10 +6027,10 @@ function connPost(payload){
 }
 
 var CONN_DEFS={
-  ai_model:{title:'AI model',hint:'The key that lets the back office AI manager read, draft and act. Vendors: anthropic, openai, google, groq, openrouter.',fields:[
-    {k:'vendor',label:'Vendor',ph:'anthropic, openai or google'},
-    {k:'api_key',label:'API key',secret:true,ph:'sk-ant-...'},
-    {k:'model',label:'Model',ph:'claude-sonnet-4-5'}]},
+  ai_model:{title:'AI model (Groq)',hint:'Paste the Groq key and press Save and test. Vendor and model are already set for Groq, the cheapest option that fits the budget.',fields:[
+    {k:'vendor',label:'Vendor',val:'groq',ph:'groq'},
+    {k:'api_key',label:'Groq API key',secret:true,ph:'gsk_...'},
+    {k:'model',label:'Model',val:'openai/gpt-oss-120b',ph:'openai/gpt-oss-120b'}]},
   meta_ads:{title:'Meta Ads',hint:'Powers spend, cost per lead and campaign results.',fields:[
     {k:'ad_account_id',label:'Ad account ID',ph:'act_1234567890'},
     {k:'access_token',label:'Access token',secret:true,ph:'EAAG...'},
@@ -6071,7 +6071,7 @@ function connCard(key,def,row){
   var label=st==='connected'?'Connected':(st==='error'?'Error':(st==='saved'?'Saved, not tested':'Not connected'));
   var detail=(row&&row.detail)?'<div class="s" style="color:'+(st==='error'?'#B42318':'#5A6A82')+';margin-top:4px">'+connEsc(row.detail)+'</div>':'';
   var inputs=def.fields.map(function(fd){
-    var val=f[fd.k]||'';
+    var val=f[fd.k]||(fd.secret?'':(fd.val||''));
     var isMask=fd.secret && /[\u2022*\u25CF]/.test(val);
     if(isMask) val='\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022';
     var ph=isMask?'saved, leave blank to keep':(fd.ph||'');
@@ -6084,9 +6084,11 @@ function connCard(key,def,row){
   return '<div class="panel" style="margin-bottom:10px"><div class="head"><h2 style="font-size:13.5px">'+def.title+'</h2>'+
     '<div class="spacer"></div><span class="chip '+cls+'">'+label+'</span></div>'+
     '<div class="body"><div class="s" style="margin-bottom:10px">'+def.hint+'</div>'+inputs+detail+
+    (key==='ai_model'?'<div id="connAIResult" class="s" style="margin-top:6px;color:#5A6A82"></div>':'' )+
     '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'+
     '<button class="btn blue sm" onclick="connSave(\''+key+'\')">Save</button>'+
     (key==='outlook'?'<button class="btn blue sm" onclick="connConnectOutlook()">Connect Outlook</button>':'')+
+    (key==='ai_model'?'<button class="btn blue sm" onclick="connSaveTestAI()">Save and test</button>':'' )+
     '<button class="btn sm" onclick="connTest(\''+key+'\')">Test</button>'+
     (row?'<button class="btn sm" onclick="connRemove(\''+key+'\')">Remove</button>':'')+
     '</div></div></div>';
@@ -6156,6 +6158,25 @@ function connAskBusiness(provider){
   document.getElementById('bizGateNo').onclick=function(){ wrap.remove(); };
   yes.onclick=function(){ if(!ok.checked) return; CONN_ACK[provider]=true; wrap.remove();
     if(CONN_INTENT[provider]==='connect'){ connConnectOutlook(); } else { connSave(provider); } };
+}
+
+function connSaveTestAI(){
+  var v=connGather('ai_model');
+  var out=document.getElementById('connAIResult');
+  var say=function(t,c){ if(out){ out.textContent=t; out.style.color=c||'#5A6A82'; } };
+  if(!v.api_key && !CONN_CACHE['ai_model']){ say('Paste the Groq key first.','#B42318'); return; }
+  v.vendor=v.vendor||'groq'; v.model=v.model||'openai/gpt-oss-120b';
+  say('Saving the key…');
+  connPost({action:'save',provider:'ai_model',values:v}).then(function(j){
+    if(!j.ok){ say(j.error||'Could not save the key.','#B42318'); return; }
+    say('Key saved. Testing it against Groq…');
+    return connPost({action:'test',provider:'ai_model'}).then(function(t){
+      if(t&&t.ok){ say('Working. Groq answered, so the office manager AI is live.','#067647'); }
+      else { say((t&&t.error)||'Groq refused that key.','#B42318'); }
+      loadConnections();
+      if(typeof toast==='function') toast(t&&t.ok?'AI key is live':'AI key saved, test failed');
+    });
+  }).catch(function(){ say('Could not reach the server.','#B42318'); });
 }
 
 function connSave(provider){
