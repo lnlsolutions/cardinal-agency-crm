@@ -6177,6 +6177,7 @@ function connGather(provider){
 var CONN_ACK={};
 var MAILBOX_PROVIDERS=['outlook','gmail'];
 
+var CONN_INTENT={};
 function connAskBusiness(provider){
   var old=document.getElementById('bizGate'); if(old) old.remove();
   var wrap=document.createElement('div');
@@ -6202,7 +6203,8 @@ function connAskBusiness(provider){
   var ok=document.getElementById('bizGateOk'), yes=document.getElementById('bizGateYes');
   ok.onchange=function(){ yes.style.opacity=ok.checked?'1':'.45'; yes.style.pointerEvents=ok.checked?'auto':'none'; };
   document.getElementById('bizGateNo').onclick=function(){ wrap.remove(); };
-  yes.onclick=function(){ if(!ok.checked) return; CONN_ACK[provider]=true; wrap.remove(); connSave(provider); };
+  yes.onclick=function(){ if(!ok.checked) return; CONN_ACK[provider]=true; wrap.remove();
+    if(CONN_INTENT[provider]==='connect'){ connConnectOutlook(); } else { connSave(provider); } };
 }
 
 function connSave(provider){
@@ -6220,6 +6222,7 @@ function connSave(provider){
 }
 
 function connConnectOutlook(){
+  CONN_INTENT['outlook']='connect';
   if(!CONN_ACK['outlook']){ connAskBusiness('outlook'); return; }
   var v=connGather('outlook');
   if(!v.client_id||!v.client_secret){ alert('Save the Application (client) ID and the Client secret first.'); return; }
@@ -6234,7 +6237,9 @@ function connConnectOutlook(){
       body:JSON.stringify({action:'connect',token:t,redirect_uri:'https://lnlsolutions.github.io/cardinal-agency-crm/oauth.html'})
     }).then(function(r){return r.json();}).then(function(d){
       if(!d||!d.ok){ alert((d&&d.error)||'Could not start the Microsoft sign-in.'); return; }
-      location.href=d.url;
+      CONN_INTENT['outlook']='';
+      try{ if(typeof toast==='function') toast('Opening the Microsoft sign-in…'); }catch(e){}
+      setTimeout(function(){ location.href=d.url; },250);
     });
   }).catch(function(){ alert('Could not reach the server.'); });
 }
