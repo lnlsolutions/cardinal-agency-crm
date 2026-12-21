@@ -5378,8 +5378,45 @@ function connGather(provider){
   return vals;
 }
 
+var CONN_ACK={};
+var MAILBOX_PROVIDERS=['outlook','gmail'];
+
+function connAskBusiness(provider){
+  var old=document.getElementById('bizGate'); if(old) old.remove();
+  var wrap=document.createElement('div');
+  wrap.id='bizGate';
+  wrap.style.cssText='position:fixed;inset:0;background:rgba(10,17,32,.5);display:flex;align-items:center;justify-content:center;z-index:99999;padding:16px';
+  wrap.innerHTML='<div style="background:#fff;border-radius:16px;max-width:470px;width:100%;padding:22px;box-shadow:0 20px 50px rgba(10,17,32,.28);font-family:inherit">'
+    +'<h3 style="margin:0 0 6px;font-size:17px;color:#101826">Connect a business mailbox only</h3>'
+    +'<p style="margin:0 0 12px;font-size:13px;color:#5A6A82;line-height:1.5">You are about to give the Cardinal office manager access to a Microsoft 365 mailbox.</p>'
+    +'<ul style="margin:0 0 14px;padding-left:18px;font-size:13px;color:#101826;line-height:1.65">'
+    +'<li>Use your <b>Cardinal business account</b>, not a personal Microsoft account.</li>'
+    +'<li>The office manager reads and files this mail as the agency, not as you personally.</li>'
+    +'<li>Junk Email, Spam and Deleted Items are excluded and never read.</li>'
+    +'<li>Once connected, your inbox is visible to the agency\'s AI manager.</li>'
+    +'</ul>'
+    +'<label style="display:flex;gap:9px;align-items:flex-start;font-size:13px;color:#101826;margin-bottom:16px;cursor:pointer">'
+    +'<input type="checkbox" id="bizGateOk" style="margin-top:2px">'
+    +'<span>I confirm this is my Cardinal business email account and not a personal mailbox.</span></label>'
+    +'<div style="display:flex;gap:8px;justify-content:flex-end">'
+    +'<button type="button" class="btn sm" id="bizGateNo">Cancel</button>'
+    +'<button type="button" class="btn blue sm" id="bizGateYes" style="opacity:.45;pointer-events:none">Connect mailbox</button>'
+    +'</div></div>';
+  document.body.appendChild(wrap);
+  var ok=document.getElementById('bizGateOk'), yes=document.getElementById('bizGateYes');
+  ok.onchange=function(){ yes.style.opacity=ok.checked?'1':'.45'; yes.style.pointerEvents=ok.checked?'auto':'none'; };
+  document.getElementById('bizGateNo').onclick=function(){ wrap.remove(); };
+  yes.onclick=function(){ if(!ok.checked) return; CONN_ACK[provider]=true; wrap.remove(); connSave(provider); };
+}
+
 function connSave(provider){
-  connPost({action:'save',provider:provider,values:connGather(provider)}).then(function(j){
+  if(MAILBOX_PROVIDERS.indexOf(provider)>-1 && !CONN_ACK[provider]){ connAskBusiness(provider); return; }
+  var sendVals=connGather(provider);
+  if(MAILBOX_PROVIDERS.indexOf(provider)>-1){
+    sendVals.ack_business_only='yes';
+    sendVals.exclude_folders='Junk Email, Spam, Deleted Items, RSS Feeds';
+  }
+  connPost({action:'save',provider:provider,values:sendVals}).then(function(j){
     if(!j.ok){ alert(j.error||'Could not save.'); return; }
     loadConnections();
     if(typeof toast==='function') toast(CONN_DEFS[provider].title+' saved');
