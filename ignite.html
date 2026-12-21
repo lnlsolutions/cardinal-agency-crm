@@ -6137,4 +6137,27 @@ document.addEventListener('DOMContentLoaded',function(){
   });
 });
 </script>
-</body></html>
+<script>
+/* Grand master badge: show the signed-in role next to the avatar */
+(function(){
+  function tok(){ try{ return localStorage.getItem('ig_token')||''; }catch(e){ return ''; } }
+  function paint(role,name){
+    var av=document.querySelector('.avatar'); if(!av) return;
+    if(name) av.setAttribute('title', name);
+    var old=document.getElementById('gmBadge'); if(old) old.remove();
+    if(role!=='grandmaster' && role!=='owner') return;
+    var sp=document.createElement('span');
+    sp.id='gmBadge'; sp.textContent = role==='grandmaster' ? 'GRAND MASTER' : 'OWNER';
+    sp.style.cssText='margin-left:8px;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.06em;background:'+(role==='grandmaster'?'#101826':'#EAF1FF')+';color:'+(role==='grandmaster'?'#fff':'#1E63F5')+';vertical-align:middle';
+    av.parentNode.insertBefore(sp, av.nextSibling);
+  }
+  function load(){
+    var t=tok(); if(!t) return;
+    fetch('https://superagent-c4c9cb88.base44.app/functions/igniteApi',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:'me',token:t})}).then(function(r){return r.json();}).then(function(j){
+        if(j&&j.ok&&j.user) paint(j.user.role,j.user.name);
+      }).catch(function(){});
+  }
+  setTimeout(load,1200);
+})();
+</script></body></html>
