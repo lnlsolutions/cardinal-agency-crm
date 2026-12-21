@@ -6234,7 +6234,7 @@ function connConnectOutlook(){
     if(!j.ok){ alert(j.error||'Could not save the app registration first.'); return; }
     return fetch('https://superagent-c4c9cb88.base44.app/functions/cardinalMail',{
       method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
-      body:JSON.stringify({action:'connect',token:t,redirect_uri:'https://lnlsolutions.github.io/cardinal-agency-crm/oauth.html'})
+      body:JSON.stringify({action:'connect',token:t,redirect_uri:'https://lnlsolutions.github.io/cardinal-agency-crm/oauth.html',tenant_id:v.tenant_id,client_id:v.client_id,client_secret:v.client_secret,mailbox:v.mailbox})
     }).then(function(r){return r.json();}).then(function(d){
       if(!d||!d.ok){ alert((d&&d.error)||'Could not start the Microsoft sign-in.'); return; }
       CONN_INTENT['outlook']='';
