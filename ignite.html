@@ -2713,6 +2713,10 @@ function ignSend(preset){
       ignPendingSet({to:'',subject:'',body:''});
       IGN_CHAT.push({ r: 'a', t: say });
       toast('Sent to ' + (d.sent_to || 'them'));
+    } else if (d.action === 'text') {
+      if (d.pending) ignPendingSet(d.pending);
+      IGN_CHAT.push({ r: 'a', t: say + (d.text_body ? '\n\n' + d.text_body : '') });
+      toast('Text ready to copy');
     } else {
       if (d.pending) ignPendingSet(d.pending);
       IGN_CHAT.push({ r: 'a', t: say });
