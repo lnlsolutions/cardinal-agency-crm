@@ -434,6 +434,27 @@ tbody tr:hover{background:#FFFFFF}
 #nav.more-on button.more{display:flex!important}
 #nav button[data-it="1"]{display:none!important}
 html.gm #nav button[data-it="1"]{display:flex!important}
+
+/* contrast and depth pass: same palette, dark-theme leftovers removed */
+.logo b{color:var(--ink)!important}
+.navi button{color:#3B4A61}
+.navi button:hover{background:#EEF3FB!important;color:var(--ink)!important}
+.navi button.on{background:#E8F0FF!important;color:var(--blue)!important;font-weight:700;box-shadow:inset 2px 0 0 var(--blue)!important}
+.sidefoot b{color:var(--ink)!important}
+.card{box-shadow:0 1px 2px rgba(16,24,38,.05)}
+.cards{gap:14px}
+.card .lab{letter-spacing:.1em}
+.card .val{font-size:25px}
+.panel{margin-top:16px;box-shadow:0 1px 2px rgba(16,24,38,.04)}
+.panel .head{background:#FBFCFE}
+.chip{background:#EAF1FF;color:var(--blue)}
+.chip.g{background:#E7F7F0;color:#17795A}
+.chip.r{background:#FDECEA;color:#B42318}
+.chip.a{background:#FDF4E3;color:#8A5A0B}
+.chip.n{background:#E9EEF6;color:#46566E}
+tbody tr:hover{background:#F7FAFF}
+th{background:#FBFCFE;padding:9px 10px 8px}
+.view{padding-bottom:26px}
 </style><style>
 .navsec{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:#6B7A90;padding:12px 10px 5px}
 .phelp{font-size:12px;color:#6B7A90;padding:8px 13px;background:#FFFFFF;border-bottom:1px solid var(--line);line-height:1.45}
@@ -627,7 +648,7 @@ html.gm #nav button[data-it="1"]{display:flex!important}
       <button class="more" data-v="brand"><span class="ic">◐</span><span>Projections</span></button>
       <button type="button" id="navMoreBtn" onclick="toggleMoreTabs()"><span class="ic">⋯</span><span id="navMoreLbl">More</span></button>
     </nav>
-    <div class="sidefoot">Agency Ignite 360<br>Cardinal Insurance Group<br>Signed in as <b style="color:#fff" id="sfWho">&#8212;</b> · <span id="sfRole">staff</span><br><button type="button" onclick="igSignOutAsk()" style="margin-top:9px;background:none;border:0;color:#9FC0FF;font-size:11px;font-weight:700;text-decoration:underline;cursor:pointer;padding:0">Sign out</button></div>
+    <div class="sidefoot">Agency Ignite 360<br>Cardinal Insurance Group<br>Signed in as <b style="color:var(--ink)" id="sfWho">&#8212;</b> · <span id="sfRole">staff</span><br><button type="button" onclick="igSignOutAsk()" style="margin-top:9px;background:none;border:0;color:#9FC0FF;font-size:11px;font-weight:700;text-decoration:underline;cursor:pointer;padding:0">Sign out</button></div>
   </aside>
   <main class="main">
     <div class="top">
@@ -3008,44 +3029,7 @@ function ignAcord(name){
   + row('COVERAGES', (gl.line || 'General Liability') + (gl.premium ? ' &middot; premium $' + Number(gl.premium).toLocaleString() : ''))
   + row('LIMITS', 'Per policy declarations. This certificate does not amend, extend or alter coverage.')
   + row('CERTIFICATE HOLDER', 'To be completed by the requesting party')
-  + '</table><div class="f">Issued as a matter of information only and confers no rights upon the certificate holder. Nothing here creates coverage, alters policy terms or issues coverage the policy does not carry.</div>
-<script>
-/* ---- who sees what, and mail read before anyone sits down ---- */
-(function(){
-  var IT=['arch','sync','security','req','health'];
-  function who(){ try{ return JSON.parse(localStorage.getItem('ig_user')||'null')||{}; }catch(e){ return {}; } }
-  function autoSync(){
-    var t=''; try{ t=localStorage.getItem('ig_token')||''; }catch(e){}
-    if(!t) return;
-    try{ if(sessionStorage.getItem('ig_autosync')==='1') return; sessionStorage.setItem('ig_autosync','1'); }catch(e){}
-    setTimeout(function(){ try{ if(typeof syncMail==='function') syncMail(); }catch(e){} },1400);
-  }
-  function apply(){
-    var u=who(); if(!u.role) return;
-    var gm=(u.role==='grandmaster');
-    document.documentElement.classList.toggle('gm',gm);
-    IT.forEach(function(v){
-      var b=document.querySelector('#nav button[data-v="'+v+'"]');
-      if(b) b.setAttribute('data-it','1');
-    });
-    var p=document.getElementById('connPanel');
-    if(p){
-      p.setAttribute('data-scope', gm?'all':'mailbox');
-      var h=p.querySelector('h2');
-      if(h) h.textContent = gm?'Connections':'My Outlook mailbox';
-      if(!gm && typeof loadConnections==='function'){ try{ loadConnections(); }catch(e){} }
-    }
-    var sf=document.getElementById('sfRole');
-    if(sf && !gm) sf.textContent = (u.role==='owner'?'manager':(u.role||'staff'));
-    autoSync();
-  }
-  window.igApplyRole=apply;
-  setTimeout(apply,1500); setTimeout(apply,4000);
-  var _p=window.paintUser;
-  window.paintUser=function(){ try{ _p&&_p(); }catch(e){} try{ apply(); }catch(e){} };
-})();
-</script>
-</body></html>');
+  + '</table><div class="f">Issued as a matter of information only and confers no rights upon the certificate holder. Nothing here creates coverage, alters policy terms or issues coverage the policy does not carry.</div>\n</body></html>');
   w.document.close();
 }
 
@@ -4353,7 +4337,11 @@ function renderEmail(){
   var mb=document.getElementById('mailBoxes'); if(mb) mb.innerHTML=MAILBOXES.length?MAILBOXES.map(b=>`<div class="mbox"><span class="dot"></span><div><div style="font-weight:600">${b.n}</div><div style="font-size:10.5px;color:var(--muted)">${b.p}${MAIL_LAST_SYNC?' · synced '+MAIL_LAST_SYNC:''}</div></div></div>`).join('')
     :`<div class="note">No mailbox connected. Open the Users tab, then Connections, then Connect Outlook.</div>`;
   mailList();
-  if(!document.getElementById('mailRead').innerHTML.trim())openMail(MAIL_SELECTED);
+  var rd=document.getElementById('mailRead');
+  if(rd&&!rd.innerHTML.trim()){
+    if(MAIL_SEED.length) openMail(MAIL_SELECTED);
+    else rd.innerHTML='<div class="note" style="margin:14px">No message open. Press Sync to read the Microsoft 365 inbox, or AI queue to have the Office Manager sort it.</div>';
+  }
 }
 (function(){ const _open=openMail;
   window.openMail=function(i){ _open(i); const m=MAIL_SEED[i]; if(!m||!m.id) return;
@@ -6511,5 +6499,41 @@ window.paintUser=function(){
 };
 if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',function(){if(window.paintUser)window.paintUser();});}
 else{setTimeout(function(){if(window.paintUser)window.paintUser();},300);}
+</script>
+<script>
+/* ---- who sees what, and mail read before anyone sits down ---- */
+(function(){
+  var IT=['arch','sync','security','req','health'];
+  function who(){ try{ return JSON.parse(localStorage.getItem('ig_user')||'null')||{}; }catch(e){ return {}; } }
+  function autoSync(){
+    var t=''; try{ t=localStorage.getItem('ig_token')||''; }catch(e){}
+    if(!t) return;
+    try{ if(sessionStorage.getItem('ig_autosync')==='1') return; sessionStorage.setItem('ig_autosync','1'); }catch(e){}
+    setTimeout(function(){ try{ if(typeof syncMail==='function') syncMail(); }catch(e){} },1400);
+  }
+  function apply(){
+    var u=who(); if(!u.role) return;
+    var gm=(u.role==='grandmaster');
+    document.documentElement.classList.toggle('gm',gm);
+    IT.forEach(function(v){
+      var b=document.querySelector('#nav button[data-v="'+v+'"]');
+      if(b) b.setAttribute('data-it','1');
+    });
+    var p=document.getElementById('connPanel');
+    if(p){
+      p.setAttribute('data-scope', gm?'all':'mailbox');
+      var h=p.querySelector('h2');
+      if(h) h.textContent = gm?'Connections':'My Outlook mailbox';
+      if(!gm && typeof loadConnections==='function'){ try{ loadConnections(); }catch(e){} }
+    }
+    var sf=document.getElementById('sfRole');
+    if(sf && !gm) sf.textContent = (u.role==='owner'?'manager':(u.role||'staff'));
+    autoSync();
+  }
+  window.igApplyRole=apply;
+  setTimeout(apply,1500); setTimeout(apply,4000);
+  var _p=window.paintUser;
+  window.paintUser=function(){ try{ _p&&_p(); }catch(e){} try{ apply(); }catch(e){} };
+})();
 </script>
 </body></html>
