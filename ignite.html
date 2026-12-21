@@ -6131,10 +6131,11 @@ function connCard(key,def,row){
   var inputs=def.fields.map(function(fd){
     var val=f[fd.k]||'';
     var isMask=fd.secret && /[\u2022*\u25CF]/.test(val);
-    if(isMask) val='';
+    if(isMask) val='\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022';
     var ph=isMask?'saved, leave blank to keep':(fd.ph||'');
+    var keep=isMask?' data-stored="1" onfocus="if(this.getAttribute(\'data-stored\')){this.value=\'\';this.removeAttribute(\'data-stored\')}"':'';
     return '<div class="fld" style="margin-bottom:8px"><label style="font-size:11px;font-weight:700;color:#5A6A82;text-transform:uppercase;letter-spacing:.05em">'+fd.label+'</label>'+
-      '<div style="display:flex;gap:6px"><input data-conn="'+key+'" data-k="'+fd.k+'" '+(fd.secret?'type="password"':'')+
+      '<div style="display:flex;gap:6px"><input data-conn="'+key+'" data-k="'+fd.k+'" '+(fd.secret?'type="password"':'')+keep+
       ' placeholder="'+connEsc(ph)+'" value="'+connEsc(val)+'" style="flex:1;padding:9px 10px;border:1px solid #E2E8F1;border-radius:8px;font-size:13px">'+
       (fd.secret?'<button type="button" class="btn sm" onclick="connEye(this)" title="Show or hide">show</button>':'')+'</div></div>';
   }).join('');
@@ -6175,6 +6176,7 @@ function connGather(provider){
   var vals={}; var inputs=document.querySelectorAll('input[data-conn="'+provider+'"]');
   for(var i=0;i<inputs.length;i++){
     var raw=inputs[i].value||'';
+    if(inputs[i].getAttribute('data-stored')==='1') continue;
     if(/[\u2022*\u25CF]/.test(raw)) continue;
     vals[inputs[i].getAttribute('data-k')]=raw;
   }
