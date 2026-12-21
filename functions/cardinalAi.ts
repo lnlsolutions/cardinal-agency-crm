@@ -15,7 +15,7 @@ const CORS = {
 const j = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: CORS });
 
 const DEFAULTS: Record<string, string> = {
-  groq: 'llama-3.3-70b-versatile',
+  groq: 'openai/gpt-oss-120b',
   openai: 'gpt-4o-mini',
   anthropic: 'claude-3-5-haiku-20241022',
   gemini: 'gemini-2.0-flash',
