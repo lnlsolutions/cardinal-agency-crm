@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Free insurance review | Cardinal Insurance Group, Gilbert Arizona</title>
+<meta name="description" content="Thirty years writing Arizona coverage. Tell us what you need covered and we shop the carriers for you. Free quote, no fees, no pressure.">
+<meta property="og:title" content="Free insurance review | Cardinal Insurance Group">
+<meta property="og:description" content="Auto, home, commercial, life. Shopped across carriers. Free, no fees, no pressure.">
+<link rel="stylesheet" href="cardinal.css">
+<style>
+  .lp{max-width:1060px;margin:0 auto;padding:0 22px}
+  .lp-grid{display:grid;gap:34px;padding:40px 0 56px}
+  @media(min-width:900px){.lp-grid{grid-template-columns:1.02fr .98fr;align-items:start;gap:48px;padding:56px 0 72px}}
+  .lp h1{font-size:clamp(31px,5.4vw,46px);max-width:17ch}
+  .lp .lede{margin-top:16px;font-size:17.5px}
+  .lp .proof{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+  .lp .quote{border-left:3px solid var(--blue);padding:2px 0 2px 16px;margin-top:30px;color:var(--ink2);font-size:15px}
+  .lp .quote b{display:block;color:var(--ink);font-size:15.5px;margin-bottom:3px}
+  .formcard{background:#fff;border:1px solid var(--line);border-radius:20px;padding:26px;
+    box-shadow:0 18px 44px rgba(11,27,51,.09)}
+  @media(max-width:520px){.formcard{padding:20px;border-radius:16px}}
+  .formcard h2{font-size:20px;letter-spacing:-.02em;margin-bottom:4px}
+  .formcard .hint{color:var(--muted);font-size:13.5px;margin-bottom:18px}
+  .strip{border-top:1px solid var(--line);background:#fff;padding:22px 0}
+  .strip .in{display:flex;flex-wrap:wrap;gap:10px 26px;justify-content:center;font-size:13.5px;color:var(--ink2);font-weight:600}
+  .strip .in span{display:inline-flex;align-items:center;gap:7px}
+  .strip .in i{width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block}
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="wrap in">
+    <a class="brand" href="cardinal.html">
+      <span class="mark">C</span>
+      <span>Cardinal Insurance Group<small>Gilbert, Arizona</small></span>
+    </a>
+    <span class="sp"></span>
+    <a class="tel" href="tel:+14808132233">(480) 813-2233</a>
+  </div>
+</header>
+
+<div class="lp">
+  <div class="lp-grid">
+    <div>
+      <span class="eyebrow">Thirty years insuring Arizona</span>
+      <h1>See what your coverage should actually cost.</h1>
+      <p class="lede">We are an independent agency in Gilbert. That means we are not tied to one company. We price your coverage across the carriers we write for and bring you the options that fit.</p>
+      <div class="proof">
+        <span class="chip"><i></i>No fees for a quote</span>
+        <span class="chip"><i></i>No obligation</span>
+        <span class="chip"><i></i>A person answers</span>
+      </div>
+      <div class="quote">
+        <b>Thirty years, one office, the same phone number.</b>
+        Auto, home, commercial, life and everything around them, for families and business owners across the East Valley.
+      </div>
+    </div>
+
+    <div class="formcard">
+      <h2>Book your free consultation</h2>
+      <div class="hint">About sixty seconds. We call you at the time you pick.</div>
+
+      <form id="leadForm" data-source="quote" novalidate>
+        <div id="leadFormBody">
+          <div class="steps-dots"><i class="on"></i><i></i></div>
+
+          <div class="step1">
+            <div class="fld">
+              <label>What do you need covered?</label>
+              <div class="opts">
+                <label class="opt"><input type="radio" name="insurance_type" value="Auto"><span>Auto</span></label>
+                <label class="opt"><input type="radio" name="insurance_type" value="Home"><span>Home</span></label>
+                <label class="opt"><input type="radio" name="insurance_type" value="Commercial"><span>Commercial</span></label>
+                <label class="opt"><input type="radio" name="insurance_type" value="Life"><span>Life</span></label>
+                <label class="opt"><input type="radio" name="insurance_type" value="Something else"><span>Something else</span></label>
+              </div>
+            </div>
+            <div class="fld">
+              <label>How soon do you need it?</label>
+              <div class="opts">
+                <label class="opt"><input type="radio" name="how_soon" value="Right away"><span>Right away</span></label>
+                <label class="opt"><input type="radio" name="how_soon" value="This week"><span>This week</span></label>
+                <label class="opt"><input type="radio" name="how_soon" value="This month"><span>This month</span></label>
+                <label class="opt"><input type="radio" name="how_soon" value="Just comparing"><span>Just comparing</span></label>
+              </div>
+            </div>
+            <button class="btn btn-primary btn-block" type="button" id="leadNext">Continue</button>
+          </div>
+
+          <div class="step2" style="display:none">
+            <div class="fld">
+              <label for="f_name">Your name</label>
+              <input id="f_name" name="name" autocomplete="name" placeholder="First and last">
+            </div>
+            <div class="row2">
+              <div class="fld">
+                <label for="f_phone">Phone</label>
+                <input id="f_phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(480) 555-0100">
+              </div>
+              <div class="fld">
+                <label for="f_email">Email <span style="font-weight:600;color:#93A1B5">optional</span></label>
+                <input id="f_email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@email.com">
+              </div>
+            </div>
+            <div class="fld">
+              <label>Best time to reach you</label>
+              <div class="opts">
+                <label class="opt"><input type="radio" name="best_time" value="Morning"><span>Morning</span></label>
+                <label class="opt"><input type="radio" name="best_time" value="Afternoon"><span>Afternoon</span></label>
+                <label class="opt"><input type="radio" name="best_time" value="Evening"><span>Evening</span></label>
+                <label class="opt"><input type="radio" name="best_time" value="Anytime"><span>Anytime</span></label>
+              </div>
+            </div>
+            <div class="fld">
+              <label for="f_notes">Anything we should know? <span style="font-weight:600;color:#93A1B5">optional</span></label>
+              <textarea id="f_notes" name="notes" rows="2" placeholder="Current carrier, renewal date, what you are trying to fix."></textarea>
+            </div>
+            <input class="hp" name="company_url" tabindex="-1" autocomplete="off" aria-hidden="true">
+            <div class="err" id="leadErr"></div>
+            <div style="display:flex;gap:10px;margin-top:4px">
+              <button class="btn btn-ghost" type="button" id="leadBack" style="flex:0 0 auto">Back</button>
+              <button class="btn btn-primary" type="submit" style="flex:1">Request my review</button>
+            </div>
+            <p class="fine">We use this only to contact you about coverage. No lists, no resale.</p>
+          </div>
+        </div>
+
+        <div class="done" id="leadDone">
+          <div class="tick">&#10003;</div>
+          <h3>Got it. You are in good hands.</h3>
+          <p>We will call you at the time you picked. If it is urgent, call us right now.</p>
+          <a class="call" href="tel:+14808132233">(480) 813-2233</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="strip">
+  <div class="wrap in">
+    <span><i></i>Free review, no fees</span>
+    <span><i></i>Multiple carriers compared</span>
+    <span><i></i>Local office in Gilbert</span>
+    <span><i></i>Claims help, not just a policy</span>
+  </div>
+</div>
+
+<footer class="ftr">
+  <div class="wrap in">
+    <span>Cardinal Insurance Group &middot; 2730 S Val Vista Dr, Bldg 6, Gilbert, Arizona</span>
+    <span><a href="tel:+14808132233">(480) 813-2233</a></span>
+  </div>
+</footer>
+
+<script src="cardinal-form.js"></script>
+</body>
+</html>
