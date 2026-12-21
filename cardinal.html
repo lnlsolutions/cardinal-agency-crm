@@ -162,67 +162,57 @@
 
     <form id="leadForm" data-source="site" novalidate>
       <div id="leadFormBody">
-        <div class="steps-dots"><i class="on"></i><i></i></div>
 
-        <div class="step1">
-          <div class="fld">
-            <label>What do you need covered?</label>
-            <div class="opts">
-              <label class="opt"><input type="radio" name="insurance_type" value="Auto"><span>Auto</span></label>
-              <label class="opt"><input type="radio" name="insurance_type" value="Home"><span>Home</span></label>
-              <label class="opt"><input type="radio" name="insurance_type" value="Commercial"><span>Commercial</span></label>
-              <label class="opt"><input type="radio" name="insurance_type" value="Life"><span>Life</span></label>
-              <label class="opt"><input type="radio" name="insurance_type" value="Something else"><span>Something else</span></label>
-            </div>
-          </div>
-          <div class="fld">
-            <label>How soon do you need it?</label>
-            <div class="opts">
-              <label class="opt"><input type="radio" name="how_soon" value="Right away"><span>Right away</span></label>
-              <label class="opt"><input type="radio" name="how_soon" value="This week"><span>This week</span></label>
-              <label class="opt"><input type="radio" name="how_soon" value="This month"><span>This month</span></label>
-              <label class="opt"><input type="radio" name="how_soon" value="Just comparing"><span>Just comparing</span></label>
-            </div>
-          </div>
-          <button class="btn btn-primary btn-block" type="button" id="leadNext">Continue</button>
-        </div>
-
-        <div class="step2" style="display:none">
+        <div class="row2">
           <div class="fld">
             <label for="f_name">Your name</label>
             <input id="f_name" name="name" autocomplete="name" placeholder="First and last">
           </div>
-          <div class="row2">
-            <div class="fld">
-              <label for="f_phone">Phone</label>
-              <input id="f_phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(480) 555-0100">
-            </div>
-            <div class="fld">
-              <label for="f_email">Email <span style="font-weight:600;color:#93A1B5">optional</span></label>
-              <input id="f_email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@email.com">
-            </div>
-          </div>
           <div class="fld">
-            <label>Best time to reach you</label>
-            <div class="opts">
-              <label class="opt"><input type="radio" name="best_time" value="Morning"><span>Morning</span></label>
-              <label class="opt"><input type="radio" name="best_time" value="Afternoon"><span>Afternoon</span></label>
-              <label class="opt"><input type="radio" name="best_time" value="Evening"><span>Evening</span></label>
-              <label class="opt"><input type="radio" name="best_time" value="Anytime"><span>Anytime</span></label>
-            </div>
+            <label for="f_phone">Phone</label>
+            <input id="f_phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(480) 555-0100">
           </div>
-          <div class="fld">
-            <label for="f_notes">Anything we should know? <span style="font-weight:600;color:#93A1B5">optional</span></label>
-            <textarea id="f_notes" name="notes" rows="2" placeholder="Current carrier, renewal date, what you are trying to fix."></textarea>
-          </div>
-          <input class="hp" name="company_url" tabindex="-1" autocomplete="off" aria-hidden="true">
-          <div class="err" id="leadErr"></div>
-          <div style="display:flex;gap:10px;margin-top:4px">
-            <button class="btn btn-ghost" type="button" id="leadBack" style="flex:0 0 auto">Back</button>
-            <button class="btn btn-primary" type="submit" style="flex:1">Request my review</button>
-          </div>
-          <p class="fine">We use this only to contact you about coverage. No lists, no resale.</p>
         </div>
+
+        <div class="fld">
+          <label>What do you need covered?</label>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="insurance_type" value="Auto"><span>Auto</span></label>
+            <label class="opt"><input type="radio" name="insurance_type" value="Home"><span>Home</span></label>
+            <label class="opt"><input type="radio" name="insurance_type" value="Commercial"><span>Commercial</span></label>
+            <label class="opt"><input type="radio" name="insurance_type" value="Life"><span>Life</span></label>
+            <label class="opt"><input type="radio" name="insurance_type" value="Something else"><span>Something else</span></label>
+          </div>
+        </div>
+
+        <div class="fld">
+          <label>Are you covered right now?</label>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="covered_now" value="Yes"><span>Yes</span></label>
+            <label class="opt"><input type="radio" name="covered_now" value="No"><span>No</span></label>
+            <label class="opt"><input type="radio" name="covered_now" value="Not sure"><span>Not sure</span></label>
+          </div>
+        </div>
+
+        <div class="fld" id="carrierWrap" style="display:none">
+          <label for="f_carrier">Who are you with now? <span style="font-weight:600;color:#93A1B5">optional</span></label>
+          <input id="f_carrier" name="current_carrier" placeholder="Carrier name">
+        </div>
+
+        <div class="fld">
+          <label>Best time to reach you</label>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="best_time" value="Morning"><span>Morning</span></label>
+            <label class="opt"><input type="radio" name="best_time" value="Afternoon"><span>Afternoon</span></label>
+            <label class="opt"><input type="radio" name="best_time" value="Evening"><span>Evening</span></label>
+            <label class="opt"><input type="radio" name="best_time" value="Anytime"><span>Anytime</span></label>
+          </div>
+        </div>
+
+        <input class="hp" name="company_url" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <div class="err" id="leadErr"></div>
+        <button class="btn btn-primary btn-block" type="submit" style="margin-top:6px">Get my free review</button>
+        <p class="fine">We use this only to contact you about coverage. No lists, no resale.</p>
       </div>
 
       <div class="done" id="leadDone">
