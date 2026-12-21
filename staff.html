@@ -5190,7 +5190,7 @@ window.gateSignIn=async function(){
       nb.innerHTML=html;
       if(b.classList.contains('on')) nb.classList.add('on');
       nb.addEventListener('click',function(){
-        try{ if(typeof _go==='function') _go(v); if(typeof tidy==='function') tidy(); }catch(e){}
+        try{ if(typeof go==='function') go(v); else if(window.go) window.go(v); if(typeof tidy==='function') tidy(); }catch(e){}
         [].slice.call(list.querySelectorAll('button')).forEach(function(x){x.classList.remove('on');});
         nb.classList.add('on');
         setTimeout(shutDrawer,120);
