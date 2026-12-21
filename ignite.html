@@ -4072,7 +4072,7 @@ function mailList(){
   }
   if(!MAIL_SEED.length){
     box.innerHTML=`<div class="note">${MAIL_ERR
-      ? 'Outlook is not connected yet. '+MAIL_ERR+'. Open the Users tab, then Connections, then Connect Outlook.'
+      ? MAIL_ERR+'. Users tab, then Connections, then Outlook 365 if it needs a fresh sign-in.'
       : 'Inbox is empty until you press Sync Outlook. Mail is read from the Microsoft 365 inbox only: junk, spam and deleted items never load.'}</div>`;
     return;
   }
