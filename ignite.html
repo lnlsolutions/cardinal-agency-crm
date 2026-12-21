@@ -2680,6 +2680,12 @@ function ignReply(q){
   return {text:'I can pull renewals, issue certificates and ID cards, check claims, payments and quotes, find coverage gaps, run commission numbers, look up any client, and draft or assign the follow-up.\n\nTry "who is behind on payment", "certificate for Tom Duffy", "what is leaking in campaigns", or a client name.'};
 }
 
+function ignPendingGet(){ try{ return JSON.parse(localStorage.getItem('ign_pending')||'null')||{to:'',subject:'',body:''}; }catch(e){ return {to:'',subject:'',body:''}; } }
+function ignPendingSet(p){ try{ localStorage.setItem('ign_pending',JSON.stringify(p||{to:'',subject:'',body:''})); }catch(e){} }
+function ignDraftText(p){
+  if(!p||!p.body) return '';
+  return '\n\nTo: '+(p.to||'')+(p.subject?'\nSubject: '+p.subject:'')+'\n\n'+p.body;
+}
 function ignSend(preset){
   const inp = document.getElementById('ignInput');
   const q = (preset !== undefined ? preset : (inp ? inp.value : '')).trim();
@@ -2689,16 +2695,33 @@ function ignSend(preset){
   IGN_TYPING = true;
   renderIgnite();
   var _t = ''; try { _t = localStorage.getItem('ig_token') || ''; } catch(e){}
-  fetch('https://superagent-c4c9cb88.base44.app/functions/cardinalAI', {
+  fetch('https://superagent-c4c9cb88.base44.app/functions/cardinalAgent', {
     method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
-    body: JSON.stringify({ action: 'ask', token: _t, question: q, context: ignContext() })
+    body: JSON.stringify({ token: _t, message: q, history: IGN_CHAT.slice(-8), pending: ignPendingGet() })
   }).then(function(r){ return r.json(); }).then(function(d){
     IGN_TYPING = false;
-    IGN_CHAT.push({ r: 'a', t: (d && d.ok) ? (d.answer || 'Nothing came back.') : ((d && d.error) || 'I could not reach the model.') });
-    if (d && d.ok) IGN_SAVED += 1;
+    if (!d || !d.ok) {
+      IGN_CHAT.push({ r: 'a', t: (d && d.error) || 'I could not reach the model.' });
+      renderIgnite(); return;
+    }
+    var say = d.say || 'Done.';
+    if (d.action === 'draft') {
+      ignPendingSet(d.pending || {});
+      IGN_CHAT.push({ r: 'a', t: say + ignDraftText(d.pending) + '\n\nSay "send it" when you are ready and I will send it.' });
+      toast('Draft ready. Say send it to send.');
+    } else if (d.action === 'sent') {
+      ignPendingSet({to:'',subject:'',body:''});
+      IGN_CHAT.push({ r: 'a', t: say });
+      toast('Sent to ' + (d.sent_to || 'them'));
+    } else {
+      if (d.pending) ignPendingSet(d.pending);
+      IGN_CHAT.push({ r: 'a', t: say });
+    }
+    IGN_SAVED += 1;
     renderIgnite();
     const box = document.getElementById('ignThread');
     if (box) box.scrollTop = box.scrollHeight;
+    try{ if(typeof igwOnView==='function') igwOnView(igwView()); }catch(e){}
   }).catch(function(e){
     IGN_TYPING = false;
     IGN_CHAT.push({ r: 'a', t: 'I could not reach the model. ' + String((e && e.message) || '') });
