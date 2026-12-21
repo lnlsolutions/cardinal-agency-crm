@@ -622,14 +622,14 @@ tbody tr:hover{background:#FFFFFF}
       <button data-v="capture"><span class="ic">◎</span><span>Capture &amp; reputation</span></button>
       <button data-v="brand"><span class="ic">◐</span><span>Projections</span></button>
     </nav>
-    <div class="sidefoot">Agency Ignite 360<br>Cardinal Insurance Group<br>Signed in as <b style="color:#fff">John Chleboun</b> · owner</div>
+    <div class="sidefoot">Agency Ignite 360<br>Cardinal Insurance Group<br>Signed in as <b style="color:#fff" id="sfWho">&#8212;</b> · <span id="sfRole">staff</span><br><button type="button" onclick="igSignOutAsk()" style="margin-top:9px;background:none;border:0;color:#9FC0FF;font-size:11px;font-weight:700;text-decoration:underline;cursor:pointer;padding:0">Sign out</button></div>
   </aside>
   <main class="main">
     <div class="top">
       <h1 id="ttl">Dashboard</h1><span class="sub" id="sub">Book of business at a glance</span>
       <div class="spacer"></div>
       <button class="btn sm ghost" onclick="queueSync('Epic nightly book sync started, 593 policies queued')">Sync Epic book</button>
-      <div class="avatar" title="John Chleboun">JC</div>
+      <div class="avatar" id="avatarBtn" title="Account" style="cursor:pointer" onclick="igSignOutAsk()">&#8212;</div>
       <button class="btn big blue" onclick="newQuote()">+ New quote</button>
     </div>
 
@@ -5710,7 +5710,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     });
     if(window.paintNavBook)window.paintNavBook();
 
-    function open(){panel.appendChild(nav);wrap.classList.add('on');document.documentElement.style.overflow='hidden';}
+    function open(){
+      panel.appendChild(nav);
+      var so=panel.querySelector('.navSignOut');
+      if(!so){ so=document.createElement('button'); so.type='button'; so.className='navSignOut';
+        so.textContent='Sign out';
+        so.style.cssText='margin:14px 4px 4px;padding:13px;border:1px solid #E2E8F1;border-radius:11px;'
+          +'background:#fff;color:#B42318;font-size:14px;font-weight:700;width:calc(100% - 8px);cursor:pointer';
+        so.onclick=function(){ if(window.igSignOutAsk) window.igSignOutAsk(); };
+      }
+      panel.appendChild(so);
+      wrap.classList.add('on');document.documentElement.style.overflow='hidden';}
     function shut(){if(next&&next.parentNode===home){home.insertBefore(nav,next);}else{home.appendChild(nav);}
       wrap.classList.remove('on');document.documentElement.style.overflow='';}
     btn.addEventListener('click',open);
@@ -5745,8 +5755,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       var d=await r.json();
       if(!d.ok) throw new Error(d.error||'Sign in failed');
       localStorage.setItem(KEY,d.token);
+      try{
+        if(d.user){ localStorage.setItem('ig_user',JSON.stringify(d.user)); }
+        else{
+          var mr=await fetch(FN,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'me',token:d.token})});
+          var md=await mr.json();
+          if(md&&md.user) localStorage.setItem('ig_user',JSON.stringify(md.user));
+        }
+      }catch(e){}
       var g=document.getElementById('gate'); if(g)g.remove();
       await loadEpic();
+      if(window.paintUser) window.paintUser();
     }catch(ex){
       var m=String(ex.message||'');
       err.textContent=(/wrong password/i.test(m)?'Password not accepted. Tap the eye to check what you typed.'
@@ -6197,4 +6216,35 @@ document.addEventListener('DOMContentLoaded',function(){
   }
   setTimeout(load,1200);
 })();
-</script></body></html>
+</script>
+<script>
+/* who is signed in, and a way out */
+window.igSignOut=function(){
+  try{localStorage.removeItem('ig_token');localStorage.removeItem('ig_user');}catch(e){}
+  window.__IGTOK='';
+  location.reload();
+};
+window.igSignOutAsk=function(){
+  var u=null; try{u=JSON.parse(localStorage.getItem('ig_user')||'null')}catch(e){}
+  var who=(u&&(u.name||u.email))?(u.name||u.email)+' ('+((u&&u.role)||'staff')+')':'this account';
+  if(confirm('Sign out of Agency Ignite 360?\n\nSigned in as '+who)) window.igSignOut();
+};
+window.paintUser=function(){
+  var u=null; try{u=JSON.parse(localStorage.getItem('ig_user')||'null')}catch(e){}
+  if(!u) return;
+  var name=String(u.name||u.email||'').trim();
+  var first=(name.split(/\s+/)[0]||'').trim();
+  var init=(name.split(/\s+/).map(function(w){return w.charAt(0);}).join('').slice(0,2)||'?').toUpperCase();
+  var av=document.getElementById('avatarBtn'); if(av){ av.textContent=init; av.title=name+' \u00b7 '+(u.role||'staff'); }
+  var w=document.getElementById('sfWho'); if(w) w.textContent=name;
+  var r=document.getElementById('sfRole'); if(r) r.textContent=(u.role||'staff');
+  if(first){
+    var walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null), n, hits=[];
+    while((n=walk.nextNode())){ if(n.nodeValue&&n.nodeValue.indexOf('Morning, John')>-1) hits.push(n); }
+    hits.forEach(function(t){ t.nodeValue=t.nodeValue.replace(/Morning, John/g,'Morning, '+first); });
+  }
+};
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',function(){if(window.paintUser)window.paintUser();});}
+else{setTimeout(function(){if(window.paintUser)window.paintUser();},300);}
+</script>
+</body></html>
