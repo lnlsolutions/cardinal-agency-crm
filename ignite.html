@@ -673,7 +673,7 @@ th{background:#FBFCFE;padding:9px 10px 8px}
     <div class="top">
       <h1 id="ttl">Dashboard</h1><span class="sub" id="sub">Book of business at a glance</span>
       <div class="spacer"></div>
-      <button class="btn sm ghost" onclick="queueSync('Epic nightly book sync started, 593 policies queued')">Sync Epic book</button>
+      <button class="btn sm ghost" onclick="queueSync('Epic pull requested')">Sync Epic book</button>
       <div class="avatar" id="avatarBtn" title="Account" style="cursor:pointer" onclick="igSignOutAsk()">&#8212;</div>
       <button class="btn big blue" onclick="newQuote()">+ New quote</button>
     </div>
@@ -1117,9 +1117,9 @@ th{background:#FBFCFE;padding:9px 10px 8px}
             <div class="body" style="padding:0"><table><thead><tr><th>Person</th><th class="num">Out</th><th class="num">In</th><th class="num">Connected</th><th class="num">Talk time</th><th class="num">Follow-ups open</th><th></th></tr></thead><tbody id="teamCallBody"></tbody></table></div>
             <div class="body"><div class="note" id="teamCallNote"></div></div></div>
           <div class="panel"><div class="head"><h2>Who can see what</h2></div><div class="body" style="padding:0"><table><thead><tr><th>Login</th><th>Board</th><th>Ad spend</th><th>Team pay</th></tr></thead><tbody>
+            <tr><td>Kelsey · grand master</td><td class="num"><span class="chip g">full</span></td><td class="num"><span class="chip g">yes</span></td><td class="num"><span class="chip g">yes</span></td></tr>
             <tr><td>John Chleboun · owner</td><td class="num"><span class="chip g">full</span></td><td class="num"><span class="chip g">yes</span></td><td class="num"><span class="chip g">yes</span></td></tr>
             <tr><td>Andrew Whitehead · producer</td><td class="num"><span class="chip g">full</span></td><td class="num"><span class="chip r">no</span></td><td class="num"><span class="chip n">own only</span></td></tr>
-            <tr><td>Dana R. · CSR</td><td class="num"><span class="chip n">service</span></td><td class="num"><span class="chip r">no</span></td><td class="num"><span class="chip r">no</span></td></tr>
           </tbody></table></div></div>
         </div>
       </div>
@@ -1482,20 +1482,7 @@ const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const daysOut=d=>Math.round((new Date(d)-TODAY)/86400000);
 const fmtDate=d=>new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric'});
 
-const CARRIERS=[
- {n:'Travelers',m:'api',st:'connected',rec:112,last:'8:04am'},
- {n:'Progressive',m:'api',st:'connected',rec:96,last:'8:04am'},
- {n:'Openly',m:'api',st:'connected',rec:24,last:'8:03am'},
- {n:'Safeco',m:'download',st:'connected',rec:78,last:'8:04am'},
- {n:'Nationwide',m:'download',st:'connected',rec:64,last:'8:04am'},
- {n:'Stillwater',m:'download',st:'connected',rec:31,last:'8:02am'},
- {n:'Chubb',m:'download',st:'connected',rec:42,last:'8:04am'},
- {n:'The Hartford',m:'download',st:'connected',rec:38,last:'8:01am'},
- {n:'Foremost',m:'portal',st:'vault login',rec:27,last:'8:00am'},
- {n:'Mercury',m:'portal',st:'vault login',rec:35,last:'7:58am'},
- {n:'Bristol West',m:'portal',st:'vault login',rec:29,last:'7:58am'},
- {n:'GAINSCO',m:'portal',st:'vault login',rec:17,last:'7:57am'}
-];
+const CARRIERS=[];
 const LINES=['Auto','Home','Umbrella','Commercial Auto','General Liability','Workers Comp','BOP','Renters'];
 const FIRST=['Jill','Marcus','Elena','Dwayne','Priya','Tom','Rosa','Caleb','Nina','Andre','Sofia','Grant','Yvonne','Hector','Lena','Owen','Tanya','Reggie','Marisol','Ellis','Bianca','Curtis','Dana','Pablo'];
 const LAST=['Nakamura','Whitfield','Ortiz','Brennan','Raman','Delgado','Kowalski','Mercer','Haddad','Boateng','Salazar','Pierce','Okafor','Villanueva','Sorensen','Duffy','Ferraro','Lindqvist','Cardenas','Boone','Ibarra','Hale','Whitaker','Nunez'];
@@ -1551,16 +1538,7 @@ TASKS=TASK_SEED.map((t,i)=>({id:'T'+(300+i),clientId:t[0],reason:t[1],due:t[2],o
 /* the owner and the producing agent carry their own work, so assignment has something to move */
 TASKS.forEach((t,i)=>{ if(i%5===0)t.owner='John Chleboun'; else if(i%5===1)t.owner='Andrew Whitehead'; });
 
-QUOTES=[
- ['C1024','Auto','Safeco',1240,'bound','Nov 21'],
- ['C1019','Home','Travelers',1890,'sent','Nov 22'],
- ['C1016','BOP','Openly',2140,'sent','Nov 20'],
- ['C1013','Umbrella','Chubb',410,'lost','Nov 14'],
- ['C1008','Auto','Progressive',1330,'bound','Nov 19'],
- ['C1002','Home','Safeco',1720,'sent','Nov 23'],
- ['C1022','Commercial Auto','Progressive',3910,'lost','Nov 11'],
- ['C1010','Renters','Foremost',290,'bound','Nov 18']
-].map((q,i)=>({id:'Q'+(900+i),clientId:q[0],line:q[1],carrier:q[2],premium:q[3],status:q[4],sent:q[5]}));
+QUOTES=[];
 
 const CAMPS=[];
 const CHANNELS=[];
@@ -1586,13 +1564,7 @@ function blankAds(){
 const ZIPS=[];
 const KEYWORDS=[];
 const CALLS=[];
-SYNCLOG=[
- ['08:04','Epic book import completed · 593 policies · 0 errors'],
- ['08:04','Travelers API pull · 112 records reconciled'],
- ['08:03','Progressive API pull · 96 records reconciled'],
- ['08:02','Stillwater download · 31 records, 1 address conflict'],
- ['07:57','GAINSCO portal session · 17 records']
-];
+SYNCLOG=[];
 const MAPPING=[];
 const CONFLICTS=[];
 const FORMS=[];
@@ -2567,15 +2539,7 @@ function igwSend(preset){
 
 const IGN_CHAT = [{r:'a', t:'Connecting to Cardinal\'s book from Epic...'}];
 const IGN_PROPOSALS = [];
-const IGN_AUDIT = [];
-const IGN_SOPS = [
-  ['Renewal handling','Review 45 days out. Re-shop if premium rises more than 12 percent. Never let a policy lapse over a billing question.'],
-  ['Certificates','Same day, always. Additional insured wording checked against the holder requirement before issue.'],
-  ['Client tone','First name, no jargon, one clear next step, sign as the producer. Never quote a limit that is not in the policy.'],
-  ['Escalation','Claims denials, cancellations and coverage disputes go to John before any reply is sent.'],
-  ['Cross-sell','One adjacent line per household per year. Never two in the same conversation.']
-];
-let IGN_SEQ = 1043, IGN_TYPING = false, IGN_SAVED = 47;
+let IGN_SEQ = 1043, IGN_TYPING = false, IGN_SAVED = 0;
 const ign$ = n => '$' + Math.round(n).toLocaleString();
 const ignName = id => { const c = byId(id); return c ? c.name : 'account'; };
 
@@ -2686,6 +2650,63 @@ function ignDraftText(p){
   if(!p||!p.body) return '';
   return '\n\nTo: '+(p.to||'')+(p.subject?'\nSubject: '+p.subject:'')+'\n\n'+p.body;
 }
+
+/* ---- the bot sees the whole dashboard: every tab's data, plus a map of every tab and button ---- */
+var IGN_TABS={
+ dash:'Dashboard: renewals due, payments due, premium, carriers, tasks and alerts at a glance',
+ ignite:'Ignite AI: this chat, the New leads queue and the approval list',
+ leads:'Leads: website and ad leads with score, coverage, carrier, best time. Buttons: All, Leads, Prospects, Due now, Lost, Add lead',
+ clients:'Clients: every account in Epic. Buttons: All, Renewing 60d, Payment due, Commercial, Lapsed',
+ quotes:'Quotes: quotes sent, bound or lost. Button: Rate across markets',
+ policies:'Policies: every policy with carrier, premium, dates. Buttons: All, Next 30/60/90 days, Payment due',
+ claims:'Claims: open, under review, closed. Buttons: All, Open, Under review, Closed, New claim',
+ payments:'Payments: who owes what, from the real book. Buttons: All, Due 30 days, Renewal 90, Lapsed, Active, Send secure payment link',
+ commissions:'Commissions: carrier statements. Buttons: All, Variance, Reconciled, Paid',
+ tasks:'Tasks: follow-ups and owners. Button: New task',
+ email:'Email: the signed-in person\'s Outlook. Buttons: Sync, AI queue, Compose, Templates',
+ messages:'Messages: internal team chat',
+ calls:'Calls and texts: Lightspeed. Buttons: Sync now, Template, Send',
+ campaigns:'Campaigns: ad sequences and scorecard. Needs Meta or Google connected',
+ growth:'Growth: ad spend, cost per lead, bound, close rate. Needs Meta or Google connected',
+ sync:'Data sync: Epic pull status. Buttons: Pull now, Field mapping, Export book',
+ security:'Security: controls and counts from the real book. Button: Export CSV',
+ access:'Users: John, Andrew, Kelsey and the Connections and keys panel (Kelsey only)',
+ team:'Team performance: calls and who can see what',
+ capture:'Capture and reputation: reviews and referral requests',
+ health:'Agency health: written summary of the book',
+ req:'Requirements: John\'s 22 requirements and what is built',
+ arch:'Architecture (Kelsey only)',
+ brand:'Projections: what the system saves and earns'
+};
+function ignDashFeed(){
+  var g=function(n){ try{ return (typeof window[n]!=='undefined'&&window[n])||eval('typeof '+n+"!=='undefined'?"+n+':null')||[]; }catch(e){ return []; } };
+  var C=[],P=[],T=[],CL=[],Q=[],L=[];
+  try{ C=CLIENTS||[]; }catch(e){} try{ P=POLICIES||[]; }catch(e){} try{ T=TASKS||[]; }catch(e){}
+  try{ CL=CLAIMS||[]; }catch(e){} try{ Q=QUOTES||[]; }catch(e){} try{ L=LEADS||[]; }catch(e){}
+  var nameOf={}; C.forEach(function(c){ nameOf[c.id]=c.name; });
+  var today=new Date().toISOString().slice(0,10);
+  var pol=P.map(function(p){ return [ (nameOf[p.clientId]||p.client||''), p.line||'', p.carrier||'', p.policy||p.number||'', Math.round(Number(p.premium)||0), (p.effective||'').slice(0,10), (p.renewal||p.expiration||'').slice(0,10), p.status||'' ]; });
+  pol.sort(function(a,b){ return String(b[5]).localeCompare(String(a[5])); });
+  var feed={
+    today:today,
+    signed_in: (function(){ try{ var u=JSON.parse(localStorage.getItem('ig_user')||'{}'); return (u.name||'')+' ('+(u.role||'')+')'; }catch(e){ return ''; } })(),
+    open_view: (typeof igwView==='function')?igwView():'',
+    totals:{clients:C.length,policies:P.length,premium:Math.round(P.reduce(function(s,p){return s+(Number(p.premium)||0);},0)),tasks_open:T.filter(function(t){return !t.done;}).length,claims:CL.length,quotes:Q.length,leads:L.length},
+    clients:C.map(function(c){ return [c.name,c.city||'',c.phone||'',c.email||'',c.polCount||0,c.nextRenewal||c.renewal||'']; }),
+    policies_columns:'client,line,carrier,policy,annual premium,effective,renews,status (newest first)',
+    policies:pol,
+    tasks:T.filter(function(t){return !t.done;}).slice(0,40).map(function(t){ return [t.reason,nameOf[t.clientId]||'',t.due||'',t.owner||'']; }),
+    claims:CL.slice(0,30).map(function(c){ return [nameOf[c.clientId]||'',c.type||c.kind||'',c.status||'',c.date||'']; }),
+    quotes:Q.slice(0,30).map(function(q){ return [nameOf[q.clientId]||'',q.line||'',q.carrier||'',q.premium||0,q.status||'']; }),
+    leads:L.slice(0,40).map(function(l){ return [l.name||l.n||'',l.phone||'',l.email||'',l.stage||l.st||'',l.score||'']; }),
+    mail:{ inbox:(typeof MAIL_SEED!=='undefined'?MAIL_SEED:[]).slice(0,25).map(function(m){ return [m.from,m.email||'',m.subject,m.time||'',m.unread?'unread':'']; }),
+           sent:(typeof MAILSENT!=='undefined'?MAILSENT:[]).slice(0,15).map(function(m){ return [m.to,m.subject,m.time||'']; }) },
+    connections_live:(LIVE_FACTS&&LIVE_FACTS.conns||[]).map(function(c){ return c.provider; }),
+    tabs:IGN_TABS
+  };
+  return feed;
+}
+
 function ignSend(preset){
   const inp = document.getElementById('ignInput');
   const q = (preset !== undefined ? preset : (inp ? inp.value : '')).trim();
@@ -2697,7 +2718,7 @@ function ignSend(preset){
   var _t = ''; try { _t = localStorage.getItem('ig_token') || ''; } catch(e){}
   fetch('https://superagent-c4c9cb88.base44.app/functions/cardinalAgent', {
     method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
-    body: JSON.stringify({ token: _t, message: q, history: IGN_CHAT.slice(-8), pending: ignPendingGet() })
+    body: JSON.stringify({ token: _t, message: q, history: IGN_CHAT.slice(-8), pending: ignPendingGet(), dash: (function(){ try{ return ignDashFeed(); }catch(e){ return null; } })() })
   }).then(function(r){ return r.json(); }).then(function(d){
     IGN_TYPING = false;
     if (!d || !d.ok) {
@@ -2713,6 +2734,9 @@ function ignSend(preset){
       ignPendingSet({to:'',subject:'',body:''});
       IGN_CHAT.push({ r: 'a', t: say });
       toast('Sent to ' + (d.sent_to || 'them'));
+    } else if (d.action === 'open') {
+      IGN_CHAT.push({ r: 'a', t: say });
+      try{ if(d.view && typeof go==='function') go(d.view); }catch(e){}
     } else if (d.action === 'text') {
       if (d.pending) ignPendingSet(d.pending);
       IGN_CHAT.push({ r: 'a', t: say + (d.text_body ? '\n\n' + d.text_body : '') });
@@ -3201,10 +3225,38 @@ function renderGrowth(){ if(!CHANNELS.length){blankAds();return;}
   document.getElementById('callBody').innerHTML=CALLS.map(c=>`<tr><td>${c[0]}</td><td style="font-size:11.5px">${c[1]}</td><td class="num">${c[2]}</td><td style="font-size:11.5px">${c[3]}</td></tr>`).join('');
 }
 
+
+/* ---- live facts for Sync and Security: everything below comes from the real book, never a literal ---- */
+var LIVE_FACTS={clients:0,policies:0,premium:0,lastPull:'',carriers:0,conns:[],loaded:false};
+function liveFactsLoad(){
+  var t=''; try{ t=localStorage.getItem('ig_token')||''; }catch(e){}
+  if(!t) return;
+  try{
+    var P=(typeof POLICIES!=='undefined')?POLICIES:[], C=(typeof CLIENTS!=='undefined')?CLIENTS:[];
+    LIVE_FACTS.clients=C.length; LIVE_FACTS.policies=P.length;
+    LIVE_FACTS.premium=Math.round(P.reduce(function(s,p){return s+(Number(p.premium)||0);},0));
+    LIVE_FACTS.carriers=new Set(P.map(function(p){return p.carrier;}).filter(Boolean)).size;
+  }catch(e){}
+  fetch('https://superagent-c4c9cb88.base44.app/functions/igniteApi',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+    body:JSON.stringify({action:'pulls',token:t})}).then(function(r){return r.json();}).then(function(d){
+      var p=(d&&d.pulls&&d.pulls[0])||null;
+      LIVE_FACTS.lastPull=p?(p.finished_at||p.started_at||''):'';
+      LIVE_FACTS.pulls=(d&&d.pulls)||[];
+      return fetch('https://superagent-c4c9cb88.base44.app/functions/cardinalConnect',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+        body:JSON.stringify({action:'list',token:t})});
+    }).then(function(r){return r.json();}).then(function(d){
+      LIVE_FACTS.conns=((d&&(d.items||d.connections||d.rows))||[]).filter(function(x){return x.status==='connected';});
+      LIVE_FACTS.loaded=true;
+      try{ if(document.getElementById('v-sync').classList.contains('on')) renderSync(); }catch(e){}
+      try{ if(document.getElementById('v-security').classList.contains('on')) renderSecurity(); }catch(e){}
+    }).catch(function(){ LIVE_FACTS.loaded=true; });
+}
+function liveWhen(iso){ if(!iso) return 'no pull yet'; try{ return new Date(iso).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }catch(e){ return iso; } }
+
 /* ---------- sync ---------- */
 function renderSync(){
-  const k=[['Epic book sync','Nightly','last import 8:04am','up'],['Policies reconciled',593,'0 errors',''],
-    ['Carrier connections',12,'8 download or API, 4 portal',''],['Needs review',CONFLICTS.length,'address and entity conflicts','dn']];
+  const k=[['Epic book sync',LIVE_FACTS.lastPull?'Connected':'Not pulled yet','last pull: '+liveWhen(LIVE_FACTS.lastPull),LIVE_FACTS.lastPull?'up':''],['Policies in the book',LIVE_FACTS.policies,LIVE_FACTS.clients+' clients, read only from Epic',''],
+    ['Carrier feeds',LIVE_FACTS.carriers,LIVE_FACTS.carriers?'named in the Epic feed':'Epic returns no carrier names yet',''],['Needs review',CONFLICTS.length,'address and entity conflicts',CONFLICTS.length?'dn':'']];
   document.getElementById('syncKpis').innerHTML=k.map(x=>`<div class="card"><div class="lab">${x[0]}</div><div class="val">${x[1]}</div><div class="delta ${x[3]}">${x[2]}</div></div>`).join('');
   document.getElementById('syncLog').innerHTML=SYNCLOG.map(s=>`<div class="ev"><b>${s[1]}</b><div class="w">${s[0]}</div></div>`).join('');
   document.getElementById('carrierBody').innerHTML=CARRIERS.map(c=>`<tr><td><b>${c.n}</b></td>
@@ -3218,16 +3270,16 @@ function renderSync(){
     <td style="font-size:11.5px">${f[3]}</td><td><span class="chip g">live</span></td></tr>`).join('');
 }
 function syncNow(){
-  SYNCLOG.unshift([new Date().toTimeString().slice(0,5),'Manual pull requested · Epic book import queued, 593 policies']);
+  SYNCLOG.unshift([new Date().toTimeString().slice(0,5),'Manual Epic pull requested']);
   log('Manual Epic book sync requested');
-  toast('Epic book import queued · 593 policies');
+  toast('Epic pull requested');
   renderSync();
 }
 
 /* ---------- security ---------- */
 function renderSecurity(){
-  const k=[['Synthetic data','100%','no real policyholder records',''],['Credentials in browser','0','vault holds all 12','up'],
-    ['Audit events today','214','every view, export and bind',''],['Roles enforced',4,'owner, producer, CSR, read only','']];
+  const k=[['Real client records',LIVE_FACTS.clients,'live from Epic, no sample data',''],['Credentials in browser','0',(LIVE_FACTS.conns.length||0)+' connected, held server side','up'],
+    ['Policies on file',LIVE_FACTS.policies,'$'+LIVE_FACTS.premium.toLocaleString()+' annual premium',''],['Roles enforced',3,'grand master, owner, staff','']];
   document.getElementById('secKpis').innerHTML=k.map(x=>`<div class="card"><div class="lab">${x[0]}</div><div class="val">${x[1]}</div><div class="delta ${x[3]}">${x[2]}</div></div>`).join('');
   const sec=[['Tenant isolation','Each agency gets its own partition. White-label deployments share no records or indexes.'],
     ['No credentials in the browser','Carrier logins live in an encrypted server-side vault. The browser only receives data.'],
@@ -3281,7 +3333,7 @@ function pickupQuote(){
   try{const raw=localStorage.getItem('ignite_quote');
     if(raw){localStorage.removeItem('ignite_quote');ingestQuote(JSON.parse(raw));}}catch(e){}
 }
-function renderAll(){pickupQuote();try{ mailBoot(); }catch(e){}renderDash();renderClients();renderLeads();renderQuotes();renderPolicies();renderTasks();renderEmail();renderMessages();renderClaims();renderPayments();renderComms();renderAccess();renderTeam();renderCampaigns();renderGrowth();renderSync();renderSecurity();renderProjections();}
+function renderAll(){try{ liveFactsLoad(); }catch(e){}pickupQuote();try{ mailBoot(); }catch(e){}renderDash();renderClients();renderLeads();renderQuotes();renderPolicies();renderTasks();renderEmail();renderMessages();renderClaims();renderPayments();renderComms();renderAccess();renderTeam();renderCampaigns();renderGrowth();renderSync();renderSecurity();renderProjections();}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
 document.querySelectorAll('#clientFilters button').forEach(b=>b.onclick=()=>setClientFilter(b.dataset.f));
 document.querySelectorAll('#polFilters button').forEach(b=>b.onclick=()=>setPolFilter(b.dataset.f));
@@ -3857,8 +3909,8 @@ function renderGrowth(){ if(!CHANNELS.length){blankAds();return;}
 }
 /* ---- sync ---- */
 function renderSync(){
-  const k=[['Epic book sync','Nightly','last import 8:04am','up'],['Policies reconciled',593,'0 errors',''],
-    ['Carrier connections',CARRIERS.length,'8 download or API, 4 portal',''],['Needs review',CONFLICTS.length,'address and entity conflicts','dn']];
+  const k=[['Epic book sync',LIVE_FACTS.lastPull?'Connected':'Not pulled yet','last pull: '+liveWhen(LIVE_FACTS.lastPull),LIVE_FACTS.lastPull?'up':''],['Policies in the book',LIVE_FACTS.policies,LIVE_FACTS.clients+' clients, read only from Epic',''],
+    ['Carrier feeds',LIVE_FACTS.carriers,LIVE_FACTS.carriers?'named in the Epic feed':'Epic returns no carrier names yet',''],['Needs review',CONFLICTS.length,'address and entity conflicts',CONFLICTS.length?'dn':'']];
   document.getElementById('syncKpis').innerHTML=k.map(x=>`<div class="card"><div class="lab">${x[0]}</div><div class="val">${x[1]}</div><div class="delta ${x[3]}">${x[2]}</div></div>`).join('');
   document.getElementById('syncLog').innerHTML=SYNCLOG.map(s=>`<div class="ev"><b>${s[1]}</b><div class="w">${s[0]}</div></div>`).join('');
   document.getElementById('carrierBody').innerHTML=CARRIERS.map((c,i)=>`<tr><td><b>${c.n}</b></td>
@@ -3896,15 +3948,15 @@ function saveMapping(i){
   toast('Mapping saved');
 }
 function syncNow(){
-  SYNCLOG.unshift([now(),'Manual pull requested · Epic book import queued, 593 policies']);
+  SYNCLOG.unshift([now(),'Manual Epic pull requested']);
   act(null,'sync','Manual Epic book sync requested');
   renderSync();
-  toast('Epic book import queued · 593 policies');
+  toast('Epic pull requested');
 }
 /* ---- security ---- */
 function renderSecurity(){
-  const k=[['Synthetic data','100%','no real policyholder records',''],['Credentials in browser','0','vault holds all 12','up'],
-    ['Audit events today','214','every view, export and bind',''],['Roles enforced',4,'owner, producer, CSR, read only','']];
+  const k=[['Real client records',LIVE_FACTS.clients,'live from Epic, no sample data',''],['Credentials in browser','0',(LIVE_FACTS.conns.length||0)+' connected, held server side','up'],
+    ['Policies on file',LIVE_FACTS.policies,'$'+LIVE_FACTS.premium.toLocaleString()+' annual premium',''],['Roles enforced',3,'grand master, owner, staff','']];
   document.getElementById('secKpis').innerHTML=k.map(x=>`<div class="card"><div class="lab">${x[0]}</div><div class="val">${x[1]}</div><div class="delta ${x[3]}">${x[2]}</div></div>`).join('');
   const sec=[['Tenant isolation','Each agency gets its own partition. White-label deployments share no records or indexes.'],
     ['No credentials in the browser','Carrier logins live in an encrypted server-side vault. The browser only receives data.'],
@@ -4399,12 +4451,7 @@ function mailFilter(f,el){
 /* ================= MESSAGES + VIDEO ================= */
 const TEAM=[];
 const TEAMCHANS=[];
-const MEETINGS=[
-  {t:'Daily huddle',when:'Today 8:30 AM',who:'Whole team · 12 min',live:1},
-  {t:'Renewal review, next 30 days',when:'Today 11:00 AM',who:'Cardinal team',live:0},
-  {t:'John Chleboun, platform walkthrough',when:'Today 2:00 PM',who:'Kelsey, John · external',live:0},
-  {t:'Carrier integration standup',when:'Tomorrow 9:00 AM',who:'Kelsey, Steve',live:0}
-];
+const MEETINGS=[];
 let CH=0, IN_CALL=false, CALL_T=0, CALL_H=null, MUTED=false, CAM=false;
 /* ---------- internal team messenger: direct messages, channels, handoffs, teammate activity ---------- */
 function handoffs(){try{return JSON.parse(localStorage.getItem('ignite_handoffs_v1')||'[]')}catch(e){return []}}
@@ -4418,9 +4465,7 @@ const MSG_THREADS=(()=>{
   const dms=TEAM.filter(p=>p.n!==CURRENT_USER).map(p=>({id:'dm|'+p.n,kind:'dm',n:p.n,d:p.r,msgs:[]}));
   const chans=TEAMCHANS.filter(c=>!String(c.id).startsWith('dm-')).map(c=>({id:'ch|'+c.id,kind:'ch',n:c.n,d:c.d,msgs:(c.msgs||[]).slice()}));
   const all=dms.concat(chans);
-  if(dms[0])dms[0].msgs=[{w:dms[0].n,t:'7:58 AM',x:'Morning. Anything on the board I should pick up before the ten o\'clock?'},
-    {w:CURRENT_USER,t:'8:02 AM',x:'Check the quote desk, two are waiting on carrier answers.'}];
-  return all;
+    return all;
 })();
 let MSG_CUR=TEAMCHANS.length?('ch|'+TEAMCHANS[0].id):(MSG_THREADS[0]?MSG_THREADS[0].id:''), PERSON_SEL=null;
 function threadById(id){return MSG_THREADS.find(t=>t.id===id)}
