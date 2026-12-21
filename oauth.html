@@ -21,7 +21,7 @@ button{background:var(--blue);color:#fff;border:0;border-radius:10px;padding:12p
   <p id="sub">Reading what Microsoft sent back.</p>
   <pre id="out" hidden></pre>
   <button id="copy" hidden type="button">Copy</button>
-  <div class="note">This page is the approved return address for the Cardinal Office Manager app. It only shows what Microsoft handed back. Nothing is saved here and no password is ever typed on this page.</div>
+  <div class="note">This page is the approved return address for the Cardinal Office Manager app. It exchanges the one-time code with Microsoft and stores the mailbox connection on the server. No password is ever typed on this page.</div>
 </div>
 <script>
 (function(){
@@ -61,17 +61,38 @@ button{background:var(--blue);color:#fff;border:0;border-radius:10px;padding:12p
   }
 
   if (code) {
-    show('good', 'SIGN-IN RECEIVED', 'Microsoft returned a sign-in code',
-      'The redirect works. This confirms the app registration is pointed at the right place.');
-    out.hidden = false;
-    out.textContent = 'code: ' + code.slice(0, 24) + '...' + code.slice(-8) + '\n\nlength: ' + code.length;
-    copy.hidden = false;
-    copy.onclick = function(){
-      navigator.clipboard.writeText(code).then(function(){
-        copy.textContent = 'Copied';
-        setTimeout(function(){ copy.textContent = 'Copy'; }, 1500);
-      });
-    };
+    var tok = '';
+    try { tok = localStorage.getItem('ig_token') || ''; } catch(e){}
+    if (!tok) {
+      show('bad', 'SIGN IN FIRST', 'Sign in to the dashboard first',
+        'Microsoft approved the sign-in, but this browser has no Cardinal session. Open the dashboard, sign in, then press Connect Outlook again.');
+      out.hidden = false;
+      out.textContent = 'code received but no dashboard session in this browser';
+      return;
+    }
+    show('good', 'FINISHING', 'Connecting your mailbox',
+      'Microsoft returned a sign-in code. Exchanging it for access now.');
+    fetch('https://superagent-c4c9cb88.base44.app/functions/cardinalMail', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: JSON.stringify({ action: 'exchange', token: tok, code: code,
+        redirect_uri: location.origin + location.pathname })
+    }).then(function(r){ return r.json(); }).then(function(d){
+      if (d && d.ok) {
+        show('good', 'CONNECTED', 'Mailbox connected',
+          (d.mailbox || 'Your mailbox') + ' is now linked. Inbox only: junk, spam and deleted items are never read.');
+        out.hidden = false;
+        out.textContent = 'mailbox: ' + (d.mailbox || '') + '\nrefresh token: stored on the server\n\nYou can close this page and press Sync in Email.';
+        copy.hidden = true;
+      } else {
+        show('bad', 'NOT CONNECTED', 'Microsoft did not accept the exchange',
+          (d && d.error) || 'No reason given. Try Connect Outlook again from Connections.');
+        out.hidden = false;
+        out.textContent = 'error: ' + ((d && d.error) || 'unknown');
+      }
+    }).catch(function(e){
+      show('bad', 'NOT CONNECTED', 'Could not reach the server', String(e && e.message || e));
+    });
     return;
   }
 
