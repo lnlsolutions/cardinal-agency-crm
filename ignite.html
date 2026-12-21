@@ -6100,7 +6100,7 @@ var CONN_DEFS={
     {k:'client_secret',label:'OAuth client secret',secret:true},
     {k:'refresh_token',label:'Refresh token',secret:true}]},
   outlook:{title:'Outlook 365',hint:'Microsoft 365 mail for you and each employee. Enter the app registration once, then each person signs in with their own mailbox.',fields:[
-    {k:'tenant_id',label:'Directory (tenant) ID',ph:'from the Azure app registration'},
+    {k:'tenant_id',label:'Directory (tenant) ID',ph:'organizations (recommended, works for any Microsoft 365 tenant)'},
     {k:'client_id',label:'Application (client) ID'},
     {k:'client_secret',label:'Client secret',secret:true},
     {k:'mailbox',label:'Your mailbox',ph:'name@cardinalinsurancegrp.com'},
@@ -6140,6 +6140,7 @@ function connCard(key,def,row){
     '<div class="body"><div class="s" style="margin-bottom:10px">'+def.hint+'</div>'+inputs+detail+
     '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'+
     '<button class="btn blue sm" onclick="connSave(\''+key+'\')">Save</button>'+
+    (key==='outlook'?'<button class="btn blue sm" onclick="connConnectOutlook()">Connect Outlook</button>':'')+
     '<button class="btn sm" onclick="connTest(\''+key+'\')">Test</button>'+
     (row?'<button class="btn sm" onclick="connRemove(\''+key+'\')">Remove</button>':'')+
     '</div></div></div>';
@@ -6216,6 +6217,26 @@ function connSave(provider){
     loadConnections();
     if(typeof toast==='function') toast(CONN_DEFS[provider].title+' saved');
   });
+}
+
+function connConnectOutlook(){
+  if(!CONN_ACK['outlook']){ connAskBusiness('outlook'); return; }
+  var v=connGather('outlook');
+  if(!v.client_id||!v.client_secret){ alert('Save the Application (client) ID and the Client secret first.'); return; }
+  v.ack_business_only='yes';
+  v.exclude_folders='Junk Email, Spam, Deleted Items, RSS Feeds';
+  var t=''; try{ t=localStorage.getItem('ig_token')||''; }catch(e){}
+  if(!t){ alert('Sign in to the dashboard again first.'); return; }
+  connPost({action:'save',provider:'outlook',values:v}).then(function(j){
+    if(!j.ok){ alert(j.error||'Could not save the app registration first.'); return; }
+    return fetch('https://superagent-c4c9cb88.base44.app/functions/cardinalMail',{
+      method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+      body:JSON.stringify({action:'connect',token:t,redirect_uri:'https://lnlsolutions.github.io/cardinal-agency-crm/oauth.html'})
+    }).then(function(r){return r.json();}).then(function(d){
+      if(!d||!d.ok){ alert((d&&d.error)||'Could not start the Microsoft sign-in.'); return; }
+      location.href=d.url;
+    });
+  }).catch(function(){ alert('Could not reach the server.'); });
 }
 
 function connTest(provider){
