@@ -6016,7 +6016,7 @@ function connPost(payload){
 }
 
 var CONN_DEFS={
-  ai_model:{title:'AI model',hint:'The key that lets the back office AI manager read mail, draft replies and run office work. Anthropic, OpenAI or Google.',fields:[
+  ai_model:{title:'AI model',hint:'The key that lets the back office AI manager read, draft and act. Vendors: anthropic, openai, google, groq, openrouter.',fields:[
     {k:'vendor',label:'Vendor',ph:'anthropic, openai or google'},
     {k:'api_key',label:'API key',secret:true,ph:'sk-ant-...'},
     {k:'model',label:'Model',ph:'claude-sonnet-4-5'}]},
