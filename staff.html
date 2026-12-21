@@ -775,6 +775,13 @@ tbody tr:hover{background:#FFFFFF}
     </section>
 
     <section class="view" id="v-access">
+      <div class="panel" id="connPanel" data-scope="mailbox">
+        <div class="head"><h2>Connections</h2><div class="spacer"></div>
+          <span class="chip n" id="connState">checking</span>
+          <button class="btn sm" onclick="loadConnections()">Refresh</button></div>
+        <div class="body" id="connWrap"><div class="note" style="margin:0">Loading connections…</div></div>
+      </div>
+
       <div class="cards" id="accKpis"></div>
       <div class="panel"><div class="head"><h2>Cardinal users</h2><div class="spacer"></div><span class="chip n">role set before first sign-in</span>
         <button class="btn blue sm" onclick="inviteUser()">Invite user</button></div>
@@ -1472,13 +1479,17 @@ const CAMPS=[
  {name:'Cross-sell gap',trig:'Auto only, no home policy',steps:3,enrolled:31,sent:87,reply:14,bound:6,
   detail:['D0 · Email · Bundle savings estimate','D4 · SMS · Two minute bundle quote','D10 · Call task · Producer follow-up']}
 ];
-const CHANNELS=[
- {ch:'Google Ads',spend:2400,leads:38,quotes:21,bound:9,prem:1490},
- {ch:'Meta',spend:1800,leads:44,quotes:17,bound:6,prem:1180},
- {ch:'Local Services',spend:1100,leads:19,quotes:12,bound:7,prem:1620},
- {ch:'Website / SEO',spend:900,leads:16,quotes:9,bound:4,prem:1710},
- {ch:'Referral',spend:300,leads:12,quotes:10,bound:6,prem:2040}
-];
+const CHANNELS=[];
+const ADS_EMPTY='Connect Meta Ads or Google Ads in Connections to see live spend, leads and cost per lead.';
+function blankAds(){
+  var g=document.getElementById('growthKpis');
+  if(g) g.innerHTML='<div class="kpi"><div class="k">Ad spend, month</div><div class="v">\u2014</div><div class="s">no ad account connected</div></div>';
+  var c=document.getElementById('chanBody');
+  if(c) c.innerHTML='<tr><td colspan="8" style="text-align:center;color:#6B7A90;padding:18px">'+ADS_EMPTY+'</td></tr>';
+  var z=document.getElementById('zipBody');
+  if(z) z.innerHTML='<tr><td colspan="6" style="text-align:center;color:#6B7A90;padding:18px">'+ADS_EMPTY+'</td></tr>';
+}
+
 const ZIPS=[['85234','Gilbert',22,9],['85205','Mesa',17,5],['85225','Chandler',14,6],['85236','Higley',11,4],['85142','Queen Creek',9,4],['85254','Scottsdale',6,3]];
 const KEYWORDS=[
  ['insurance agent gilbert az',1900,2,1],['home insurance mesa az',1300,4,-1],['commercial auto insurance phoenix',880,7,3],
@@ -2297,7 +2308,7 @@ function showCamp(i){
 }
 
 /* ---------- growth ---------- */
-function renderGrowth(){
+function renderGrowth(){ if(typeof CHANNELS!=='undefined'&&!CHANNELS.length){blankAds();return;}
   const spend=CHANNELS.reduce((s,c)=>s+c.spend,0),leads=CHANNELS.reduce((s,c)=>s+c.leads,0),bound=CHANNELS.reduce((s,c)=>s+c.bound,0);
   const revenue=CHANNELS.reduce((s,c)=>s+c.bound*c.prem,0);
   const k=[['Ad spend, month',money(spend),'five channels',''],['Leads captured',leads,'blended CPL '+money(spend/leads),''],
@@ -2810,7 +2821,7 @@ function setRange(r){
   renderGrowth();
   toast('Showing '+(r==='q'?'the quarter':r==='y'?'the year':'this month'));
 }
-function renderGrowth(){
+function renderGrowth(){ if(typeof CHANNELS!=='undefined'&&!CHANNELS.length){blankAds();return;}
   const mult=PROJ_RANGE==='q'?3:PROJ_RANGE==='y'?12:1;
   const label=PROJ_RANGE==='q'?'quarter':PROJ_RANGE==='y'?'year':'month';
   const spend=CHANNELS.reduce((s,c)=>s+c.spend,0)*mult,leads=CHANNELS.reduce((s,c)=>s+c.leads,0)*mult,bound=CHANNELS.reduce((s,c)=>s+c.bound,0)*mult;
@@ -5264,5 +5275,136 @@ window.gateSignIn=async function(){
   setTimeout(merge,1500);
   setTimeout(merge,7000);
 })();
+</script>
+
+<script>
+/* ---------- Connections: Meta, Google Ads, mailboxes, Telnyx ---------- */
+var CONN_API='https://superagent-c4c9cb88.base44.app/functions/cardinalConnect';
+var CONN_CACHE={};
+
+function connTok(){ try{ return localStorage.getItem('ig_token')||''; }catch(e){ return ''; } }
+
+function connPost(payload){
+  return fetch(CONN_API,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(Object.assign({token:connTok()},payload))}).then(function(r){return r.json();});
+}
+
+var CONN_DEFS={
+  meta_ads:{title:'Meta Ads',hint:'Powers spend, cost per lead and campaign results.',fields:[
+    {k:'ad_account_id',label:'Ad account ID',ph:'act_1234567890'},
+    {k:'access_token',label:'Access token',secret:true,ph:'EAAG...'},
+    {k:'pixel_id',label:'Pixel ID',ph:'optional'}]},
+  google_ads:{title:'Google Ads',hint:'Needs a developer token and an OAuth refresh token.',fields:[
+    {k:'customer_id',label:'Customer ID',ph:'123-456-7890'},
+    {k:'developer_token',label:'Developer token',secret:true},
+    {k:'client_id',label:'OAuth client ID'},
+    {k:'client_secret',label:'OAuth client secret',secret:true},
+    {k:'refresh_token',label:'Refresh token',secret:true}]},
+  gmail:{title:'My Gmail',hint:'Your own mailbox. Only you see this row.',fields:[
+    {k:'mailbox',label:'Gmail address',ph:'name@cardinalinsurancegrp.com'},
+    {k:'app_password',label:'App password',secret:true,ph:'16 characters'},
+    {k:'client_id',label:'OAuth client ID',ph:'optional'},
+    {k:'client_secret',label:'OAuth client secret',secret:true,ph:'optional'},
+    {k:'refresh_token',label:'Refresh token',secret:true,ph:'optional'}]},
+  outlook:{title:'My Outlook',hint:'Your own mailbox. Only you see this row.',fields:[
+    {k:'mailbox',label:'Outlook address',ph:'name@cardinalinsurancegrp.com'},
+    {k:'tenant_id',label:'Tenant ID',ph:'common'},
+    {k:'client_id',label:'App client ID'},
+    {k:'client_secret',label:'App client secret',secret:true},
+    {k:'refresh_token',label:'Refresh token',secret:true}]},
+  telnyx:{title:'Telnyx texting',hint:'Sends the automated follow up texts.',fields:[
+    {k:'api_key',label:'API key',secret:true},
+    {k:'messaging_profile_id',label:'Messaging profile ID'},
+    {k:'phone_number',label:'Sending number',ph:'+14805550100'}]}
+};
+
+function connEsc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+function connCard(key,def,row){
+  var scope=document.getElementById('connPanel').getAttribute('data-scope')||'all';
+  if(scope==='mailbox' && ['meta_ads','google_ads','telnyx'].indexOf(key)>-1) return '';
+  var f=(row&&row.fields)||{};
+  var st=(row&&row.status)||'empty';
+  var cls=st==='connected'?'ok':(st==='error'?'bad':'n');
+  var label=st==='connected'?'Connected':(st==='error'?'Error':(st==='saved'?'Saved, not tested':'Not connected'));
+  var detail=(row&&row.detail)?'<div class="s" style="color:'+(st==='error'?'#B42318':'#5A6A82')+';margin-top:4px">'+connEsc(row.detail)+'</div>':'';
+  var inputs=def.fields.map(function(fd){
+    var val=f[fd.k]||'';
+    return '<div class="fld" style="margin-bottom:8px"><label style="font-size:11px;font-weight:700;color:#5A6A82;text-transform:uppercase;letter-spacing:.05em">'+fd.label+'</label>'+
+      '<div style="display:flex;gap:6px"><input data-conn="'+key+'" data-k="'+fd.k+'" '+(fd.secret?'type="password"':'')+
+      ' placeholder="'+connEsc(fd.ph||'')+'" value="'+connEsc(val)+'" style="flex:1;padding:9px 10px;border:1px solid #E2E8F1;border-radius:8px;font-size:13px">'+
+      (fd.secret?'<button type="button" class="btn sm" onclick="connEye(this)" title="Show or hide">show</button>':'')+'</div></div>';
+  }).join('');
+  return '<div class="panel" style="margin-bottom:10px"><div class="head"><h2 style="font-size:13.5px">'+def.title+'</h2>'+
+    '<div class="spacer"></div><span class="chip '+cls+'">'+label+'</span></div>'+
+    '<div class="body"><div class="s" style="margin-bottom:10px">'+def.hint+'</div>'+inputs+detail+
+    '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'+
+    '<button class="btn blue sm" onclick="connSave(\''+key+'\')">Save</button>'+
+    '<button class="btn sm" onclick="connTest(\''+key+'\')">Test</button>'+
+    (row?'<button class="btn sm" onclick="connRemove(\''+key+'\')">Remove</button>':'')+
+    '</div></div></div>';
+}
+
+function connEye(btn){
+  var inp=btn.parentNode.querySelector('input');
+  inp.type=inp.type==='password'?'text':'password';
+  btn.textContent=inp.type==='password'?'show':'hide';
+}
+
+function loadConnections(){
+  var wrap=document.getElementById('connWrap'); if(!wrap) return;
+  var state=document.getElementById('connState');
+  if(!connTok()){ wrap.innerHTML='<div class="note" style="margin:0">Sign in to manage connections.</div>'; return; }
+  connPost({action:'list'}).then(function(j){
+    if(!j.ok){ wrap.innerHTML='<div class="note" style="margin:0">'+connEsc(j.error||'Could not load.')+'</div>'; return; }
+    CONN_CACHE={};
+    (j.connections||[]).forEach(function(c){ CONN_CACHE[c.provider]=c; });
+    var keys=Object.keys(CONN_DEFS);
+    var html=keys.map(function(k){ return connCard(k,CONN_DEFS[k],CONN_CACHE[k]); }).join('');
+    wrap.innerHTML=html||'<div class="note" style="margin:0">No connections available.</div>';
+    var live=(j.connections||[]).filter(function(c){return c.status==='connected';}).length;
+    if(state) state.textContent=live+' connected';
+  }).catch(function(){ wrap.innerHTML='<div class="note" style="margin:0">Network error loading connections.</div>'; });
+}
+
+function connGather(provider){
+  var vals={}; var inputs=document.querySelectorAll('input[data-conn="'+provider+'"]');
+  for(var i=0;i<inputs.length;i++){ vals[inputs[i].getAttribute('data-k')]=inputs[i].value; }
+  return vals;
+}
+
+function connSave(provider){
+  connPost({action:'save',provider:provider,values:connGather(provider)}).then(function(j){
+    if(!j.ok){ alert(j.error||'Could not save.'); return; }
+    loadConnections();
+    if(typeof toast==='function') toast(CONN_DEFS[provider].title+' saved');
+  });
+}
+
+function connTest(provider){
+  connPost({action:'test',provider:provider}).then(function(j){
+    loadConnections();
+    if(typeof toast==='function') toast(j.ok?('Connected: '+(j.detail||'')):('Failed: '+(j.detail||j.error||'')));
+    else alert(j.ok?('Connected: '+(j.detail||'')):('Failed: '+(j.detail||j.error||'')));
+  });
+}
+
+function connRemove(provider){
+  if(!confirm('Remove the saved '+CONN_DEFS[provider].title+' credentials?')) return;
+  connPost({action:'remove',provider:provider}).then(function(){ loadConnections(); });
+}
+
+document.addEventListener('DOMContentLoaded',function(){
+  setTimeout(loadConnections,1200);
+  document.querySelectorAll('.navi button, .navClone button').forEach(function(b){
+    b.addEventListener('click',function(){
+      setTimeout(function(){
+        var v=document.getElementById('v-access');
+        if(v && v.classList.contains('active')) loadConnections();
+      },150);
+    });
+  });
+});
 </script>
 </body></html>
