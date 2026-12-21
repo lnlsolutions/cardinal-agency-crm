@@ -3254,7 +3254,7 @@ function pickupQuote(){
   try{const raw=localStorage.getItem('ignite_quote');
     if(raw){localStorage.removeItem('ignite_quote');ingestQuote(JSON.parse(raw));}}catch(e){}
 }
-function renderAll(){pickupQuote();renderDash();renderClients();renderLeads();renderQuotes();renderPolicies();renderTasks();renderEmail();renderMessages();renderClaims();renderPayments();renderComms();renderAccess();renderTeam();renderCampaigns();renderGrowth();renderSync();renderSecurity();renderProjections();}
+function renderAll(){pickupQuote();try{ mailBoot(); }catch(e){}renderDash();renderClients();renderLeads();renderQuotes();renderPolicies();renderTasks();renderEmail();renderMessages();renderClaims();renderPayments();renderComms();renderAccess();renderTeam();renderCampaigns();renderGrowth();renderSync();renderSecurity();renderProjections();}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
 document.querySelectorAll('#clientFilters button').forEach(b=>b.onclick=()=>setClientFilter(b.dataset.f));
 document.querySelectorAll('#polFilters button').forEach(b=>b.onclick=()=>setPolFilter(b.dataset.f));
@@ -4130,6 +4130,19 @@ function mailCacheLoad(){
     }).catch(function(){ return false; });
 }
 var MAIL_CACHED=false;
+
+/* one place that decides what the mailbox shows when someone signs in:
+   saved mail first so folders are never empty, then a live pull once a session */
+function mailBoot(){
+  if(window.MAIL_BOOTED) return; window.MAIL_BOOTED=true;
+  mailCacheLoad().then(function(ok){
+    var seen=false; try{ seen=sessionStorage.getItem('card_autosync')==='1'; }catch(e){}
+    if(seen) return;
+    try{ sessionStorage.setItem('card_autosync','1'); }catch(e){}
+    setTimeout(function(){ try{ syncMail(); }catch(e){} }, ok&&MAIL_SEED.length?1500:400);
+  }).catch(function(){ try{ syncMail(); }catch(e){} });
+}
+
 
 async function syncMail(){
   const t=igTok(); if(!t){ toast('Sign in again first'); return; }
