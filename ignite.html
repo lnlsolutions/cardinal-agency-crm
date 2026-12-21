@@ -4527,11 +4527,15 @@ function payRows(){
   const now=new Date();
   return POLICIES.map(p=>{
     const annual=Number(p.premium)||0;
-    const exp=p.expiration_date?new Date(p.expiration_date):null;
-    const days=exp?Math.round((exp-now)/86400000):null;
+    const rawExp=p.renewal||p.expiration_date||'';
+    const exp=rawExp?new Date(rawExp):null;
+    const days=(exp&&!isNaN(exp.getTime()))?Math.round((exp-now)/86400000):null;
     const st=days===null?'active':days<0?'lapsed':days<=30?'due':days<=90?'renewal':'active';
-    return {clientId:p.client_key,clientName:p.client_name||'',pol:p.policy_number||'—',carrier:p.carrier||'—',line:p.line||'—',
-      annual,amount:annual?Math.round(annual/12*100)/100:0,due:exp?fmtDate(exp):'—',days,status:st,last:p.status||'',key:p.policy_key};
+    const cid=p.clientId||p.client_key||'';
+    const hit=CLIENTS.find(c=>c.id===cid);
+    const nm=p.client_name||(hit&&hit.name)||CLIENT_STUB[cid]||'—';
+    return {clientId:cid,clientName:nm,pol:p.policy||p.policy_number||'—',carrier:p.carrier||'—',line:p.line||'—',
+      annual,amount:annual?Math.round(annual/12*100)/100:0,due:exp?fmtDate(exp):'—',days,status:st,key:p.policy_key||p.id};
   });
 }
 function payFilter(f,el){PAY_FILTER=f;document.querySelectorAll('#payFilters button').forEach(b=>b.classList.toggle('on',b===el));renderPayments();}
