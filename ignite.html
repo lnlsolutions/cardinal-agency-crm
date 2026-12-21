@@ -4126,20 +4126,32 @@ function openMail(i){
       <div style="display:flex;gap:7px;align-items:center;margin-top:7px;flex-wrap:wrap">
         <button class="btn blue sm" onclick="sendReply()">Send reply</button>
         <button class="btn ghost sm" onclick="saveDraft()">Save draft</button>
-        <span style="font-size:11px;color:var(--muted)">Sends from ${m.box}</span>
+        <span style="font-size:11px;color:var(--muted)">Sends from ${m.box} to ${m.email||'no address'}</span>
       </div>
     </div>`;
   mailList();
+}
+function mailPost(payload){
+  return fetch('https://superagent-c4c9cb88.base44.app/functions/cardinalMail',{
+    method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+    body:JSON.stringify(Object.assign({token:igTok()},payload))
+  }).then(function(r){return r.json();});
 }
 function sendReply(){
   const t=document.getElementById('replyText'); const body=(t.value||'').trim();
   if(!body){toast('Write something first');return;}
   const m=MAIL_SEED[MAIL_SELECTED];
-  MAILSENT.unshift({to:m.from,subject:'Re: '+m.subject,body,time:'Just now',box:m.box});
-  t.value=''; toast('Reply sent to '+m.from);
-  act(null,'email','Replied to '+m.from+': '+m.subject);
-  log('Email reply sent · '+m.client);
-  renderEmail();
+  if(!m){toast('Pick a message first');return;}
+  if(!m.email){toast('This message has no sender address to reply to');return;}
+  toast('Sending...');
+  mailPost({action:'reply',id:m.id||'',to:m.email,subject:'Re: '+m.subject,body:body}).then(function(d){
+    if(!d||!d.ok){toast((d&&d.error)||'Could not send');return;}
+    MAILSENT.unshift({to:d.sent_to||m.email,subject:'Re: '+m.subject,body:body,time:'Just now',box:m.box});
+    t.value=''; toast('Sent to '+(d.sent_to||m.email));
+    act(null,'email','Replied to '+(d.sent_to||m.email)+': '+m.subject);
+    log('Email reply sent · '+m.client);
+    renderEmail();
+  }).catch(function(){ toast('Could not reach the server'); });
 }
 function mailAction(kind){
   const m=MAIL_SEED[MAIL_SELECTED];
@@ -4159,7 +4171,7 @@ function composeMail(){
     <div class="head"><h2>New message</h2><div class="spacer"></div><button class="btn ghost sm" onclick="closeModal()">Close</button></div>
     <div class="body">
       <div class="grid2">
-        <div class="field"><label>To</label><select id="cmTo">${CLIENTS.map(c=>`<option>${c.name}</option>`).join('')}<option>All clients on a renewal this month</option></select></div>
+        <div class="field"><label>To</label><input id="cmTo" list="cmToList" placeholder="name@example.com"><datalist id="cmToList">${CLIENTS.filter(c=>c.email).map(c=>`<option value="${c.email}">${c.name}</option>`).join('')}</datalist></div>
         <div class="field"><label>Send from</label><select id="cmFrom">${MAILBOXES.map(b=>`<option>${b.n}</option>`).join('')}</select></div>
       </div>
       <div class="field"><label>Template</label><select id="cmTpl" onchange="fillTemplate()"><option value="">Blank message</option>${Object.keys(TPL).map(k=>`<option>${k}</option>`).join('')}</select></div>
@@ -4177,11 +4189,19 @@ function fillTemplate(){
   document.getElementById('cmBody').value=TPL[k].b.replace(/\{\{first\}\}/g,first).replace(/\{\{date\}\}/g,'December 12').replace(/\{\{premium\}\}/g,'$1,940').replace(/\{\{old\}\}/g,'$1,780').replace(/\{\{reason\}\}/g,'the teen driver added in March').replace(/\{\{carriers\}\}/g,'Safeco, Travelers and Progressive').replace(/\{\{carrier\}\}/g,'Safeco').replace(/\{\{holder\}\}/g,'Duffy Contracting').replace(/\{\{address\}\}/g,'1420 E Williams Field Rd, Gilbert').replace(/\{\{policy\}\}/g,'auto policy').replace(/\{\{amount\}\}/g,'$186.40');
 }
 function sendCompose(){
-  const to=document.getElementById('cmTo').value, sub=document.getElementById('cmSub').value||'(no subject)', body=document.getElementById('cmBody').value;
+  let to=(document.getElementById('cmTo').value||'').trim();
+  const sub=document.getElementById('cmSub').value||'(no subject)', body=document.getElementById('cmBody').value;
   if(!body.trim()){toast('Add a message before sending');return;}
-  MAILSENT.unshift({to,subject:sub,body,time:'Just now',box:document.getElementById('cmFrom').value});
-  closeModal(); toast('Sent to '+to); act(null,'email','Sent email to '+to+': '+sub); log('Email sent · '+to);
-  MAIL_FOLDER='Sent'; renderEmail();
+  const hit=CLIENTS.find(c=>c.name===to);
+  if(hit&&hit.email) to=hit.email;
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)){toast('Type a full email address in To');return;}
+  toast('Sending...');
+  mailPost({action:'send',to:to,subject:sub,body:body}).then(function(d){
+    if(!d||!d.ok){toast((d&&d.error)||'Could not send');return;}
+    MAILSENT.unshift({to:to,subject:sub,body:body,time:'Just now',box:document.getElementById('cmFrom').value});
+    closeModal(); toast('Sent to '+to); act(null,'email','Sent email to '+to+': '+sub); log('Email sent · '+to);
+    MAIL_FOLDER='Sent'; renderEmail();
+  }).catch(function(){ toast('Could not reach the server'); });
 }
 function renderEmail(){
   const unread=MAIL_SEED.filter(m=>m.unread).length;
