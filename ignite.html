@@ -430,6 +430,8 @@ tbody tr:hover{background:#FFFFFF}
 .top .sub{color:#5A6A82!important}
 .top .avatar{background:#E8F0FF!important;color:#14479E!important}
 .navDrawer .navHead b{color:#101826!important}
+#nav button.more{display:none!important}
+#nav.more-on button.more{display:flex!important}
 </style><style>
 .navsec{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:#6B7A90;padding:12px 10px 5px}
 .phelp{font-size:12px;color:#6B7A90;padding:8px 13px;background:#FFFFFF;border-bottom:1px solid var(--line);line-height:1.45}
@@ -597,30 +599,31 @@ tbody tr:hover{background:#FFFFFF}
   <aside class="side">
     <div class="logo"><div class="mark">I</div><div><b>Agency Ignite 360</b><span>Cardinal Insurance Group</span></div></div>
     <nav class="navi" id="nav">
-      <button data-v="health"><span class="ic">◈</span><span>Agency health</span></button>
-      <button data-v="req"><span class="ic">✓</span><span>Requirements</span></button>
+      <button class="more" data-v="health"><span class="ic">◈</span><span>Agency health</span></button>
+      <button class="more" data-v="req"><span class="ic">✓</span><span>Requirements</span></button>
       <button data-v="dash"><span class="ic">▦</span><span>Dashboard</span></button>
-      <button data-v="ignite"><span class="ic">✦</span><span>Ignite AI</span></button>
-      <button data-v="arch"><span class="ic">⧉</span><span>Architecture</span></button>
+      <button class="more" data-v="ignite"><span class="ic">✦</span><span>Ignite AI</span></button>
+      <button class="more" data-v="arch"><span class="ic">⧉</span><span>Architecture</span></button>
       <button data-v="leads"><span class="ic">◈</span><span>Leads</span></button>
       <button data-v="clients"><span class="ic">◉</span><span>Clients</span></button>
       <button data-v="quotes"><span class="ic">✎</span><span>Quotes</span></button>
       <button data-v="policies"><span class="ic">▤</span><span>Policies</span></button>
       <button data-v="claims"><span class="ic">⚑</span><span>Claims</span></button>
-      <button data-v="payments"><span class="ic">$</span><span>Payments</span></button>
-      <button data-v="commissions"><span class="ic">%</span><span>Commissions</span></button>
+      <button class="more" data-v="payments"><span class="ic">$</span><span>Payments</span></button>
+      <button class="more" data-v="commissions"><span class="ic">%</span><span>Commissions</span></button>
       <button data-v="tasks"><span class="ic">✓</span><span>Tasks</span></button>
       <button data-v="email"><span class="ic">✉</span><span>Email</span></button>
       <button data-v="messages"><span class="ic">◍</span><span>Messages</span><span id="msgBadge" style="display:none;margin-left:auto;background:var(--red);color:#fff;font-size:10px;font-weight:800;border-radius:9px;padding:1px 6px">0</span></button>
-      <button data-v="calls"><span class="ic">☎</span><span>Calls &amp; texts</span></button>
-      <button data-v="campaigns"><span class="ic">↻</span><span>Campaigns</span></button>
-      <button data-v="growth"><span class="ic">◈</span><span>Growth</span></button>
-      <button data-v="sync"><span class="ic">⇄</span><span>Data sync</span></button>
-      <button data-v="security"><span class="ic">⛨</span><span>Security</span></button>
+      <button class="more" data-v="calls"><span class="ic">☎</span><span>Calls &amp; texts</span></button>
+      <button class="more" data-v="campaigns"><span class="ic">↻</span><span>Campaigns</span></button>
+      <button class="more" data-v="growth"><span class="ic">◈</span><span>Growth</span></button>
+      <button class="more" data-v="sync"><span class="ic">⇄</span><span>Data sync</span></button>
+      <button class="more" data-v="security"><span class="ic">⛨</span><span>Security</span></button>
       <button data-v="access"><span class="ic">☗</span><span>Users</span></button>
-      <button data-v="team"><span class="ic">◎</span><span>Team performance</span></button>
-      <button data-v="capture"><span class="ic">◎</span><span>Capture &amp; reputation</span></button>
-      <button data-v="brand"><span class="ic">◐</span><span>Projections</span></button>
+      <button class="more" data-v="team"><span class="ic">◎</span><span>Team performance</span></button>
+      <button class="more" data-v="capture"><span class="ic">◎</span><span>Capture &amp; reputation</span></button>
+      <button class="more" data-v="brand"><span class="ic">◐</span><span>Projections</span></button>
+      <button type="button" id="navMoreBtn" onclick="toggleMoreTabs()"><span class="ic">⋯</span><span id="navMoreLbl">More</span></button>
     </nav>
     <div class="sidefoot">Agency Ignite 360<br>Cardinal Insurance Group<br>Signed in as <b style="color:#fff" id="sfWho">&#8212;</b> · <span id="sfRole">staff</span><br><button type="button" onclick="igSignOutAsk()" style="margin-top:9px;background:none;border:0;color:#9FC0FF;font-size:11px;font-weight:700;text-decoration:underline;cursor:pointer;padding:0">Sign out</button></div>
   </aside>
@@ -4031,11 +4034,24 @@ function saveDraft(){
   t.value=''; toast('Draft saved, unsent');
 }
 const TPL={
-  'Renewal reminder':{s:'Your policy renews soon: here is what changed',b:'Hi {{first}},\n\nYour policy renews on {{date}}. The new premium is {{premium}}, up from {{old}} last term.\n\nWhat changed: {{reason}}. If you would like to adjust the deductible or review coverage before it renews, reply here or call the office and we will walk through it together.\n\nKelsey\nCardinal Agency'},
-  'Quote follow-up':{s:'Your quotes are ready to review',b:'Hi {{first}},\n\nI have quotes back from {{carriers}}. The strongest option is {{carrier}} at {{premium}} for the term.\n\nNothing is bound until you say go. Reply with a time that works and I will walk you through the differences in five minutes.\n\nKelsey\nCardinal Agency'},
-  'Certificate request':{s:'Certificate of insurance for your records',b:'Hi {{first}},\n\nAttached is the certificate naming {{holder}} as additional insured for {{address}}.\n\nIf the holder needs different wording or a waiver of subrogation, send me their requirement page and I will reissue the same day.\n\nKelsey\nCardinal Agency'},
-  'Lapse notice':{s:'Payment did not go through: coverage at risk',b:'Hi {{first}},\n\nThe payment on {{policy}} did not process, so coverage is at risk of lapsing on {{date}}.\n\nThe amount to bring it current is {{amount}}. You can pay by card through your client portal, or call the office and we will take it over the phone. If something has changed financially, tell me and we will look at options rather than let it lapse.\n\nKelsey\nCardinal Agency'},
-  'Welcome':{s:'Welcome to Cardinal: here is what happens next',b:'Hi {{first}},\n\nWelcome aboard. Here is what happens next:\n\n1. Your policies are loaded and visible in your client portal.\n2. ID cards and declarations pages are available to download any time.\n3. Payments can be made in the portal, and reminders are automatic.\n\nAnything you need, reply to this email and it comes straight to me.\n\nKelsey\nCardinal Agency'}
+  'Welcome to Cardinal':{ch:'email',tag:'Welcome',s:'Welcome to Cardinal: here is what happens next',b:'Hi {{first}},\n\nWelcome aboard, and thank you for trusting us with your insurance. Here is what happens next:\n\n1. Your policy documents are on file and your ID cards are ready whenever you need them.\n2. If you have a loan or lease, send the lienholder details and we will note them on the policy.\n3. Payments can be made by card or by phone, and we will remind you before anything is due.\n\nAnything you need, reply to this email and it comes straight to us.\n\n{{agent}}\nCardinal Insurance Group'},
+  'Thank you for your inquiry':{ch:'email',tag:'Welcome',s:'Thanks for reaching out to Cardinal',b:'Hi {{first}},\n\nThank you for reaching out. We are an independent agency, so we shop your coverage across several carriers instead of pushing one company.\n\nThere is no fee for our work and no obligation to buy anything. If you send the best time to reach you, or reply here with what you drive or what you need covered, we will take it from there.\n\n{{agent}}\nCardinal Insurance Group'},
+  'We received your request':{ch:'email',tag:'Service',s:'We received your request and will follow up shortly',b:'Hi {{first}},\n\nWe received your request for {{topic}}. You are on the schedule and someone from the office will follow up with you shortly.\n\nIf it is urgent, call the office and we will move it to the front of the line.\n\n{{agent}}\nCardinal Insurance Group'},
+  'Your quotes are ready':{ch:'email',tag:'Quote',s:'Your quotes are ready to review',b:'Hi {{first}},\n\nYour quotes are ready. We compared {{carriers}} for the same coverage so you can see the real difference in price and in what each one pays.\n\nNothing is bound until you say go. Reply with a time that works and we will walk through it in a few minutes, or tell me which one you want and I will get it started.\n\n{{agent}}\nCardinal Insurance Group'},
+  'Following up on your quote':{ch:'email',tag:'Quote',s:'Following up on the quote we sent',b:'Hi {{first}},\n\nJust following up on the quote we sent on {{date}}. No pressure at all.\n\nIf the price is the concern, tell me the number that works and I will go back to the carriers. If the coverage is the concern, tell me what you want to protect and I will fix it.\n\n{{agent}}\nCardinal Insurance Group'},
+  'Policy documents and ID cards':{ch:'email',tag:'Service',s:'Your policy documents and ID cards',b:'Hi {{first}},\n\nAttached are the documents for your {{policy}} policy with {{carrier}}: the declarations page and your ID cards.\n\nKeep the declarations page for your records. The ID cards can be shown on your phone and you can ask us for replacements any time at no cost.\n\n{{agent}}\nCardinal Insurance Group'},
+  'Billing link':{ch:'email',tag:'Billing',s:'Your secure payment link',b:'Hi {{first}},\n\nHere is the secure link to make a payment on your {{policy}} policy: {{link}}\n\nThe amount due is {{amount}}. If you would rather pay by phone, call the office and we will take it over the counter.\n\n{{agent}}\nCardinal Insurance Group'},
+  'Call scheduled':{ch:'email',tag:'Service',s:'Your call is scheduled',b:'Hi {{first}},\n\nYour call is scheduled for {{date}} at {{time}}. We will call the number we have on file unless you tell us otherwise.\n\nIf that time no longer works, reply with a better one and we will move it.\n\n{{agent}}\nCardinal Insurance Group'},
+  'Renewal reminder':{ch:'email',tag:'Renewal',s:'Your policy renews soon: here is what changed',b:'Hi {{first}},\n\nYour {{policy}} policy renews on {{date}}. The new premium is {{premium}}, up from {{old}} last term.\n\nWhat changed: {{reason}}. If you would like to adjust the deductible or review coverage before it renews, reply here or call the office and we will walk through it together.\n\n{{agent}}\nCardinal Insurance Group'},
+  'Happy birthday':{ch:'email',tag:'Service',s:'Happy birthday from Cardinal',b:'Hi {{first}},\n\nHappy birthday from all of us at Cardinal Insurance Group. Thank you for letting us look after your coverage this year.\n\nIf anything has changed, a new car, a new house, a new driver in the family, reply and we will update it.\n\n{{agent}}\nCardinal Insurance Group'},
+  'Certificate of insurance':{ch:'email',tag:'Certificate',s:'Certificate of insurance for your records',b:'Hi {{first}},\n\nAttached is the certificate naming {{holder}} as additional insured for {{address}}.\n\nIf the holder needs different wording or a waiver of subrogation, send me their requirement page and I will reissue the same day.\n\n{{agent}}\nCardinal Insurance Group'},
+  'Payment did not go through':{ch:'email',tag:'Lapse',s:'Payment did not go through: coverage at risk',b:'Hi {{first}},\n\nThe payment on {{policy}} did not process, so coverage is at risk of lapsing on {{date}}.\n\nThe amount to bring it current is {{amount}}. You can pay by card through your portal, or call the office and we will take it over the phone. If something has changed financially, tell me and we will look at options rather than let it lapse.\n\n{{agent}}\nCardinal Insurance Group'},
+  'Text: welcome':{ch:'text',tag:'Welcome',s:'',b:'Hi {{first}}, this is {{agent}} at Cardinal Insurance Group. Thanks for reaching out. What can we get covered for you? Reply STOP to opt out.'},
+  'Text: we received your request':{ch:'text',tag:'Service',s:'',b:'Hi {{first}}, {{agent}} at Cardinal Insurance Group. We got your request and will follow up shortly. Reply STOP to opt out.'},
+  'Text: appointment reminder':{ch:'text',tag:'Service',s:'',b:'Hi {{first}}, reminder of your call with Cardinal Insurance Group on {{date}} at {{time}}. Reply C to confirm or a better time. Reply STOP to opt out.'},
+  'Text: billing link':{ch:'text',tag:'Billing',s:'',b:'Hi {{first}}, your payment of {{amount}} is due on your {{policy}} policy. Pay here: {{link}} Reply STOP to opt out.'},
+  'Text: renewal reminder':{ch:'text',tag:'Renewal',s:'',b:'Hi {{first}}, your {{policy}} policy renews {{date}}. Reply here with any questions. Reply STOP to opt out.'},
+  'Text: happy birthday':{ch:'text',tag:'Service',s:'',b:'Happy birthday {{first}}, from all of us at Cardinal Insurance Group. Reply STOP to opt out.'}
 };
 function mailTagChip(t){
   const m={Renewal:'n',Certificate:'g',Carrier:'n',Billing:'r',Lapse:'r','Cross-sell':'g',Service:'n',Quote:'n',Endorsement:'n'};
@@ -4058,6 +4074,15 @@ function mailList(){
     box.innerHTML=MAILSENT.map((m,i)=>`<div class="thread"><div class="t1"><b>To: ${m.to}</b><span style="font-size:11px;color:var(--muted)">${m.time}</span></div>
       <div class="t2">${m.subject}</div><div class="t3">${m.body.replace(/\n/g,' ').slice(0,90)}</div></div>`).join('')
       ||`<div class="note">Nothing sent yet in this session. Send a reply or a new message and it lands here.</div>`;
+    return;
+  }
+  if(MAIL_FOLDER==='Templates'){
+    box.innerHTML=Object.keys(TPL).map(function(k){
+      const t=TPL[k], kind=t.ch==='text'?'Text':'Email';
+      return '<div class="thread" onclick="useTemplate(\''+k.replace(/'/g,"\\'")+'\')">'
+        +'<div class="t1"><b>'+k+'</b><span class="chip '+(t.ch==='text'?'n':'g')+'" style="font-size:10px">'+kind+'</span></div>'
+        +'<div class="t3">'+String(t.s||t.b).replace(/</g,'&lt;').slice(0,90)+'</div></div>';
+    }).join('')+'<div class="note">Click a template to open it in a new message. It sends from your own connected mailbox.</div>';
     return;
   }
   if(MAIL_FOLDER==='Drafts'){
@@ -4086,6 +4111,13 @@ function matchClient(addr,name){ try{
   const c=(typeof CLIENTS!=='undefined'?CLIENTS:[]).find(function(x){
     return (addr&&String(x.email||'').toLowerCase()===String(addr).toLowerCase())||(name&&x.name&&x.name.toLowerCase()===String(name).toLowerCase()); });
   return c?c.name:''; }catch(e){ return ''; } }
+function toggleMoreTabs(){
+  const n=document.getElementById('nav'); if(!n)return;
+  n.classList.toggle('more-on');
+  const on=n.classList.contains('more-on');
+  const l=document.getElementById('navMoreLbl'); if(l) l.textContent=on?'Show less':'More';
+  const b=document.getElementById('navMoreBtn'); if(b) b.classList.toggle('on',on);
+}
 function igTok(){ try{ return localStorage.getItem('ig_token')||''; }catch(e){ return ''; } }
 async function syncMail(){
   const t=igTok(); if(!t){ toast('Sign in again first'); return; }
@@ -4174,19 +4206,39 @@ function composeMail(){
         <div class="field"><label>To</label><input id="cmTo" list="cmToList" placeholder="name@example.com"><datalist id="cmToList">${CLIENTS.filter(c=>c.email).map(c=>`<option value="${c.email}">${c.name}</option>`).join('')}</datalist></div>
         <div class="field"><label>Send from</label><select id="cmFrom">${MAILBOXES.map(b=>`<option>${b.n}</option>`).join('')}</select></div>
       </div>
-      <div class="field"><label>Template</label><select id="cmTpl" onchange="fillTemplate()"><option value="">Blank message</option>${Object.keys(TPL).map(k=>`<option>${k}</option>`).join('')}</select></div>
+      <div class="field"><label>Template</label><select id="cmTpl" onchange="fillTemplate()"><option value="">Blank message</option>${Object.keys(TPL).filter(k=>TPL[k].ch!=='text').map(k=>`<option>${k}</option>`).join('')}</select></div>
       <div class="field"><label>Subject</label><input id="cmSub" placeholder="Subject line"></div>
       <div class="field"><label>Message</label><textarea id="cmBody" style="min-height:170px;width:100%;font-family:inherit;font-size:13px;border:1px solid var(--line);border-radius:9px;padding:9px"></textarea></div>
       <div style="display:flex;gap:8px"><button class="btn blue" onclick="sendCompose()">Send</button><button class="btn ghost" onclick="closeModal()">Cancel</button></div>
     </div>`;
   document.getElementById('modal').classList.add('open');
 }
+function tplFill(text){
+  let first='', agent='';
+  try{ const u=JSON.parse(localStorage.getItem('ig_user')||'null'); agent=(u&&u.name)?String(u.name).split(/\s+/)[0]:''; }catch(e){}
+  const to=(document.getElementById('cmTo')||{}).value||'';
+  const c=CLIENTS.find(x=>x.email===to)||CLIENTS.find(x=>x.name===to);
+  if(c&&c.name) first=String(c.name).split(/\s+/)[0];
+  const today=new Date().toLocaleDateString([], {month:'long',day:'numeric'});
+  return String(text||'')
+    .replace(/\{\{first\}\}/g,first||'{{first}}')
+    .replace(/\{\{agent\}\}/g,agent||'Cardinal Insurance Group')
+    .replace(/\{\{agency\}\}/g,'Cardinal Insurance Group')
+    .replace(/\{\{date\}\}/g,today);
+}
 function fillTemplate(){
   const k=document.getElementById('cmTpl').value; if(!k)return;
-  const c=CLIENTS.find(x=>x.name===document.getElementById('cmTo').value)||{name:'Client'};
-  const first=c.name.split(' ')[0];
-  document.getElementById('cmSub').value=TPL[k].s;
-  document.getElementById('cmBody').value=TPL[k].b.replace(/\{\{first\}\}/g,first).replace(/\{\{date\}\}/g,'December 12').replace(/\{\{premium\}\}/g,'$1,940').replace(/\{\{old\}\}/g,'$1,780').replace(/\{\{reason\}\}/g,'the teen driver added in March').replace(/\{\{carriers\}\}/g,'Safeco, Travelers and Progressive').replace(/\{\{carrier\}\}/g,'Safeco').replace(/\{\{holder\}\}/g,'Duffy Contracting').replace(/\{\{address\}\}/g,'1420 E Williams Field Rd, Gilbert').replace(/\{\{policy\}\}/g,'auto policy').replace(/\{\{amount\}\}/g,'$186.40');
+  document.getElementById('cmSub').value=TPL[k].s||'';
+  document.getElementById('cmBody').value=tplFill(TPL[k].b);
+}
+function useTemplate(k){
+  const t=TPL[k]; if(!t)return;
+  composeMail();
+  const sub=document.getElementById('cmSub'), body=document.getElementById('cmBody'), tpl=document.getElementById('cmTpl');
+  if(tpl) tpl.value=k;
+  if(sub) sub.value=t.s||'';
+  if(body) body.value=tplFill(t.b);
+  if(t.ch==='text') toast('This is a text template. Copy it into Messages, texts need Telnyx connected.');
 }
 function sendCompose(){
   let to=(document.getElementById('cmTo').value||'').trim();
