@@ -799,12 +799,12 @@ th{background:#FBFCFE;padding:9px 10px 8px}
     <section class="view" id="v-payments">
       <div class="cards" id="payKpis"></div>
       <div class="panel"><div class="head"><h2>Payment queue</h2><span class="chip n" id="payCount"></span><div class="spacer"></div>
-        <div class="filters" id="payFilters"><button class="on" onclick="payFilter('all',this)">All</button><button onclick="payFilter('due',this)">Due</button><button onclick="payFilter('failed',this)">Failed</button><button onclick="payFilter('link',this)">Link sent</button><button onclick="payFilter('paid',this)">Paid</button></div>
+        <div class="filters" id="payFilters"><button class="on" onclick="payFilter('all',this)">All</button><button onclick="payFilter('due',this)">Due 30 days</button><button onclick="payFilter('renewal',this)">Renewal 90</button><button onclick="payFilter('lapsed',this)">Lapsed</button><button onclick="payFilter('active',this)">Active</button></div>
         <button class="btn blue sm" onclick="sendPayLinkModal()">Send secure payment link</button></div>
-        <div class="body" style="padding:0"><table><thead><tr><th>Client</th><th>Policy</th><th class="num">Amount</th><th>Due</th><th>Method</th><th>Status</th><th>Last action</th><th></th></tr></thead><tbody id="payBody"></tbody></table></div></div>
+        <div class="body" style="padding:0"><table><thead><tr><th>Client</th><th>Policy</th><th>Line</th><th class="num">Annual premium</th><th class="num">Monthly</th><th>Renewal</th><th>Status</th><th></th></tr></thead><tbody id="payBody"></tbody></table></div></div>
       <div class="cols">
-        <div class="panel"><div class="head"><h2>Autopay and dunning</h2><div class="spacer"></div><span class="chip g">retry ladder on</span></div><div class="body"><div class="bars" id="payBars"></div>
-          <div class="note">Card details are never entered in the CRM or the client portal. The client pays through a secure link and the receipt lands back on the record.</div></div></div>
+        <div class="panel"><div class="head"><h2>Premium by line of business</h2><div class="spacer"></div><span class="chip n">from Epic</span></div><div class="body"><div class="bars" id="payBars"></div>
+          <div class="note">Premium and renewal dates come straight from the Epic book. Card details are never entered in the CRM or the portal: the client pays through a secure link and the receipt lands back on the record.</div></div></div>
         <div class="panel"><div class="head"><h2>Secure links out now</h2></div><div class="body" id="payLinks"></div></div>
       </div>
     </section>
@@ -1153,7 +1153,7 @@ th{background:#FBFCFE;padding:9px 10px 8px}
           <table><thead><tr><th>End of April 2027</th><th class="num">Low</th><th class="num">Base</th><th class="num">High</th></tr></thead><tbody>
             <tr><td>Users</td><td class="num">50</td><td class="num">175</td><td class="num">300</td></tr>
             <tr><td>Agencies at 6 seats each</td><td class="num">8</td><td class="num">29</td><td class="num">50</td></tr>
-            <tr><td>MRR</td><td class="num">$10,392</td><td class="num">$35,271</td><td class="num"><b>$60,150</b></td></tr>
+            <tr><td>MRR <span class="chip n" style="font-size:9.5px">model</span></td><td class="num">$10,392</td><td class="num">$35,271</td><td class="num"><b>$60,150</b></td></tr>
             <tr><td>Blended per agency</td><td class="num">$1,203</td><td class="num">$1,203</td><td class="num">$1,203</td></tr>
             <tr><td>Monthly profit, recurring</td><td class="num">$2,072</td><td class="num">$24,851</td><td class="num">$47,630</td></tr>
           </tbody></table>
@@ -1204,25 +1204,25 @@ th{background:#FBFCFE;padding:9px 10px 8px}
   /* carrier, Epic code, path, appetite, what it writes in the book, price level */
   var MARKETS = {
     'Auto': [
-      ['National General', 'NATGEN', 'portal', 'Non-standard, prior lapse and SR-22 welcome', '5 policies · $31,273', 1.18],
-      ['Foremost', 'FOREM1', 'portal', 'Standard and non-standard, SR-22 with filing', '26 policies · $28,602', 1.12],
-      ['Bristol West', 'BRWGRP', 'portal', 'Non-standard, prior cancellation', '4 policies · $23,620', 1.30],
-      ['Progressive', 'PROGRE', 'api', 'Standard and non-standard, one violation', '11 policies · $19,695', 1.00],
+      ['National General', 'NATGEN', 'portal', 'Non-standard, prior lapse and SR-22 welcome', '—', 1.18],
+      ['Foremost', 'FOREM1', 'portal', 'Standard and non-standard, SR-22 with filing', '—', 1.12],
+      ['Bristol West', 'BRWGRP', 'portal', 'Non-standard, prior cancellation', '—', 1.30],
+      ['Progressive', 'PROGRE', 'api', 'Standard and non-standard, one violation', '—', 1.00],
       ['Safeco', 'SAFECO', 'download', 'Preferred, clean record and continuous prior', 'writes auto in the book', 0.96],
-      ['Liberty Mutual', 'LIBMU1', 'portal', 'Preferred, multi-policy discount', '6 policies · $11,104', 1.07],
+      ['Liberty Mutual', 'LIBMU1', 'portal', 'Preferred, multi-policy discount', '—', 1.07],
       ['Travelers', 'TRAVEL', 'api', 'Preferred, multi-policy and safe driver', 'writes auto in the book', 1.03],
-      ['GEICO', 'GEICO1', 'api', 'Preferred, clean record, continuous prior', '4 policies · $8,684', 0.92],
+      ['GEICO', 'GEICO1', 'api', 'Preferred, clean record, continuous prior', '—', 0.92],
       ['Farmers', 'FARMER', 'portal', 'Farmers appointment, standard personal lines and multi-policy', 'writes auto on the site', 1.16],
       ['Auto-Owners', 'AUTOWN', 'download', 'Preferred, independent agency with strong claims reputation', 'writes auto on the site', 1.09],
       ['Mutual of Enumclaw', 'MUTENU', 'portal', 'Regional mutual, preferred personal auto', 'writes auto on the site', 1.13],
       ['Sanborns', 'SANBOR', 'portal', 'Mexico auto and tourist coverage for US-plated vehicles', 'Mexico travel add-on', 0.82],
     ],
     'Home': [
-      ['Foremost', 'FOREM1', 'portal', 'Manufactured and specialty dwelling', '26 policies · $28,602', 1.08],
-      ['Openly', 'OPEIN1', 'api', 'Preferred, roof under 15 years', '10 policies · $19,964', 0.95],
-      ['Pacific Specialty', 'PACSP1', 'portal', 'High value and coastal', '13 policies · $26,614', 1.32],
-      ['American Strategic', 'AMERSI', 'portal', 'Standard, wind mitigation credit', '6 policies · $11,594', 1.10],
-      ['Liberty Mutual', 'LIBMU1', 'portal', 'Preferred, multi-policy discount', '6 policies · $11,104', 1.05],
+      ['Foremost', 'FOREM1', 'portal', 'Manufactured and specialty dwelling', '—', 1.08],
+      ['Openly', 'OPEIN1', 'api', 'Preferred, roof under 15 years', '—', 0.95],
+      ['Pacific Specialty', 'PACSP1', 'portal', 'High value and coastal', '—', 1.32],
+      ['American Strategic', 'AMERSI', 'portal', 'Standard, wind mitigation credit', '—', 1.10],
+      ['Liberty Mutual', 'LIBMU1', 'portal', 'Preferred, multi-policy discount', '—', 1.05],
       ['Travelers', 'TRAVEL', 'api', 'Preferred, newer roof', 'writes home in the book', 1.02],
       ['Safeco', 'SAFECO', 'download', 'Preferred, standard construction', 'writes home in the book', 0.98],
       ['Homebound', '', 'portal', 'New construction and custom build', 'in the book, code to confirm', 1.00],
@@ -1231,30 +1231,30 @@ th{background:#FBFCFE;padding:9px 10px 8px}
       ['Mutual of Enumclaw', 'MUTENU', 'portal', 'Regional mutual, preferred homes with wildfire review', 'writes home on the site', 1.11],
     ],
     'Renters': [
-      ['Foremost', 'FOREM1', 'portal', 'Standard tenant, prior claims ok', '26 policies · $28,602', 1.00],
-      ['American Strategic', 'AMERSI', 'portal', 'Preferred tenant', '6 policies · $11,594', 1.08],
-      ['National General', 'NATGEN', 'portal', 'Standard, prior lapse ok', '5 policies · $31,273', 1.12],
+      ['Foremost', 'FOREM1', 'portal', 'Standard tenant, prior claims ok', '—', 1.00],
+      ['American Strategic', 'AMERSI', 'portal', 'Preferred tenant', '—', 1.08],
+      ['National General', 'NATGEN', 'portal', 'Standard, prior lapse ok', '—', 1.12],
       ['Safeco', 'SAFECO', 'download', 'Preferred tenant, auto bundle credit', 'writes renters in the book', 0.94],
       ['Farmers', 'FARMER', 'portal', 'Farmers appointment, tenant policies', 'writes renters on the site', 1.15],
       ['Auto-Owners', 'AUTOWN', 'download', 'Preferred, tenant policies with auto', 'writes renters on the site', 1.04],
     ],
     'Landlord / Dwelling Fire': [
-      ['Steadily', 'STEAD1', 'api', 'Landlord, tenant occupied or vacant', '5 policies · $18,747', 1.00],
-      ['Foremost', 'FOREM1', 'portal', 'Dwelling fire, manufactured', '26 policies · $28,602', 1.10],
+      ['Steadily', 'STEAD1', 'api', 'Landlord, tenant occupied or vacant', '—', 1.00],
+      ['Foremost', 'FOREM1', 'portal', 'Dwelling fire, manufactured', '—', 1.10],
       ['American Modern Home', '', 'portal', 'Specialty and vacant dwelling', 'in the book, code to confirm', 1.05],
-      ['Pacific Specialty', 'PACSP1', 'portal', 'High value and coastal', '13 policies · $26,614', 1.28],
+      ['Pacific Specialty', 'PACSP1', 'portal', 'High value and coastal', '—', 1.28],
       ['Safeco', 'SAFECO', 'download', 'Standard rental dwelling', 'writes landlord in the book', 1.02],
       ['Farmers', 'FARMER', 'portal', 'Farmers appointment, tenant-occupied rentals', 'writes landlord on the site', 1.17],
       ['Auto-Owners', 'AUTOWN', 'download', 'Preferred, tenant-occupied 1 to 4 units', 'writes landlord on the site', 1.08],
     ],
     'Umbrella': [
-      ['Foremost', 'FOREM1', 'portal', 'Personal umbrella, underlying not required', '26 policies · $28,602', 1.00],
+      ['Foremost', 'FOREM1', 'portal', 'Personal umbrella, underlying not required', '—', 1.00],
       ['Markel', 'MARKEL', 'portal', 'Personal umbrella $1M to $5M via PersonalUmbrella.com', 'writes umbrella in the book', 0.95],
       ['Mount Vernon Fire / USLI', 'USLI', 'portal', 'Excess personal liability, non-admitted, $1M and up', 'writes excess in the book', 1.65],
       ['Safeco', 'SAFECO', 'download', 'Umbrella with auto and home with us', 'writes umbrella in the book', 1.05],
-      ['Liberty Mutual', 'LIBMU1', 'portal', 'Preferred, underlying with us', '6 policies · $11,104', 1.10],
-      ['American Strategic', 'AMERSI', 'portal', 'Standard, underlying with us', '6 policies · $11,594', 1.15],
-      ['National General', 'NATGEN', 'portal', 'Standard', '5 policies · $31,273', 1.20],
+      ['Liberty Mutual', 'LIBMU1', 'portal', 'Preferred, underlying with us', '—', 1.10],
+      ['American Strategic', 'AMERSI', 'portal', 'Standard, underlying with us', '—', 1.15],
+      ['National General', 'NATGEN', 'portal', 'Standard', '—', 1.20],
       ['Auto-Owners', 'AUTOWN', 'download', 'Personal umbrella with the household underlying', 'writes umbrella on the site', 1.02],
       ['Farmers', 'FARMER', 'portal', 'Personal umbrella, 1M to 5M', 'writes umbrella on the site', 1.09],
     ],
@@ -1264,9 +1264,9 @@ th{background:#FBFCFE;padding:9px 10px 8px}
       ['Auto-Owners', 'AUTOWN', 'download', 'Classic and collector, agreed value, limited use', 'writes collector on the site', 1.05],
     ],
     'Commercial Auto': [
-      ['Progressive', 'PROGRE', 'api', 'Fleet and commercial', '11 policies · $19,695', 1.00],
+      ['Progressive', 'PROGRE', 'api', 'Fleet and commercial', '—', 1.00],
       ['The Hartford', 'THEHA1', 'portal', 'Local radius, small fleet', 'in the book', 1.08],
-      ['National General', 'NATGEN', 'portal', 'Light commercial', '5 policies · $31,273', 1.16],
+      ['National General', 'NATGEN', 'portal', 'Light commercial', '—', 1.16],
       ['Burns & Wilcox AZ', '', 'portal', 'Wholesale, hard-to-place', 'in the book, code to confirm', 1.42],
       ['Mutual of Enumclaw', 'MUTENU', 'portal', 'Small fleet, local radius, preferred', 'writes commercial on the site', 1.12],
     ],
@@ -1434,6 +1434,15 @@ th{background:#FBFCFE;padding:9px 10px 8px}
 
   /* markets for a line: every carrier that writes it, its price on a typical risk,
      or the reason it will not write it */
+  function realBook(carrier) {
+    try {
+      var all = (typeof POLICIES !== 'undefined' ? POLICIES : (window.POLICIES || []));
+      var ps = all.filter(function (p) { return String(p.carrier || '').toLowerCase() === String(carrier || '').toLowerCase(); });
+      if (!ps.length) return 'no policies in the book yet';
+      var prem = ps.reduce(function (t, p) { return t + (Number(p.premium) || 0); }, 0);
+      return ps.length + ' policies · ' + money(prem);
+    } catch (e) { return ''; }
+  }
   function marketsFor(line, answers, who) {
     var a = answers || TYPICAL[line] || {};
     var r = rate(line, a);
@@ -1441,7 +1450,7 @@ th{background:#FBFCFE;padding:9px 10px 8px}
       var dead = declineFor(line, m[0], a);
       var jitter = 1 + ((hash(String(who || 'typical') + m[0]) % 80) - 40) / 1000;
       var prem = dead ? 0 : Math.round(r.net * m[5] * jitter / 10) * 10;
-      return { carrier: m[0], code: m[1], path: m[2], appetite: dead ? ('Will not write this: ' + dead) : m[3], book: m[4], premium: prem, declined: dead || null };
+      return { carrier: m[0], code: m[1], path: m[2], appetite: dead ? ('Will not write this: ' + dead) : m[3], book: realBook(m[0]), premium: prem, declined: dead || null };
     });
   }
 
@@ -1499,32 +1508,7 @@ let TASK_SCOPE='mine',TASK_VIEW=null;
 
 let CLIENTS=[],POLICIES=[],TASKS=[],CLAIMS=[],QUOTES=[],ACTLOG=[],SYNCLOG=[],COVERAGE=null,SELECTED_CLIENT=null,DRAWER_TAB='overview',CLIENT_FILTER='all',POL_FILTER='all',MARKETS=[],SELECTED_CAMP=0;
 
-const CLIENTS_SEED=[
- ['Jill Nakamura','household','Tempe','85281',2019,'Jacobo M.',3,'renewing'],
- ['Marcus Brennan','household','Mesa','85205',2020,'Dana R.',11,''],
- ['Elena Kowalski','household','Mesa','85205',2018,'Steve L.',2,'renewing'],
- ['Dwayne Boateng','household','Tempe','85281',2021,'Kayla B.',26,''],
- ['Priya Okafor','household','Mesa','85205',2017,'Jacobo M.',1,'due'],
- ['Tom Duffy','business','Gilbert','85234',2016,'Dana R.',6,'comm'],
- ['Rosa Nakamura','household','Apache Junction','85120',2022,'Steve L.',19,''],
- ['Caleb Brennan','household','Mesa','85205',2020,'Kayla B.',33,''],
- ['Nina Kowalski','household','Tempe','85281',2019,'Jacobo M.',4,'due'],
- ['Andre Boateng','household','Higley','85236',2023,'Dana R.',8,'renewing'],
- ['Sofia Okafor','business','Chandler','85225',2015,'Steve L.',12,'comm'],
- ['Grant Pierce','household','Queen Creek','85142',2021,'Kayla B.',21,''],
- ['Yvonne Salazar','household','Scottsdale','85254',2018,'Jacobo M.',5,''],
- ['Hector Villanueva','business','Mesa','85205',2014,'Dana R.',9,'comm'],
- ['Lena Kowalski','household','Apache Junction','85120',2019,'Steve L.',14,'renewing'],
- ['Owen Sorensen','household','Gilbert','85234',2022,'Kayla B.',28,''],
- ['Tanya Ferraro','household','Chandler','85225',2020,'Jacobo M.',7,'due'],
- ['Reggie Lindqvist','household','Tempe','85281',2023,'Dana R.',16,''],
- ['Marisol Cardenas','business','Scottsdale','85254',2017,'Steve L.',10,'comm'],
- ['Ellis Boone','household','Higley','85236',2021,'Kayla B.',24,''],
- ['Bianca Ibarra','household','Queen Creek','85142',2022,'Jacobo M.',13,''],
- ['Curtis Hale','household','Gilbert','85234',2019,'Dana R.',30,'lapsed'],
- ['Dana Whitaker','household','Mesa','85205',2020,'Steve L.',18,''],
- ['Pablo Nunez','business','Chandler','85225',2016,'Kayla B.',15,'comm']
-];
+const CLIENTS_SEED=[];
 CLIENTS_SEED.forEach((s,i)=>{
   const [name,type,city,zip,since,owner,touch,tag]=s;
   const f=name.split(' ')[0],l=name.split(' ')[1];
@@ -1536,10 +1520,7 @@ CLIENTS_SEED.forEach((s,i)=>{
     contact:type==='business'?'Owner · '+f:'Policyholder'});
 });
 
-const POL_SEED=[
- ['Auto','Safeco',1180],['Home','Safeco',1640],['Umbrella','Chubb',320],['Commercial Auto','Progressive',3480],
- ['General Liability','The Hartford',2250],['Workers Comp','Travelers',4100],['BOP','Openly',1860],['Renters','Foremost',280]
-];
+const POL_SEED=[];
 let pn=0;
 CLIENTS.forEach((c,i)=>{
   const count=c.type==='business'?2+(i%2):1+(i%2);
@@ -1561,30 +1542,10 @@ CLIENTS.forEach((c,i)=>{
   }
 });
 
-const CLAIM_SEED=[
- ['C1005','Safeco','Auto','Collision · rear ended at signal','2026-11-08','Angela Ruiz',4800,1250,'open'],
- ['C1003','Progressive','General Liability','Slip and fall, third party','2026-10-29','Dale Kim',12500,0,'open'],
- ['C1009','GAINSCO','Auto','Windshield, comprehensive','2026-11-15','M. Ochoa',640,640,'closed'],
- ['C1012','Mercury','Home','Water damage, supply line','2026-10-12','B. Sandoval',18700,9200,'open'],
- ['C1007','Stillwater','Auto','Hail, comprehensive','2026-09-30','K. Doyle',3100,3100,'closed'],
- ['C1015','Travelers','Workers Comp','Back strain, warehouse','2026-11-03','R. Mendez',7600,2100,'open'],
- ['C1021','Foremost','Renters','Theft, electronics','2026-11-18','L. Park',2200,0,'open']
-];
+const CLAIM_SEED=[];
 CLAIMS=CLAIM_SEED.map((c,i)=>({id:'CL'+(501+i),clientId:c[0],carrier:c[1],line:c[2],type:c[3],date:c[4],adjuster:c[5],reserve:c[6],paid:c[7],status:c[8]}));
 
-const TASK_SEED=[
- ['C1001','Renewal 12 days out, premium up 14%','today','Jacobo M.','renewal','high'],
- ['C1003','Quote sent 3 days ago, no reply','today','Steve L.','quote','high'],
- ['C1005','Payment failed, card on file expired','today','Jacobo M.','payment','high'],
- ['C1007','Auto only, bundle quote not offered','today','Steve L.','cross-sell','normal'],
- ['C1009','Claim follow-up, adjuster has not called in 6 days','tomorrow','Jacobo M.','claim','high'],
- ['C1011','New lead, first contact overdue 2h','tomorrow','Dana R.','lead','high'],
- ['C1013','Annual review due, no contact in 14 months','tomorrow','Jacobo M.','review','normal'],
- ['C1015','ID card requested by client, send today','this week','Steve L.','document','normal'],
- ['C1017','Certificate holder updated, resend COI','this week','Kayla B.','document','normal'],
- ['C1019','Birthday text, no pitch','this week','Dana R.','birthday','low'],
- ['C1021','Renewal 26 days out, re-shop home','this week','Kayla B.','renewal','normal']
-];
+const TASK_SEED=[];
 TASKS=TASK_SEED.map((t,i)=>({id:'T'+(300+i),clientId:t[0],reason:t[1],due:t[2],owner:t[3],type:t[4],pri:t[5],done:false}));
 /* the owner and the producing agent carry their own work, so assignment has something to move */
 TASKS.forEach((t,i)=>{ if(i%5===0)t.owner='John Chleboun'; else if(i%5===1)t.owner='Andrew Whitehead'; });
@@ -1600,20 +1561,7 @@ QUOTES=[
  ['C1010','Renters','Foremost',290,'bound','Nov 18']
 ].map((q,i)=>({id:'Q'+(900+i),clientId:q[0],line:q[1],carrier:q[2],premium:q[3],status:q[4],sent:q[5]}));
 
-const CAMPS=[
- {name:'New lead nurture',trig:'Lead created, no quote in 24h',steps:5,enrolled:34,sent:186,reply:31,bound:9,
-  detail:['D0 · SMS · Thanks for reaching out, here is what happens next','D1 · Email · How carrier pricing actually differs','D3 · Call task · producer assigned, 10 minute call','D7 · Email · proof, reviews and a sample quote','D14 · SMS · last call, book a 10 minute call']},
- {name:'Quote follow-up',trig:'Quote issued, not bound in 48h',steps:4,enrolled:19,sent:112,reply:24,bound:7,
-  detail:['D0 · Email · Quote summary with the numbers side by side','D2 · SMS · Any questions on the numbers','D5 · Call task · Review coverage gaps','D9 · Email · Rate window closes, lock it in']},
- {name:'Renewal save',trig:'Renewal 45 days out, premium up over 10%',steps:4,enrolled:27,sent:98,reply:19,bound:11,
-  detail:['D-45 · Email · Renewal summary and what changed','D-30 · Call task · Re-shop and compare','D-14 · SMS · Confirm no lapse in coverage','D-7 · Email · Payment options and autopay']},
- {name:'Payment reminder',trig:'Balance due within 5 days',steps:3,enrolled:11,sent:41,reply:8,bound:0,
-  detail:['D-5 · SMS · Amount due and secure pay link','D-1 · SMS · Reminder, coverage is at risk','D+1 · Call task · Lapse risk, reinstate options']},
- {name:'Birthday',trig:'Client date of birth',steps:1,enrolled:24,sent:24,reply:6,bound:0,
-  detail:['D0 · SMS · Short personal note from the producer, no pitch']},
- {name:'Cross-sell gap',trig:'Auto only, no home policy',steps:3,enrolled:31,sent:87,reply:14,bound:6,
-  detail:['D0 · Email · Bundle savings estimate','D4 · SMS · Two minute bundle quote','D10 · Call task · Producer follow-up']}
-];
+const CAMPS=[];
 const CHANNELS=[];
 const ADS_EMPTY='Connect Meta Ads or Google Ads in Connections to see live spend, leads and cost per lead.';
 function blankAds(){
@@ -1634,22 +1582,9 @@ function blankAds(){
   if(sn) sn.textContent='Response speed and funnel rates appear once leads are flowing from a connected source.';
 }
 
-const ZIPS=[['85234','Gilbert',22,9],['85205','Mesa',17,5],['85225','Chandler',14,6],['85236','Higley',11,4],['85142','Queen Creek',9,4],['85254','Scottsdale',6,3]];
-const KEYWORDS=[
- ['insurance agent gilbert az',1900,2,1],['home insurance mesa az',1300,4,-1],['commercial auto insurance phoenix',880,7,3],
- ['cheap car insurance queen creek',720,5,2],['workers comp insurance arizona',640,9,0],['bundle home and auto gilbert',520,3,4],
- ['small business insurance chandler',480,11,-2],['umbrella policy cost arizona',260,6,1]
-];
-const CALLS=[
- ['Marisol Cardenas','Google Ads','4:12','quote requested'],
- ['unknown','Local Services','1:38','voicemail, callback set'],
- ['Ellis Boone','Website','6:04','renewal question'],
- ['Hector Villanueva','Google Ads','3:27','certificate holder change'],
- ['unknown','Meta','0:44','hung up'],
- ['Bianca Ibarra','Referral','8:51','bundle quote booked'],
- ['Tanya Ferraro','Local Services','2:09','payment arrangement'],
- ['unknown','Google Ads','1:12','spam, blocked']
-];
+const ZIPS=[];
+const KEYWORDS=[];
+const CALLS=[];
 SYNCLOG=[
  ['08:04','Epic book import completed · 593 policies · 0 errors'],
  ['08:04','Travelers API pull · 112 records reconciled'],
@@ -1658,40 +1593,10 @@ SYNCLOG=[
  ['07:58','Mercury portal session · 35 records, MFA approved by Jacobo'],
  ['07:57','GAINSCO portal session · 17 records']
 ];
-const MAPPING=[
- ['Client.GivenName + Surname','client.name','trim, title case'],
- ['Location.Address1','client.street','standardize suffix'],
- ['Policy.EffectiveDate','policy.eff','ISO 8601'],
- ['Policy.ExpirationDate','policy.renewal','ISO 8601'],
- ['Policy.PremiumAmount','policy.premium','cents to dollars'],
- ['Policy.CarrierName','policy.carrier','map to carrier id'],
- ['Commission.CommissionAmount','commission.amount','monthly rollup'],
- ['Driver.LicenseNumber','driver.license','encrypt at rest, mask in UI']
-];
-const CONFLICTS=[
- ['Dwayne Boateng','Two addresses in Epic: S Gilbert Rd and E Baseline Rd','Resolve'],
- ['Marcus Brennan','Vehicle added in portal, not yet in Epic','Queue sync'],
- ['Sofia Okafor','FEIN on policy differs from entity record','Review'],
- ['Nina Kowalski','Payment posted twice on Nov 18','Open claim']
-];
-const FORMS=[
- ['Website quote request','64','Yes · 8 seconds','Google Ads · branded'],
- ['Bundle savings calculator','31','Yes · tagged','Meta · bundle'],
- ['Certificate request (business)','18','Yes · routed to CSR','Direct'],
- ['Referral form (client share)','12','Yes · producer assigned','Referral']
-];
-const AUDIT=[
- ['08:14','Jacobo M.','Viewed client record','Priya Okafor'],
- ['08:11','Jacobo M.','Signed in · Gilbert office','—'],
- ['08:04','system','Epic book import','593 policies'],
- ['08:02','system','Carrier portal session · Mercury','35 records'],
- ['07:51','Dana R.','Exported renewal list (CSV)','27 policies'],
- ['07:44','Steve L.','Generated ID card','Elena Kowalski'],
- ['07:30','Kayla B.','Sent certificate of insurance','Hector Villanueva'],
- ['07:12','Jacobo M.','Changed commission rate','Travelers'],
- ['06:58','system','Backup completed','Daily · encrypted'],
- ['06:40','Dana R.','Viewed claim record','Nina Kowalski']
-];
+const MAPPING=[];
+const CONFLICTS=[];
+const FORMS=[];
+const AUDIT=[];
 ACTLOG=[
  ['08:14','Jacobo M. viewed Priya Okafor · payment failed, card expired'],
  ['08:11','Jacobo M. signed in from Gilbert office'],
@@ -1700,47 +1605,12 @@ ACTLOG=[
  ['07:51','Dana R. exported the renewal list for the Monday call block'],
  ['07:44','Steve L. generated an ID card for Elena Kowalski']
 ];
-const PROD_GOALS=[['Jacobo M.',9,14200],['Dana R.',7,11800],['Steve L.',6,10400],['Kayla B.',5,8600]];
+const PROD_GOALS=[];
 /* ================= capability layer seeds: claims, payments, commissions, access ================= */
-let CLAIM_CASES=[
- {id:'CLM-4471',clientId:'C1003',carrier:'Safeco',pol:'AU-4471',loss:'Nov 18',type:'Auto collision',status:'Under review',reserve:9800,paid:0,adj:'M. Reyes',filed:'Nov 18',detail:'Rear-end at Warner and Cooper. Other driver cited. Photos and police report uploaded, vehicle at Copart for estimate.',steps:[['Nov 18','FNOL taken by Steve, claim opened with Safeco'],['Nov 18','Photos, police report and other driver info uploaded'],['Nov 20','Adjuster assigned, estimate ordered'],['Nov 21','Vehicle inspected, supplement pending']]},
- {id:'CLM-4468',clientId:'C1007',carrier:'Travelers',pol:'HO-2210',loss:'Nov 12',type:'Water damage',status:'Open',reserve:24500,paid:4200,adj:'L. Chen',filed:'Nov 12',detail:'Supply line to the upstairs laundry failed. Two rooms and the hallway affected. Mitigation started same day.',steps:[['Nov 12','FNOL, emergency mitigation authorized'],['Nov 13','Water mitigation vendor on site, $4,200 paid'],['Nov 15','Adjuster inspection completed'],['Nov 19','Contents list requested from the insured']]},
- {id:'CLM-4460',clientId:'C1011',carrier:'Chubb',pol:'UM-8814',loss:'Nov 6',type:'Liability',status:'Under review',reserve:15000,paid:0,adj:'R. Patel',filed:'Nov 6',detail:'Third-party slip and fall at the insured premises. Carrier counsel engaged, insured notified.',steps:[['Nov 6','Notice of claim received from the claimant attorney'],['Nov 7','Reported to Chubb, claim number issued'],['Nov 10','Carrier counsel assigned'],['Nov 20','Insured statement collected']]},
- {id:'CLM-4455',clientId:'C1015',carrier:'Openly',pol:'HO-1188',loss:'Oct 29',type:'Wind and hail',status:'Approved',reserve:18200,paid:18200,adj:'M. Reyes',filed:'Oct 29',detail:'Hail damage to roof and gutters. Replacement cost approved, payment issued to the insured and mortgagee.',steps:[['Oct 29','FNOL, roof photos uploaded'],['Nov 2','Adjuster inspection, scope agreed'],['Nov 8','ACV payment issued'],['Nov 16','Recoverable depreciation released, claim closed']]},
- {id:'CLM-4450',clientId:'C1019',carrier:'Foremost',pol:'RE-3320',loss:'Oct 22',type:'Theft',status:'Closed',reserve:6100,paid:5850,adj:'T. Okafor',filed:'Oct 22',detail:'Bicycle and electronics stolen from a rental unit. Police report on file, deductible applied.',steps:[['Oct 22','FNOL, police report uploaded'],['Oct 24','Proof of ownership collected'],['Oct 30','Payment issued net of deductible'],['Nov 3','Claim closed, satisfaction confirmed']]},
- {id:'CLM-4444',clientId:'C1009',carrier:'Progressive',pol:'CA-7712',loss:'Oct 14',type:'Commercial auto',status:'Denied',reserve:0,paid:0,adj:'D. Whitmore',filed:'Oct 14',detail:'Driver not listed on the schedule at the time of loss. Carrier denied, we are reviewing whether to dispute.',steps:[['Oct 14','FNOL, driver added to the policy the same week'],['Oct 17','Carrier requested driver schedule'],['Oct 24','Denial letter received, excluded driver'],['Oct 27','Reviewing dispute, insured notified']]},
- {id:'CLM-4438',clientId:'C1021',carrier:'Safeco',pol:'BP-5521',loss:'Oct 8',type:'Equipment breakdown',status:'Closed',reserve:3400,paid:3120,adj:'L. Chen',filed:'Oct 8',detail:'Compressor failure at the shop. Repaired, invoice and technician report submitted.',steps:[['Oct 8','FNOL with technician report'],['Oct 10','Adjuster approved repair'],['Oct 18','Invoice paid'],['Oct 21','Closed']]},
- {id:'CLM-4431',clientId:'C1005',carrier:'Travelers',pol:'AU-9932',loss:'Sep 30',type:'Glass',status:'Closed',reserve:640,paid:640,adj:'M. Reyes',filed:'Sep 30',detail:'Windshield replacement, zero deductible glass endorsement applied.',steps:[['Sep 30','FNOL, glass vendor dispatched'],['Oct 1','Replacement completed'],['Oct 4','Paid and closed']]}
-];
-let PAYMENTS=[
- {clientId:'C1001',pol:'AU-2214',carrier:'Safeco',amount:214,due:'Dec 1',method:'Autopay · Visa 4412',status:'Scheduled',last:'Autopay scheduled Nov 26'},
- {clientId:'C1003',pol:'AU-4471',carrier:'Safeco',amount:186.4,due:'Nov 20',method:'Autopay · card expired',status:'Failed',last:'Autopay failed Nov 20, retry 1 of 3'},
- {clientId:'C1005',pol:'HO-9932',carrier:'Travelers',amount:342,due:'Nov 28',method:'Secure link',status:'Link sent',last:'Link texted Nov 24, 9:12 AM, expires 9:42 AM'},
- {clientId:'C1007',pol:'HO-2210',carrier:'Travelers',amount:128,due:'Dec 5',method:'ACH',status:'Scheduled',last:'ACH authorized Nov 22'},
- {clientId:'C1009',pol:'CA-7712',carrier:'Progressive',amount:1240,due:'Nov 25',method:'Secure link',status:'Link sent',last:'Link emailed Nov 23, viewed twice'},
- {clientId:'C1011',pol:'UM-8814',carrier:'Chubb',amount:410,due:'Dec 12',method:'Autopay · Visa 1188',status:'Scheduled',last:'Autopay scheduled Dec 1'},
- {clientId:'C1013',pol:'BP-4410',carrier:'Openly',amount:298,due:'Nov 15',method:'Secure link',status:'Paid',last:'Paid Nov 15 by secure link, receipt sent'},
- {clientId:'C1015',pol:'HO-1188',carrier:'Openly',amount:176,due:'Nov 10',method:'Autopay · Amex 3007',status:'Paid',last:'Paid Nov 10, confirmation on file'},
- {clientId:'C1017',pol:'AU-6650',carrier:'Safeco',amount:232,due:'Nov 12',method:'Autopay · card declined',status:'Failed',last:'Declined Nov 12, second attempt Nov 26'},
- {clientId:'C1019',pol:'RE-3320',carrier:'Foremost',amount:290,due:'Dec 8',method:'Secure link',status:'Not sent',last:'No link yet'},
- {clientId:'C1021',pol:'BP-5521',carrier:'Safeco',amount:365,due:'Dec 3',method:'ACH',status:'Scheduled',last:'ACH authorized Nov 20'},
- {clientId:'C1023',pol:'AU-8811',carrier:'Travelers',amount:198,due:'Nov 18',method:'Secure link',status:'Paid',last:'Paid Nov 18, receipt texted'}
-];
-let COMMISSIONS=[
- {carrier:'Safeco',stmt:'Nov 2026',pols:41,premium:18420,rate:0.13,comm:2394.6,recv:2394.6,status:'Reconciled',variance:0},
- {carrier:'Travelers',stmt:'Nov 2026',pols:33,premium:15880,rate:0.12,comm:1905.6,recv:1742.4,status:'Variance',variance:-163.2},
- {carrier:'Progressive',stmt:'Nov 2026',pols:22,premium:12640,rate:0.11,comm:1390.4,recv:1390.4,status:'Reconciled',variance:0},
- {carrier:'Openly',stmt:'Nov 2026',pols:14,premium:7140,rate:0.14,comm:999.6,recv:999.6,status:'Reconciled',variance:0},
- {carrier:'Chubb',stmt:'Nov 2026',pols:6,premium:9120,rate:0.15,comm:1368,recv:1231.2,status:'Variance',variance:-136.8},
- {carrier:'Foremost',stmt:'Nov 2026',pols:9,premium:2410,rate:0.12,comm:289.2,recv:289.2,status:'Reconciled',variance:0},
- {carrier:'Safeco',stmt:'Oct 2026',pols:38,premium:16980,rate:0.13,comm:2207.4,recv:2207.4,status:'Paid',variance:0},
- {carrier:'Travelers',stmt:'Oct 2026',pols:29,premium:14120,rate:0.12,comm:1694.4,recv:1694.4,status:'Paid',variance:0}
-];
-const COMM_LOG=[['Nov 24 9:04 AM','Safeco Nov statement reconciled, $2,394.60 matches the book to the penny'],
- ['Nov 24 8:52 AM','Travelers variance flagged: 2 policies on the statement are not on our schedule'],
- ['Nov 23 4:31 PM','Chubb variance flagged: $136.80 short, rate applied at 13.5% not 15%'],
- ['Nov 23 10:12 AM','Openly Oct statement received, matched automatically'],
- ['Nov 21 3:40 PM','Foremost Nov statement received, matched automatically']];
+let CLAIM_CASES=[];
+let PAYMENTS=[];
+let COMMISSIONS=[];
+const COMM_LOG=[];
 let USERS=[
  {n:'John Chleboun',role:'Agency owner',email:'john@cardinalagency.com',mfa:'Enrolled',last:'Today 8:12 AM',status:'Active',sees:'Everything'},
  {n:'Andrew Whitehead',role:'Producer',email:'andrew@cardinalagency.com',mfa:'Enrolled',last:'Today 8:31 AM',status:'Active',sees:'No ad spend, campaigns or closure rates'},
@@ -1751,12 +1621,7 @@ let USERS=[
  {n:'Marisol Vega',role:'Bookkeeper',email:'marisol@cardinalagency.com',mfa:'Enrolled',last:'Nov 18 11:30 AM',status:'Active',sees:'Commissions and payments only, read only'},
  {n:'Kelsey Trevino',role:'Platform admin',email:'lnlsolutions@proton.me',mfa:'Enrolled',last:'Today 7:58 AM',status:'Active',sees:'Everything, plus the platform build'}
 ];
-const ACCESS_LOG=[['Nov 24 8:31 AM','Andrew Whitehead signed in from Gilbert office, Chrome on Windows, MFA satisfied'],
- ['Nov 24 8:12 AM','John Chleboun signed in, viewed Commissions'],
- ['Nov 24 7:58 AM','Kelsey Trevino signed in as platform admin'],
- ['Nov 23 5:22 PM','Kayla Brooks signed out after 8h 14m'],
- ['Nov 22 9:10 AM','Steve Lundin MFA reset requested by Dana Ruiz'],
- ['Nov 21 2:03 PM','Marisol Vega access changed to Bookkeeper, read only']];
+const ACCESS_LOG=[];
 
 /* mirror the detailed claim cases into the legacy CLAIMS array so the client record and the Claims tab agree */
 CLAIMS.length=0;
@@ -1769,38 +1634,7 @@ function syncClaims(){
 }
 /* ================= LEADS AND PROSPECTS with X-Date ================= */
 const LEAD_TODAY=new Date('2026-11-25');
-const LEADS=[
- {id:'L2001',name:'Marisol Vega',phone:'(480) 555-0117',email:'marisol.vega@gmail.com',source:'Web form',stage:'Lead',last:'',xdate:'2026-11-25',line:'Auto + Home',renewal:'2027-03-14',notes:'Filled the website form at 11pm, asked about bundling two cars and a rental property.',owner:'Andrew W.'},
- {id:'L2002',name:'Devon Acker',phone:'(480) 555-0184',email:'d.acker@ackerbuilt.com',source:'Referral · Tom Duffy',stage:'Prospect',last:'Nov 21 call, 6 min',xdate:'2026-11-25',line:'BOP + Commercial Auto',renewal:'2027-02-01',notes:'Contractor with 4 trucks. Wants GL and auto quoted together, said send numbers by Wednesday.',owner:'Andrew W.'},
- {id:'L2003',name:'Renee Whitfield',phone:'(480) 555-0163',email:'renee.whitfield@outlook.com',source:'Meta ad',stage:'Lead',last:'',xdate:'2026-11-22',line:'Auto',renewal:'2027-05-09',notes:'Two texts and one call, no answer. Keep in the loop, do not drop.',owner:'Andrew W.'},
- {id:'L2004',name:'Curtis Nakamura',phone:'(480) 555-0129',email:'cnakamura@nakamuralaw.com',source:'Networking · Gilbert chamber',stage:'Prospect',last:'Nov 19 meeting, 25 min',xdate:'2026-11-26',line:'Home + Umbrella',renewal:'2027-01-12',notes:'Attorney, high value home. Wants umbrella at 2M. Comparing against his captive agent.',owner:'Andrew W.'},
- {id:'L2005',name:'Bethany Rios',phone:'(480) 555-0142',email:'bethany.rios@gmail.com',source:'Flyer QR',stage:'Lead',last:'',xdate:'',line:'Renters',renewal:'',notes:'Scanned the flyer at the Gilbert location, never picked up.',owner:'Andrew W.'},
- {id:'L2006',name:'Hector Villalobos',phone:'(480) 555-0198',email:'hector@villalobosroofing.com',source:'Referral · Dana R.',stage:'Prospect',last:'Nov 24 call, 9 min',xdate:'2026-12-02',line:'Workers Comp + BOP',renewal:'2027-01-31',notes:'Roofing crew of 11. Workers comp is the pain, current carrier raised him 22%.',owner:'Andrew W.'},
- {id:'L2007',name:'Priya Raman',phone:'(480) 555-0176',email:'priya.raman@yahoo.com',source:'Web form',stage:'Lead',last:'',xdate:'2026-11-28',line:'Auto',renewal:'2027-04-03',notes:'Asked for a callback after 5pm, works days at the hospital.',owner:'Andrew W.'},
- {id:'L2008',name:'Grant Ostrowski',phone:'(480) 555-0151',email:'gostrowski@email.com',source:'Purchased list',stage:'Lost',last:'Nov 12 call, no interest',xdate:'',line:'Auto',renewal:'2027-06-20',notes:'Said he is locked in with USAA and happy. Move back to lead in June before renewal.',owner:'Andrew W.'},
- {id:'L2009',name:'Yolanda Fuentes',phone:'(480) 555-0107',email:'yfuentes@gmail.com',source:'Referral · Jill Nakamura',stage:'Prospect',last:'Nov 23 text, replied',xdate:'2026-11-25',line:'Life',renewal:'',notes:'Wants 250k term on her husband. Needs the medical history question answered first.',owner:'Andrew W.'},
- {id:'L2010',name:'Desmond Blake',phone:'(480) 555-0139',email:'dblake@blakefitness.com',source:'Meta ad',stage:'Lead',last:'',xdate:'2026-11-30',line:'BOP',renewal:'2027-02-18',notes:'Gym owner, opened a second location. Asked about equipment and liability coverage.',owner:'Andrew W.'},
- {id:'L2011',name:'Alma Sandoval',phone:'(480) 555-0188',email:'alma.sandoval@gmail.com',source:'Walk-in',stage:'Prospect',last:'Nov 20 visit, 30 min',xdate:'2026-11-27',line:'Auto + Home',renewal:'2027-03-02',notes:'Came into the Gilbert office. Two teens driving, needs a quote with them listed.',owner:'Andrew W.'},
- {id:'L2012',name:'Trevor Lindqvist',phone:'(480) 555-0122',email:'tlindqvist@outlook.com',source:'Google Business',stage:'Lead',last:'',xdate:'',line:'Auto',renewal:'',notes:'Left a voicemail asking about rates, no callback scheduled.',owner:'Andrew W.'},
- {id:'L2013',name:'Simone Carter',phone:'(480) 555-0173',email:'simone.carter@gmail.com',source:'Referral · Sofia Okafor',stage:'Prospect',last:'Nov 22 email sent',xdate:'2026-12-01',line:'Home',renewal:'2027-04-22',notes:'New build in Queen Creek, closing December. Needs dwelling coverage before closing.',owner:'Andrew W.'},
- {id:'L2014',name:'Oscar Delgado',phone:'(480) 555-0164',email:'odelgado@delgadotransport.com',source:'Referral · Hector V.',stage:'Lead',last:'',xdate:'2026-11-25',line:'Commercial Auto',renewal:'2027-01-08',notes:'Six box trucks, current policy cancels January. High intent, call first.',owner:'Andrew W.'},
- {id:'L2015',name:'Nadia Petrov',phone:'(480) 555-0195',email:'nadia.petrov@gmail.com',source:'Web form',stage:'Lost',last:'Nov 8 call, went with another agency',xdate:'',line:'Renters',renewal:'2027-05-30',notes:'Went with a captive for $4 less a month. Pipeline out 30 days before her renewal.',owner:'Andrew W.'},
- {id:'L2016',name:'Malik Turner',phone:'(480) 555-0118',email:'mturner@turnerplumbing.com',source:'Networking · BNI',stage:'Prospect',last:'Nov 24 meeting, 20 min',xdate:'2026-11-28',line:'BOP + Workers Comp',renewal:'2027-02-25',notes:'Plumbing, 6 employees. Wants certificates for two builders, needs COI turnaround fast.',owner:'Andrew W.'},
- {id:'L2017',name:'Kendra Bowen',phone:'(480) 555-0155',email:'kbowen@email.com',source:'Flyer QR',stage:'Lead',last:'',xdate:'2026-12-04',line:'Auto',renewal:'2027-07-11',notes:'Scanned at the Mesa event, said she would look at it after the holidays.',owner:'Andrew W.'},
- {id:'L2018',name:'Ruben Escobar',phone:'(480) 555-0134',email:'ruben.esco@gmail.com',source:'Referral · Priya Okafor',stage:'Prospect',last:'Nov 18 call, 12 min',xdate:'2026-11-25',line:'Auto + Umbrella',renewal:'2027-01-19',notes:'Wants the umbrella quote in writing. Has an SR-22 question from 2024.',owner:'Andrew W.'},
- {id:'L2019',name:'Claire Whitmore',phone:'(480) 555-0181',email:'claire.whitmore@gmail.com',source:'Meta ad',stage:'Lead',last:'',xdate:'',line:'Life',renewal:'',notes:'Downloaded the life insurance guide, no contact yet.',owner:'Andrew W.'},
- {id:'L2020',name:'Andre Kowalczyk',phone:'(480) 555-0146',email:'akowalczyk@kowalbuild.com',source:'Referral · Tom Duffy',stage:'Prospect',last:'Nov 21 call, 8 min',xdate:'2026-12-03',line:'Builders Risk',renewal:'',notes:'Building two spec homes in San Tan. Needs builders risk for both before framing.',owner:'Andrew W.'},
- {id:'L2021',name:'Tanya Brooks',phone:'(480) 555-0102',email:'tanya.brooks@gmail.com',source:'Web form',stage:'Lost',last:'Nov 15, unresponsive after 3 touches',xdate:'',line:'Auto',renewal:'2027-06-04',notes:'Three touches, no reply. Park until 30 days before renewal.',owner:'Andrew W.'},
- {id:'L2022',name:'Felix Navarro',phone:'(480) 555-0192',email:'felix.navarro@gmail.com',source:'Google Business',stage:'Lead',last:'',xdate:'2026-11-29',line:'Auto',renewal:'2027-03-27',notes:'Called after hours, left a message about a DUI from last year.',owner:'Andrew W.'},
- {id:'L2023',name:'Gwen Achterberg',phone:'(480) 555-0169',email:'gwen.a@outlook.com',source:'Walk-in',stage:'Prospect',last:'Nov 23 visit, 15 min',xdate:'2026-11-26',line:'Home + Auto',renewal:'2027-02-09',notes:'Brought her declarations pages in. Wants a side by side before she renews.',owner:'Andrew W.'},
- {id:'L2024',name:'Jamal Whitaker',phone:'(480) 555-0113',email:'jwhitaker@whitakerlaw.net',source:'Referral · Curtis N.',stage:'Lead',last:'',xdate:'',line:'Umbrella',renewal:'2027-04-15',notes:'Referred by Curtis, has not been contacted yet.',owner:'Andrew W.'},
- {id:'L2025',name:'Elena Marsh',phone:'(480) 555-0158',email:'elena.marsh@gmail.com',source:'Meta ad',stage:'Lost',last:'Nov 6 call, budget',xdate:'',line:'Renters',renewal:'2027-08-01',notes:'Said the price was fine but she is moving in with family. Check back in the spring.',owner:'Andrew W.'},
- {id:'L2026',name:'Bryce Tanaka',phone:'(480) 555-0126',email:'btanaka@tanakadesign.com',source:'Referral · Marisol Cardenas',stage:'Prospect',last:'Nov 24 email, opened twice',xdate:'2026-11-27',line:'BOP + EPLI',renewal:'2027-01-22',notes:'Interior design studio, 3 employees. Asked about EPLI after a hire.',owner:'Andrew W.'},
- {id:'L2027',name:'Rosa Delacruz',phone:'(480) 555-0187',email:'rosa.delacruz@gmail.com',source:'Flyer QR',stage:'Lead',last:'',xdate:'2026-12-05',line:'Auto',renewal:'2027-05-16',notes:'QR from the Chandler flyer drop. Spanish preferred.',owner:'Andrew W.'},
- {id:'L2028',name:'Trent Whitfield',phone:'(480) 555-0109',email:'trent.whitfield@gmail.com',source:'Purchased list',stage:'Lead',last:'',xdate:'',line:'Auto',renewal:'',notes:'Cold list, unverified number.',owner:'Andrew W.'},
- {id:'L2029',name:'Adriana Sosa',phone:'(480) 555-0174',email:'adriana.sosa@outlook.com',source:'Referral · Renee W.',stage:'Prospect',last:'Nov 20 text, replied',xdate:'2026-12-01',line:'Auto + Life',renewal:'2027-02-14',notes:'Wants auto and a small term policy together. Husband is self employed.',owner:'Andrew W.'},
- {id:'L2030',name:'Miles Fontaine',phone:'(480) 555-0191',email:'miles.fontaine@gmail.com',source:'Web form',stage:'Lead',last:'',xdate:'2026-11-25',line:'Home',renewal:'2027-06-12',notes:'New homeowner in Gilbert, asked if flood is worth it.',owner:'Andrew W.'}
-];
+const LEADS=[];
 const LEAD_LOG={};
 function leadById(id){return LEADS.find(l=>l.id===id)}
 function daysTo(d){if(!d)return null;const a=new Date(d),b=new Date(LEAD_TODAY);return Math.round((a-b)/86400000)}
@@ -1812,7 +1646,22 @@ const NAV={health:['Agency health','Written premium, commissions, retention and 
   tasks:['Tasks','Who does what, and who covers'],
   access:['Users and access','Who can see what at Cardinal'],team:['Team performance','Every producer against goal, month and year'],email:['Email','Every client, carrier and portal thread in one inbox'],messages:['Messages','Team chat, huddles and video in one room'],campaigns:['Campaigns','Sequences that run without being remembered'],growth:['Growth','Where the money goes and what it returns'],sync:['Data sync','Epic nightly book, carriers and the website'],security:['Security','How client data is protected'],brand:['Projections','What the service earns per tier'],
   calls:['Calls &amp; texts','Lightspeed: recorded, transcribed and attached to every file']};
-const byId=id=>CLIENTS.find(c=>c.id===id);
+const CLIENT_STUB={};
+
+/* cross-sell built from the real book: one-line clients and the common lines they do not carry */
+function crossSell(){
+  const out=[];
+  CLIENTS.forEach(c=>{
+    const ps=polsOf(c.id); if(!ps.length) return;
+    const have=[...new Set(ps.map(p=>String(p.line||'').toLowerCase()))];
+    const prem=ps.reduce((s,p)=>s+(Number(p.premium)||0),0);
+    const wants=[['auto','Auto'],['home','Home'],['homeowners','Home'],['dwelling','Home'],['umbrella','Umbrella'],['commercial','Commercial Auto'],['general liability','General Liability'],['workers','Workers Comp']];
+    const missing=[...new Set(wants.filter(w=>!have.some(h=>h.indexOf(w[0])>=0)).map(w=>w[1]))];
+    if(have.length<2&&missing.length) out.push([c.name, ps.map(p=>p.line).filter(Boolean).slice(0,2).join(', ')||'—', missing.slice(0,2).join(', '), prem]);
+  });
+  return out.sort((a,b)=>b[3]-a[3]).slice(0,6);
+}
+const byId=id=>CLIENTS.find(c=>c.id===id)||{id:id||'',name:(CLIENT_STUB[id]||'—'),city:'',state:'',zip:'',street:'',type:'household',since:'',owner:'',touch:0,tag:'',email:'',phone:'',dob:'',premTotal:0,polCount:0};
 const polsOf=id=>POLICIES.filter(p=>p.clientId===id);
 const premOf=id=>polsOf(id).reduce((s,p)=>s+p.premium,0);
 const carrsOf=id=>[...new Set(polsOf(id).map(p=>p.carrier))];
@@ -1895,69 +1744,12 @@ function gsLead(name){
 
 
 /* ---------- Lightspeed: calls, recordings, transcripts, texting ---------- */
-const LS_ACCOUNT = { email: 'john@cardinalinsurancegrp.com', platform: 'Lightspeed Voice', status: 'connected', lastSync: 'just now', number: 'Main line · Gilbert office' };
-const LS_CALLS = [
-  { c:0, dir:'out', by:'Jacobo M.', at:'Today 9:42', dur:'4:18', out:'Quoted',
-    sum:'Re-shopped auto and home after the Safeco increase. Client agreed to a $340 lower annual premium and asked to add roadside before binding.',
-    keys:['Premium down $340','Roadside added','Bind Thursday'],
-    turns:[['Producer','Morning Jill, it is Jacobo at Cardinal. I re-ran the auto with the new mileage and I have two carriers that beat the increase.','0:00'],
-           ['Client','The Safeco renewal went up almost four hundred. What did you find?','0:22'],
-           ['Producer','Nationwide is $1,240 for the same limits and Travelers is $1,180 if we move the home too. Both keep your deductible where it is.','0:41'],
-           ['Client','Move both. Can we add roadside for my daughter?','2:05'],
-           ['Producer','Yes, sixteen dollars a month. I will send the summary and we bind Thursday.','2:31']]},
-  { c:3, dir:'in', by:'Dana R.', at:'Today 8:57', dur:'2:04', out:'Callback set',
-    sum:'Inbound question about a payment that did not post. Confirmed autopay date and moved the draft to the 3rd.',
-    keys:['Payment date moved','No lapse risk'],
-    turns:[['Client','I see a late notice but the money is in the account.','0:00'],
-           ['Producer','Autopay was set for the 1st and the bank declined it once. I can move the draft to the 3rd, no lapse.','0:18'],
-           ['Client','Do that and text me the confirmation.','1:40'],
-           ['Producer','Sending it now. You will get a text in a minute.','1:52']]},
-  { c:1, dir:'out', by:'Jacobo M.', at:'Yesterday 4:20', dur:'6:51', out:'Quote sent',
-    sum:'Reviewed the commercial auto schedule, added the new box truck and flagged the driver on the policy who no longer works there.',
-    keys:['Box truck added','Excluded driver'],
-    turns:[['Producer','Marcus, I have the new truck added but the schedule still lists Delgado and he left in March.','0:00'],
-           ['Client','Take him off, he has his own policy now.','1:12'],
-           ['Producer','Done. That drops the premium about two hundred a year. Quote goes out tonight.','1:30'],
-           ['Client','Good. Send it.','6:20']]},
-  { c:5, dir:'out', by:'Andrés W.', at:'Yesterday 11:05', dur:'0:38', out:'No answer',
-    sum:'No answer, left a voicemail about the renewal packet. Text follow-up queued automatically.',
-    keys:['Voicemail left','Text queued'],
-    turns:[['Producer','Hi, this is Andrés with Cardinal calling about your renewal packet, give me a call back at the office.','0:00']]},
-  { c:7, dir:'in', by:'Dana R.', at:'Yesterday 9:31', dur:'3:27', out:'Claim filed',
-    sum:'Reported a kitchen water loss. Claim opened with the carrier on the call, adjuster assigned and a restoration referral texted.',
-    keys:['Claim opened','Adjuster assigned'],
-    turns:[['Client','My dishwasher leaked and the floor is soaked.','0:00'],
-           ['Producer','Is the water shut off? Good. I am opening the claim while we talk so you do not repeat yourself.','0:20'],
-           ['Client','What is my deductible on this one?','1:35'],
-           ['Producer','Two thousand, and the adjuster will call within one business day.','1:48']]},
-  { c:2, dir:'out', by:'Andrés W.', at:'Mon 2:14', dur:'5:02', out:'Quoted',
-    sum:'Life cross-sell on the mortgage refinance. Client wants the term matched to the new loan and a beneficiary change.',
-    keys:['Term matched','Beneficiary update'],
-    turns:[['Producer','You mentioned the refinance closed, so the term should match the new thirty years.','0:00'],
-           ['Client','Can we keep the payment under a hundred?','2:20'],
-           ['Producer','At your age a hundred and ten gets the full amount. I will show both.','2:34']]},
-  { c:9, dir:'in', by:'Jacobo M.', at:'Mon 10:48', dur:'1:44', out:'Info only',
-    sum:'Certificate of insurance request from a property manager. Certificate generated on the call and emailed while the client waited.',
-    keys:['COI generated','Emailed on call'],
-    turns:[['Client','The property manager needs the certificate today.','0:00'],
-           ['Producer','Generating it now, additional insured listed as the management company.','0:15'],
-           ['Client','Perfect, that is what they asked for.','1:30']]},
-  { c:11, dir:'out', by:'Dana R.', at:'Mon 8:12', dur:'2:58', out:'Renewal saved',
-    sum:'Cancellation call turned into a save. Client was going to non-renew over price, we moved the deductible and kept the policy.',
-    keys:['Saved $610','Deductible moved'],
-    turns:[['Client','I am going to let it lapse, the price is too high.','0:00'],
-           ['Producer','Before you do, moving the deductible from one thousand to twenty-five hundred saves six hundred and ten a year.','0:25'],
-           ['Client','Do that and keep the policy.','2:10']]}
-];
-const LS_THREADS = [
-  { c:0, msgs:[['in','Is the roadside on the new quote or extra?','9:51'],['out','It is sixteen a month, already in the total I sent.','9:53'],['in','Perfect, bind it Thursday.','9:54']]},
-  { c:3, msgs:[['out','Draft moved to the 3rd. Confirmation number 8841. No lapse.','8:59'],['in','Got it, thank you.','9:04']]},
-  { c:5, msgs:[['out','Hi, tried you about the renewal packet. Reply here and I will send the two options.','11:06']]},
-  { c:1, msgs:[['out','Delgado is off the schedule. New quote is $340 lower for the year.','16:32'],['in','Send the dec page when it is bound.','17:02'],['out','Will do, binding Friday.','17:03']]}
-];
+const LS_ACCOUNT = { email: '', platform: 'Lightspeed Voice', status: 'not connected', number: '', lastSync: '' };
+const LS_CALLS = [];
+const LS_THREADS = [];
 let LS_SEL = 0, LS_THREAD = 0, LS_TIMER = null;
 
-function lsClient(i){ return CLIENTS[i] || CLIENTS[0]; }
+function lsClient(i){ return CLIENTS[i] || CLIENTS[0] || {id:'',name:'—',city:'',zip:'',phone:'',email:''}; }
 function renderCalls(){
   const total = LS_CALLS.length;
   const answered = LS_CALLS.filter(c=>c.out!=='No answer').length;
@@ -1985,7 +1777,7 @@ function renderCalls(){
       <td><button class="btn ghost sm" onclick="event.stopPropagation();lsOpenCall(${i})">Open</button></td></tr>`;}).join('') + '</tbody>';
 
   lsOpenCall(LS_SEL);
-  document.getElementById('lsThreads').innerHTML = LS_THREADS.map((t,i)=>{
+  document.getElementById('lsThreads').innerHTML = !LS_THREADS.length ? '<div class="note">No call texts or transcripts yet. They appear here once a call platform is connected on Users, Connections.</div>' : LS_THREADS.map((t,i)=>{
     const cl=lsClient(t.c); const last=t.msgs[t.msgs.length-1];
     return `<div onclick="lsSelectThread(${i})" style="cursor:pointer;padding:9px 10px;border-radius:9px;margin-bottom:6px;background:${i===LS_THREAD?'#F1F6FF':'#fff'};border:1px solid ${i===LS_THREAD?'#C9DBFB':'var(--line)'}">
       <div style="font-weight:700;font-size:12.5px">${cl.name}</div>
@@ -2083,15 +1875,7 @@ function drawerCalls(c){
 
 /* ---------- call pipeline: ring, record, transcribe, file ---------- */
 let LS_LIVE = null, LS_CALL_TIMER = null, LS_SEQ = 8842;
-const LS_TURNS = [
-  ['Agent','Thanks for calling Cardinal, this is Jacobo. How can I help?'],
-  ['Client','I got the renewal packet and the auto number went up again.'],
-  ['Agent','Let me pull it up. I have you on the multi-policy credit already.'],
-  ['Client','Can we raise the deductible to keep the payment where it was?'],
-  ['Agent','Yes. I can move the deductible and re-shop the home at the same time, that usually covers the difference.'],
-  ['Client','Do that. And send the COI to my lender.'],
-  ['Agent','Sending the COI within the hour and the re-shop by tomorrow morning.']
-];
+const LS_TURNS = [];
 function lsPipeState(txt, cls){
   const el = document.getElementById('lsPipeState');
   if(!el) return;
@@ -2235,8 +2019,9 @@ function renderClients(){
     <td class="num">${ps.length}</td><td style="font-size:11.5px">${carrsOf(c.id).join(', ')}</td>
     <td class="num">${money(premOf(c.id))}</td><td>${next?next.daysOut+' days':'—'}</td><td>${c.touch}d ago</td><td>${c.owner}</td>
     <td><button class="btn sm ghost" onclick="openClient('${c.id}')">Open</button></td></tr>`}).join('');
-  const gaps=[['Rosa Nakamura','Auto','Home, Umbrella',2100],['Caleb Brennan','Auto, Renters','Umbrella',410],['Grant Pierce','Home','Auto',1180],['Owen Sorensen','Auto','Renters, Life',290],['Tom Duffy','Commercial Auto, GL','Workers Comp',4100]];
-  document.getElementById('gapBody').innerHTML=gaps.map(g=>`<tr><td><b>${g[0]}</b></td><td>${g[1]}</td><td><span class="chip a">${g[2]}</span></td><td class="num">${money(g[3])}</td><td><button class="btn sm ghost" onclick="bundleQuote('${g[0]}','${g[2]}')">Quote it</button></td></tr>`).join('');
+  const gaps=crossSell();
+  document.getElementById('gapBody').innerHTML=(gaps.map(g=>`<tr><td><b>${g[0]}</b></td><td>${g[1]}</td><td><span class="chip a">${g[2]}</span></td><td class="num">${money(g[3])}</td><td><button class="btn sm ghost" onclick="bundleQuote('${g[0]}','${g[2]}')">Quote it</button></td></tr>`).join('')
+    ||`<tr><td colspan="5" style="color:var(--muted)">${CLIENTS.length?'Every client in the book already carries the lines we write.':'No clients in the book yet.'}</td></tr>`);
 }
 /* ---------- client drawer ---------- */
 function openClient(id){
@@ -2533,29 +2318,9 @@ function setCoverage(){
 /* ================= CAPTURE AND REPUTATION: lead sources, client verification, reviews ================= */
 let CAP_TAB = 'sources';
 const CAP_SOURCES=[];
-const CAP_VERIF = [
-  { c:0, st:'Extracted', carrier:'Progressive', pol:'PRG-4471-882', eff:'2026-12-01', prem:2418, cov:'25/50/25 · comp 500 · rental' },
-  { c:1, st:'Connected', carrier:'Travelers', pol:'TRV-9902-114', eff:'2027-01-15', prem:3120, cov:'100/300/100 · comp 1000' },
-  { c:2, st:'Link sent', carrier:'', pol:'', eff:'', prem:0, cov:'' },
-  { c:3, st:'Not started', carrier:'', pol:'', eff:'', prem:0, cov:'' },
-  { c:4, st:'Extracted', carrier:'Safeco', pol:'SAF-3318-207', eff:'2026-12-10', prem:1885, cov:'50/100/50 · comp 500' },
-  { c:5, st:'Link sent', carrier:'', pol:'', eff:'', prem:0, cov:'' },
-];
-const CAP_REVIEWS = [
-  { c:0, via:'SMS', st:'Left a review', rating:5, when:'Nov 24', text:'Andrew got my commercial auto bound the same day. Straight answers, no runaround.', reply:'' },
-  { c:2, via:'SMS', st:'Opened', rating:0, when:'Nov 25', text:'', reply:'' },
-  { c:4, via:'Email', st:'Left a review', rating:5, when:'Nov 21', text:'Switched both cars and the house. Saved me $340 and handled the lender COI in an hour.', reply:'Thank you — glad the COI landed in time.' },
-  { c:1, via:'SMS', st:'Requested', rating:0, when:'Nov 26', text:'', reply:'' },
-  { c:5, via:'SMS', st:'Left a review', rating:4, when:'Nov 18', text:'Good service, took a couple of days to get the quote back.', reply:'' },
-];
-const CAP_POOL = [
-  ['Renata Ochoa','(480) 555-0242','renata.o@gmail.com','Auto + Home'],
-  ['Curtis Bell','(602) 555-0318','cbell@bellroofing.com','Commercial Auto'],
-  ['Maribel Cruz','(480) 555-0173','maribel.cruz@gmail.com','Auto'],
-  ['Dwight Ferris','(480) 555-0295','dwight.ferris@outlook.com','Home'],
-  ['Yolanda Pham','(602) 555-0164','ypham@gmail.com','Renters + Auto'],
-  ['Trent Hollis','(480) 555-0287','trent@hollisplumbing.com','BOP'],
-];
+const CAP_VERIF = [];
+const CAP_REVIEWS = [];
+const CAP_POOL = [];
 let CAP_SEQ = 1;
 
 function capTab(t, btn){
@@ -3911,7 +3676,7 @@ function renderSync(){
     <td style="font-size:11.5px">${f[3]}</td><td><span class="chip g">live</span></td></tr>`).join('');
 }
 function resolveConflict(i){
-  const c=CONFLICTS[i];
+  const c=CONFLICTS[i]; if(!c){toast('No conflicts on file');return}
   CONFLICTS.splice(i,1);
   SYNCLOG.unshift([now(),'Resolved: '+c[0]+' · '+c[1]]);
   act(null,'sync','Resolved conflict for '+c[0]);
@@ -4757,45 +4522,60 @@ function saveClaim(){
 /* ================= PAYMENTS ================= */
 let PAY_FILTER='all';
 const PAY_LINKS=[];
-function payFilter(f,el){PAY_FILTER=f;document.querySelectorAll('#payFilters button').forEach(b=>b.classList.toggle('on',b===el));renderPayments();toast('Payments: '+f);}
+const PAY_LABEL={due:'Renewal due',lapsed:'Lapsed',active:'Active',renewal:'Renewal 90'};
+function payRows(){
+  const now=new Date();
+  return POLICIES.map(p=>{
+    const annual=Number(p.premium)||0;
+    const exp=p.expiration_date?new Date(p.expiration_date):null;
+    const days=exp?Math.round((exp-now)/86400000):null;
+    const st=days===null?'active':days<0?'lapsed':days<=30?'due':days<=90?'renewal':'active';
+    return {clientId:p.client_key,clientName:p.client_name||'',pol:p.policy_number||'—',carrier:p.carrier||'—',line:p.line||'—',
+      annual,amount:annual?Math.round(annual/12*100)/100:0,due:exp?fmtDate(exp):'—',days,status:st,last:p.status||'',key:p.policy_key};
+  });
+}
+function payFilter(f,el){PAY_FILTER=f;document.querySelectorAll('#payFilters button').forEach(b=>b.classList.toggle('on',b===el));renderPayments();}
 function renderPayments(){
   const box=document.getElementById('payBody'); if(!box)return;
-  const due=PAYMENTS.filter(p=>p.status!=='Paid');
-  const dueAmt=due.reduce((s,p)=>s+p.amount,0), failed=PAYMENTS.filter(p=>p.status==='Failed').length;
-  const k=[['Collected this month',money(PAYMENTS.filter(p=>p.status==='Paid').reduce((s,p)=>s+p.amount,0)),'12 payments, zero chargebacks','up'],
-    ['Due and not yet paid',money(dueAmt),due.length+' policies in the queue','dn'],
-    ['Failed payments',failed,'retry ladder running','dn'],
-    ['Secure links outstanding',PAY_LINKS.filter(l=>!l.paid).length,'each one expires in 30 minutes','']];
+  PAYMENTS=payRows();
+  const total=PAYMENTS.reduce((s,p)=>s+p.annual,0);
+  const due=PAYMENTS.filter(p=>p.status==='due'), lapsed=PAYMENTS.filter(p=>p.status==='lapsed');
+  const dueAmt=due.reduce((s,p)=>s+p.annual,0), lapseAmt=lapsed.reduce((s,p)=>s+p.annual,0);
+  const k=[['Written premium, whole book',total?money(total):'—',PAYMENTS.length?PAYMENTS.length+' policies from Epic':'No policies in the book yet','up'],
+    ['Renewals in the next 30 days',due.length?money(dueAmt):'—',due.length?due.length+' policies to place':'Nothing expiring in 30 days','dn'],
+    ['Lapsed policies',lapsed.length?money(lapseAmt):(PAYMENTS.length?'$0':'—'),lapsed.length?lapsed.length+' expired, needs a rewrite call':'None expired','dn'],
+    ['Secure links outstanding',PAY_LINKS.filter(l=>!l.paid).length,PAY_LINKS.length?'each one expires in 30 minutes':'none sent yet','']];
   document.getElementById('payKpis').innerHTML=k.map(x=>`<div class="card"><div class="lab">${x[0]}</div><div class="val">${x[1]}</div><div class="delta ${x[3]}">${x[2]}</div></div>`).join('');
-  const rows=PAYMENTS.filter(p=>PAY_FILTER==='all'||(PAY_FILTER==='due'&&p.status!=='Paid')||(PAY_FILTER==='failed'&&p.status==='Failed')||(PAY_FILTER==='link'&&p.status==='Link sent')||(PAY_FILTER==='paid'&&p.status==='Paid'));
+  const rows=PAYMENTS.filter(p=>PAY_FILTER==='all'||p.status===PAY_FILTER);
   document.getElementById('payCount').textContent=rows.length+' shown';
-  box.innerHTML=rows.map(p=>{const c=byId(p.clientId);const i=PAYMENTS.indexOf(p);
-    return `<tr><td><b>${c?c.name:'—'}</b></td><td>${p.carrier} · ${p.pol}</td><td class="num">${money(p.amount)}</td><td>${p.due}</td>
-      <td style="font-size:12px">${p.method}</td><td><span class="chip ${p.status==='Paid'?'g':p.status==='Failed'?'r':p.status==='Link sent'?'a':'n'}">${p.status}</span></td>
-      <td style="font-size:11.5px;color:var(--muted)">${p.last}</td>
-      <td style="display:flex;gap:5px;flex-wrap:wrap">${p.status==='Paid'?`<button class="btn ghost sm" onclick="sendReceipt(${i})">Receipt</button>`:
-        `<button class="btn ghost sm" onclick="sendLink(${i})">Send link</button>
-         <button class="btn ghost sm" onclick="markPaid(${i})">Mark paid</button>`}</td></tr>`;}).join('')
-    ||`<tr><td colspan="8" style="color:var(--muted)">Nothing in that filter.</td></tr>`;
-  const bars=[['Autopay on file',Math.round(PAYMENTS.filter(p=>p.method.startsWith('Autopay')).length/PAYMENTS.length*100),100],['Paid on time',92,100],['Lapses prevented this year',17,20],['Links paid within an hour',78,100]];
-  document.getElementById('payBars').innerHTML=bars.map(b=>`<div class="bar"><span>${b[0]}</span><div class="track"><div class="fill" style="width:${b[1]}%"></div></div><b>${b[0].includes('%')||b[0].includes('on file')?b[1]+'%':b[1]}</b></div>`).join('');
+  box.innerHTML=rows.map(p=>{const i=PAYMENTS.indexOf(p);
+    return `<tr><td><b>${p.clientName||'—'}</b></td><td>${p.carrier} · ${p.pol}</td><td style="font-size:12px">${p.line}</td>
+      <td class="num">${p.annual?money(p.annual):'—'}</td><td class="num">${p.amount?money(p.amount):'—'}</td><td>${p.due}</td>
+      <td><span class="chip ${p.status==='lapsed'?'r':p.status==='due'?'a':p.status==='renewal'?'n':'g'}">${PAY_LABEL[p.status]}</span></td>
+      <td style="display:flex;gap:5px;flex-wrap:wrap">
+        <button class="btn ghost sm" onclick="sendLink(${i})">Send link</button>
+        <button class="btn ghost sm" onclick="sendReceipt(${i})">Receipt</button></td></tr>`;}).join('')
+    ||`<tr><td colspan="8" style="color:var(--muted)">${POLICIES.length?'Nothing in that filter.':'No policies in the book yet. They arrive with the Epic pull on Users, Connections.'}</td></tr>`;
+  const byLine={};
+  PAYMENTS.forEach(p=>{byLine[p.line]=(byLine[p.line]||0)+p.annual;});
+  const bars=Object.entries(byLine).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([line,amt])=>[line,total?Math.round(amt/total*100):0,100,amt]);
+  document.getElementById('payBars').innerHTML=bars.length?bars.map(b=>`<div class="bar"><span>${b[0]}</span><div class="track"><div class="fill" style="width:${b[1]}%"></div></div><b>${b[1]}%</b></div>`).join('')
+    :`<div class="note" style="margin:0">No premium in the book yet, so there is nothing to break down by line of business.</div>`;
   document.getElementById('payLinks').innerHTML=PAY_LINKS.length?PAY_LINKS.map(l=>`<div class="pol" style="background:#FFFFFF"><div class="r1"><span class="car">${l.who}</span><span class="chip ${l.paid?'g':'a'}">${l.paid?'paid':'open'}</span></div>
     <div class="meta">${money(l.amount)} · sent ${l.sent} · ${l.channel} · expires ${l.exp}</div>
     <div class="acts">${l.paid?'<button onclick="resendReceipt(${PAY_LINKS.indexOf(l)})">Receipt</button>':`<button onclick="markPaid(${l.idx})">Mark paid</button><button onclick="resendLink(${PAY_LINKS.indexOf(l)})">Resend</button>`}</div></div>`).join('')
-    :`<div class="note">No links out right now. Send one from the queue and it shows here with its expiry.</div>`;
+    :`<div class="note">No payment links out. Send one from the queue and it shows here with its expiry. Card details are never stored.</div>`;
 }
 function sendLink(i){
-  const p=PAYMENTS[i]; const c=byId(p.clientId);
-  p.status='Link sent'; p.method='Secure link'; p.last='Link texted just now, expires in 30 minutes';
-  PAY_LINKS.unshift({who:c?c.name:'Client',amount:p.amount,sent:'just now',channel:'text to the number on file',exp:'in 30 minutes',paid:false,idx:i});
-  renderPayments(); toast('Secure payment link sent to '+(c?c.name:'the client'));
+  const p=PAYMENTS[i]; if(!p)return; const c=byId(p.clientId);
+  PAY_LINKS.unshift({who:p.clientName||(c?c.name:'Client'),amount:p.amount,sent:'just now',channel:'text to the number on file',exp:'in 30 minutes',paid:false,idx:i});
+  renderPayments(); toast('Secure payment link sent to '+(p.clientName||'the client'));
   act(p.clientId,'payments','Secure payment link sent for '+money(p.amount));
 }
 function markPaid(i){
-  const p=PAYMENTS[i]; const c=byId(p.clientId);
-  p.status='Paid'; p.last='Paid just now, receipt sent';
+  const p=PAYMENTS[i]; if(!p)return;
   PAY_LINKS.forEach(l=>{if(l.idx===i)l.paid=true;});
-  renderPayments(); toast('Marked paid, receipt sent'); act(p.clientId,'payments','Payment of '+money(p.amount)+' processed by the agency');
+  renderPayments(); toast('Marked paid, receipt sent'); act(p.clientId,'payments','Payment of '+money(p.amount)+' recorded by the agency');
 }
 function sendPayLinkModal(){
   document.getElementById('sheet').innerHTML=`
@@ -5998,6 +5778,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     });
     POLICIES.length=0;
     po.forEach(function(p){
+      if(p.client_name&&p.client_key)CLIENT_STUB[p.client_key]=p.client_name;
       POLICIES.push({id:p.policy_key,clientId:p.client_key,carrier:p.carrier||'—',policy:p.policy_number||'',
         line:p.line||'Other',eff:p.effective_date||'',renewal:p.expiration_date||'',
         daysOut:daysTo(p.expiration_date),premium:p.premium||0,
