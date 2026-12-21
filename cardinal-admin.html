@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cardinal Admin | Leads</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="cardinal.css">
+<style>
+  .adm{max-width:1120px;margin:0 auto;padding:22px}
+  .bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+  .bar .who{margin-left:auto;font-size:13px;color:var(--muted)}
+  .bar .who b{color:var(--ink)}
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:20px}
+  @media(min-width:760px){.stats{grid-template-columns:repeat(6,1fr)}}
+  .st{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  .st .k{font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+  .st .v{font-size:24px;font-weight:800;letter-spacing:-.03em;margin-top:5px;line-height:1}
+  .st.hot .v{color:var(--blue)}
+  .st.win .v{color:var(--green)}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .panel .hd{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line)}
+  .panel .hd h2{font-size:15px;letter-spacing:-.01em}
+  .panel .hd .c{margin-left:auto;font-size:12.5px;color:var(--muted);font-weight:650}
+  .lead{padding:16px 18px;border-bottom:1px solid var(--line);display:grid;gap:12px}
+  .lead:last-child{border-bottom:0}
+  .lead .top{display:flex;align-items:flex-start;gap:12px}
+  .sc{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:14px;flex:0 0 auto;
+    background:#F1F5FB;color:var(--ink2)}
+  .sc.hi{background:#E7F0FF;color:var(--blue-dark)}
+  .sc.top{background:#E7F7F1;color:#0C7A57}
+  .lead .nm{font-weight:750;font-size:15.5px;letter-spacing:-.01em}
+  .lead .meta{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.5}
+  .lead .meta b{color:var(--ink2);font-weight:650}
+  .acts{display:flex;gap:7px;flex-wrap:wrap}
+  .pill{font-size:11.5px;font-weight:750;border:1px solid #D7E0EE;background:#fff;color:var(--ink2);
+    padding:6px 11px;border-radius:999px;cursor:pointer}
+  .pill:hover{border-color:#BFD0E8}
+  .pill.on{background:#EAF1FE;border-color:var(--blue);color:var(--blue-dark)}
+  .empty{padding:44px 18px;text-align:center;color:var(--muted);font-size:14px}
+  .gate{max-width:400px;margin:60px auto;background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px;
+    box-shadow:0 16px 40px rgba(11,27,51,.08)}
+  .gate h1{font-size:21px;letter-spacing:-.02em;margin-bottom:6px}
+  .gate p{font-size:13.5px;color:var(--muted);margin-bottom:18px}
+  .camps{display:flex;flex-wrap:wrap;gap:8px;padding:14px 18px;border-bottom:1px solid var(--line);background:#FCFDFF}
+  .camps .c{font-size:12px;font-weight:650;background:#fff;border:1px solid var(--line);padding:6px 11px;border-radius:999px;color:var(--ink2)}
+  .camps .c b{color:var(--blue-dark)}
+</style>
+</head>
+<body>
+
+<div class="adm">
+  <div class="bar">
+    <a class="brand" href="cardinal.html">
+      <span class="mark">C</span>
+      <span>Cardinal Admin<small>Leads and campaigns</small></span>
+    </a>
+    <div class="who" id="who" style="display:none">
+      <b id="whoName"></b> &middot; <a href="#" id="signOut" style="color:var(--blue);font-weight:700">Sign out</a>
+    </div>
+  </div>
+
+  <!-- login -->
+  <div class="gate" id="gate">
+    <h1>Sign in</h1>
+    <p>Same login as the Ignite dashboard.</p>
+    <form id="loginForm" novalidate>
+      <div class="fld">
+        <label for="li_email">Email</label>
+        <input id="li_email" name="email" type="email" autocomplete="username" placeholder="you@agency.com">
+      </div>
+      <div class="fld">
+        <label for="li_pass">Password</label>
+        <input id="li_pass" name="password" type="password" autocomplete="current-password" placeholder="Password">
+      </div>
+      <div class="err" id="liErr"></div>
+      <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+    </form>
+  </div>
+
+  <!-- board -->
+  <div id="board" style="display:none">
+    <div class="stats">
+      <div class="st hot"><div class="k">New</div><div class="v" id="s_new">0</div></div>
+      <div class="st"><div class="k">Contacted</div><div class="v" id="s_contacted">0</div></div>
+      <div class="st"><div class="k">Quoted</div><div class="v" id="s_quoted">0</div></div>
+      <div class="st win"><div class="k">Won</div><div class="v" id="s_won">0</div></div>
+      <div class="st"><div class="k">Last 7 days</div><div class="v" id="s_week">0</div></div>
+      <div class="st"><div class="k">Total</div><div class="v" id="s_total">0</div></div>
+    </div>
+
+    <div class="panel">
+      <div class="hd">
+        <h2>Where the leads came from</h2>
+        <span class="c" id="campCount"></span>
+      </div>
+      <div class="camps" id="camps"></div>
+      <div id="leads"></div>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin-top:14px">
+      Ad spend and cost per lead attach here once the Meta and Google numbers are connected.
+    </p>
+  </div>
+</div>
+
+<script>
+(function(){
+  var IGNITE='https://superagent-c4c9cb88.base44.app/functions/igniteApi';
+  var API='https://superagent-c4c9cb88.base44.app/functions/cardinalLead';
+  var TK='cardinal_token';
+  var token=null, data=null;
+
+  function $(s){return document.querySelector(s);}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function when(iso){ try{ var d=new Date(iso); return d.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}); }catch(e){ return ''; } }
+
+  function showLogin(msg){
+    $('#gate').style.display='';
+    $('#board').style.display='none';
+    $('#who').style.display='none';
+    if(msg){ var e=$('#liErr'); e.textContent=msg; e.classList.add('on'); }
+  }
+  function showBoard(){
+    $('#gate').style.display='none';
+    $('#board').style.display='';
+    $('#who').style.display='';
+  }
+
+  function paint(){
+    if(!data) return;
+    $('#whoName').textContent=data.user?data.user.name:'';
+    var b=data.by_status||{};
+    $('#s_new').textContent=b.new||0;
+    $('#s_contacted').textContent=b.contacted||0;
+    $('#s_quoted').textContent=b.quoted||0;
+    $('#s_won').textContent=b.won||0;
+    $('#s_week').textContent=data.last7||0;
+    $('#s_total').textContent=data.total||0;
+
+    var camps=data.by_campaign||{};
+    var keys=Object.keys(camps).sort(function(a,b){return camps[b]-camps[a];});
+    $('#campCount').textContent=data.total+(data.total===1?' lead':' leads');
+    $('#camps').innerHTML=keys.length
+      ? keys.map(function(k){return '<span class="c">'+esc(k||'direct')+' <b>'+camps[k]+'</b></span>';}).join('')
+      : '<span class="c">No campaigns yet</span>';
+
+    var rows=data.leads||[];
+    if(!rows.length){
+      $('#leads').innerHTML='<div class="empty">No leads yet. When someone fills the consultation form they land here.</div>';
+      return;
+    }
+    $('#leads').innerHTML=rows.map(function(r){
+      var sc=Number(r.score)||0;
+      var cls=sc>=80?'top':(sc>=60?'hi':'');
+      var st=r.status||'new';
+      var pills=['new','contacted','quoted','won','lost'].map(function(s){
+        return '<button class="pill'+(st===s?' on':'')+'" data-id="'+r.id+'" data-st="'+s+'">'+s.charAt(0).toUpperCase()+s.slice(1)+'</button>';
+      }).join('');
+      var tel=(r.phone||'').replace(/[^0-9+]/g,'');
+      return '<div class="lead">'
+        + '<div class="top">'
+        +   '<div class="sc '+cls+'">'+sc+'</div>'
+        +   '<div style="flex:1;min-width:0">'
+        +     '<div class="nm">'+esc(r.name)+'</div>'
+        +     '<div class="meta">'
+        +       '<b>'+esc(r.insurance_type||'Not set')+'</b>'
+        +       (r.how_soon?' &middot; '+esc(r.how_soon):'')
+        +       (r.best_time?' &middot; call '+esc(r.best_time):'')
+        +       '<br>'+(tel?'<a href="tel:'+tel+'" style="color:var(--blue-dark);font-weight:700">'+esc(r.phone)+'</a>':esc(r.phone||''))
+        +       (r.email?' &middot; '+esc(r.email):'')
+        +       '<br>'+(r.campaign||r.utm_source?'<b>'+esc(r.campaign||r.utm_source)+'</b> &middot; ':'')+when(r.created)
+        +     '</div>'
+        +   '</div>'
+        + '</div>'
+        + (r.notes?'<div class="meta" style="padding-left:54px;margin-top:-4px">'+esc(r.notes)+'</div>':'')
+        + '<div class="acts" style="padding-left:54px">'+pills+'</div>'
+        + '</div>';
+    }).join('');
+  }
+
+  function load(){
+    return fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:'board',token:token})})
+      .then(function(r){return r.json();})
+      .then(function(j){
+        if(!j.ok){ throw new Error(j.error||'Could not load.'); }
+        data=j; showBoard(); paint();
+      })
+      .catch(function(e){
+        if(String(e.message||'').toLowerCase().indexOf('sign in')>-1){ signOut(); }
+        else { alert(e.message||'Could not load the board.'); }
+      });
+  }
+
+  function signOut(){
+    token=null; data=null;
+    try{ localStorage.removeItem(TK); }catch(e){}
+    showLogin('');
+  }
+
+  document.addEventListener('submit',function(e){
+    if(e.target.id!=='loginForm') return;
+    e.preventDefault();
+    var email=$('#li_email').value.trim(), pass=$('#li_pass').value;
+    var err=$('#liErr'); err.classList.remove('on');
+    if(!email||!pass){ err.textContent='Email and password please.'; err.classList.add('on'); return; }
+    var btn=e.target.querySelector('button');
+    btn.disabled=true; btn.textContent='Signing in...';
+    fetch(IGNITE,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:'login',email:email,password:pass})})
+      .then(function(r){return r.json();})
+      .then(function(j){
+        btn.disabled=false; btn.textContent='Sign in';
+        if(!j.ok){ err.textContent=j.error||'Wrong email or password.'; err.classList.add('on'); return; }
+        token=j.token;
+        try{ localStorage.setItem(TK,token); }catch(e){}
+        load();
+      })
+      .catch(function(){ btn.disabled=false; btn.textContent='Sign in'; err.textContent='Could not reach the server.'; err.classList.add('on'); });
+  });
+
+  document.addEventListener('click',function(e){
+    if(e.target.id==='signOut'){ e.preventDefault(); signOut(); return; }
+    var p=e.target.closest('.pill');
+    if(!p||!p.dataset.id) return;
+    var id=p.dataset.id, st=p.dataset.st;
+    p.textContent='...';
+    fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:'setStatus',token:token,id:id,status:st})})
+      .then(function(r){return r.json();})
+      .then(function(j){ if(!j.ok) throw new Error(j.error||'No'); load(); })
+      .catch(function(err){ alert(err.message||'Could not update.'); load(); });
+  });
+
+  try{ token=localStorage.getItem(TK); }catch(e){}
+  if(token) load(); else showLogin('');
+})();
+</script>
+</body>
+</html>
