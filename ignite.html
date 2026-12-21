@@ -76,7 +76,7 @@ input,select{font:inherit;color:inherit}
 #qResults{display:none;position:absolute;left:22px;right:22px;top:calc(100% - 4px);z-index:80;background:#FFFFFF;border:1px solid var(--line);border-radius:10px;padding:8px;box-shadow:0 16px 34px rgba(0,0,0,.45);max-height:58vh;overflow:auto;margin-top:0}
 #qResults.on{display:block}
 
-.assignsel{font-size:11.5px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:#FFFFFF;color:#c6d2e3;max-width:132px}
+.assignsel{font-size:11.5px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:#FFFFFF;color:#253044;max-width:132px}
 .btn.big{padding:10px 17px;font-size:13.5px;font-weight:800;border-radius:9px}
 .scope{display:flex;gap:6px}
 .scope button{font-size:11.5px;padding:4px 10px;border:1px solid var(--line);background:#FFFFFF;border-radius:999px;cursor:pointer;color:var(--muted);font-weight:700}
@@ -181,15 +181,15 @@ tbody tr:hover{background:#FFFFFF}
 @media(max-width:1100px){.mailgrid{grid-template-columns:1fr}}
 .mcol{border-right:1px solid var(--line);padding:10px;min-height:520px}
 .mcol:last-child{border-right:0}
-.folder{display:flex;justify-content:space-between;align-items:center;padding:7px 9px;border-radius:8px;font-size:12.5px;cursor:pointer;color:#c6d2e3}
+.folder{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;font-size:13px;cursor:pointer;color:#253044}
 .folder:hover{background:var(--bg)}
-.folder.on{background:#FFFFFF;color:var(--blue);font-weight:700}
+.folder.on{background:#EAF1FF;color:var(--blue);font-weight:700}
 .folder b{font-size:11px;font-weight:700;color:var(--muted)}
-.mbox{display:flex;gap:8px;align-items:center;padding:8px 9px;border-radius:8px;font-size:12px;color:#c6d2e3}
+.mbox{display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:8px;font-size:12px;color:#5A6A82}
 .mbox .dot{width:7px;height:7px;border-radius:99px;background:var(--green);flex:none}
 .thread{padding:9px 10px;border-radius:9px;cursor:pointer;border-left:3px solid transparent}
 .thread:hover{background:var(--bg)}
-.thread.on{background:#FFFFFF;border-left-color:var(--blue)}
+.thread.on{background:#F2F6FF;border-left-color:var(--blue)}
 .thread .t1{display:flex;justify-content:space-between;gap:8px;font-size:12.5px}
 .thread .t1 b{font-weight:700}
 .thread .t2{font-size:12.5px;color:var(--ink);margin-top:2px}
@@ -197,7 +197,7 @@ tbody tr:hover{background:#FFFFFF}
 .udot{width:7px;height:7px;border-radius:99px;background:var(--blue);display:inline-block;margin-right:5px}
 .mailread{padding:4px 14px 14px}
 .mailread h3{font-size:15px;margin:6px 0 4px}
-.mbody{font-size:13px;line-height:1.62;color:#c6d2e3;margin:10px 0}
+.mbody{font-size:13.5px;line-height:1.7;color:#101826;margin:12px 0}
 .mbody p{margin:0 0 9px}
 .att{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:5px 9px;margin:0 6px 6px 0;cursor:pointer}
 .att:hover{border-color:var(--blue);color:var(--blue)}
@@ -214,7 +214,7 @@ tbody tr:hover{background:#FFFFFF}
 .msg .av{width:28px;height:28px;border-radius:99px;background:#D8E1EE;color:var(--blue);font-weight:800;font-size:11px;display:flex;align-items:center;justify-content:center;flex:none}
 .msg .who{font-size:12px;font-weight:800}
 .msg .tm{font-size:10.5px;color:var(--muted);font-weight:500;margin-left:6px}
-.msg .tx{font-size:13px;line-height:1.55;color:#c6d2e3;margin-top:2px}
+.msg .tx{font-size:13px;line-height:1.6;color:#101826;margin-top:2px}
 .msg.sys .tx{color:var(--muted);font-style:italic}
 .call{position:fixed;inset:0;background:rgba(15,23,35,.55);z-index:80;display:none;padding:26px;color:#fff}
 .call.on{display:flex;flex-direction:column;gap:14px}
@@ -532,7 +532,7 @@ tbody tr:hover{background:#FFFFFF}
   .navDrawer .navi button,.navDrawer .side a,.navDrawer .rail .nav{display:flex !important;align-items:center;
       gap:10px !important;width:100% !important;min-height:46px !important;padding:10px 12px !important;
       border-radius:10px !important;white-space:normal !important;text-align:left !important;
-      font-size:14px !important;color:#c6d2e3 !important;background:none !important;border:0 !important}
+      font-size:14px !important;color:#101826 !important;background:none !important;border:0 !important}
   .navDrawer .navi button.on,.navDrawer .side a.on,.navDrawer .rail .nav.on{background:#FFFFFF !important;color:#DCE6F5 !important}
   .navDrawer .navsec{display:block !important;font-size:10px !important;letter-spacing:.09em !important;
       text-transform:uppercase !important;color:#6B7A90 !important;padding:12px 12px 4px !important}
@@ -636,7 +636,7 @@ tbody tr:hover{background:#FFFFFF}
     <div class="gsearch">
       <div class="search wide"><span style="color:var(--muted);font-size:15px">&#9906;</span>
         <input id="q" placeholder="Search anyone or anything: a name, phone, policy, claim, payment, carrier or ZIP" oninput="quickSearch(this.value)" onkeydown="if(event.key==='Enter'){const f=document.querySelector('#qResults .qrow');if(f)f.click();}if(event.key==='Escape'){this.value='';quickSearch('');}">
-        <span class="hint">Works on every tab</span></div>
+      </div>
       <div id="qResults"></div>
     </div>
 
@@ -814,23 +814,17 @@ tbody tr:hover{background:#FFFFFF}
 
 
     <section class="view" id="v-email">
-      <div class="cards" id="mailKpis"></div>
-      <div class="panel"><div class="head"><h2>Inbox</h2><div class="spacer"></div>
-        <div class="filters" id="mailFilters"><button class="on" onclick="mailFilter('all',this)">All</button><button onclick="mailFilter('unread',this)">Unread</button><button onclick="mailFilter('renewals',this)">Renewals</button><button onclick="mailFilter('carrier',this)">Carrier</button><button onclick="mailFilter('claims',this)">Service</button></div>
-        <button class="btn ghost sm" onclick="syncMail()">Sync Outlook</button><button class="btn blue sm" onclick="composeMail()">Compose</button></div>
+      <div class="cards" id="mailKpis" style="display:none"></div>
+      <div class="panel"><div class="head"><h2>Email</h2><div class="spacer"></div>
+        <span class="chip n" id="mailState">not synced</span>
+        <button class="btn ghost sm" onclick="syncMail()">Sync</button>
+        <button class="btn blue sm" onclick="composeMail()">Compose</button></div>
         <div class="body" style="padding:0">
-          <div style="display:flex;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap">
-            <input id="mailSearch" class="search" placeholder="Search sender, subject or tag" oninput="mailList()" style="max-width:340px">
-            <span style="font-size:11.5px;color:var(--muted)">Every thread matched to a client record by sender, automatically</span>
+          <div style="padding:10px 14px;border-bottom:1px solid var(--line)">
+            <input id="mailSearch" class="search" placeholder="Search mail" oninput="mailList()" style="max-width:100%">
           </div>
           <div class="mailgrid">
-            <div class="mcol">
-              <div style="font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-bottom:6px">Folders</div>
-              <div id="mailFolders"></div>
-              <div style="font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800;margin:14px 0 6px">Connected mailboxes</div>
-              <div id="mailBoxes"></div>
-              <div class="note" style="margin-top:10px">Replies go out from the mailbox the message arrived in, so the thread stays in one place for the client.</div>
-            </div>
+            <div class="mcol" style="padding:12px"><div id="mailFolders"></div><div id="mailBoxes" style="margin-top:12px"></div></div>
             <div class="mcol" style="padding:6px"><div id="mailThreads"></div></div>
             <div class="mcol" style="padding:0"><div class="mailread" id="mailRead"></div></div>
           </div>
@@ -4196,11 +4190,13 @@ function renderEmail(){
     ['Connected mailboxes',boxes,boxes?'Microsoft 365':'add one in Access, Connections',''],
     ['Linked to a client',MAIL_SEED.filter(m=>m.client).length+' of '+MAIL_SEED.length,'matched by sender address',''],
     ['Last sync',MAIL_LAST_SYNC||'never',MAIL_ERR?MAIL_ERR.slice(0,60):'press Sync Outlook','']];
-  document.getElementById('mailKpis').innerHTML=k.map(x=>`<div class="card"><div class="lab">${x[0]}</div><div class="val">${x[1]}</div><div class="delta ${x[3]}">${x[2]}</div></div>`).join('');
-  document.getElementById('mailFolders').innerHTML=[
+  var mk=document.getElementById('mailKpis'); if(mk) mk.innerHTML=k.map(x=>`<div class="card"><div class="lab">${x[0]}</div><div class="val">${x[1]}</div><div class="delta ${x[3]}">${x[2]}</div></div>`).join('');
+  var ms=document.getElementById('mailState');
+  if(ms){ ms.textContent=MAIL_LAST_SYNC?('synced '+MAIL_LAST_SYNC):'not synced'; ms.className='chip '+(MAIL_LAST_SYNC?'g':'n'); }
+  var mf=document.getElementById('mailFolders'); if(mf) mf.innerHTML=[
     ['Inbox',MAIL_SEED.filter(m=>m.unread).length],['Sent',MAILSENT.length],['Drafts',MAILDRAFTS.length],['Templates',Object.keys(TPL).length]
   ].map(([n,c])=>`<div class="folder ${MAIL_FOLDER===n?'on':''}" onclick="mailFolder('${n}')"><span>${n}</span><b>${c}</b></div>`).join('');
-  document.getElementById('mailBoxes').innerHTML=MAILBOXES.length?MAILBOXES.map(b=>`<div class="mbox"><span class="dot"></span><div><div style="font-weight:600">${b.n}</div><div style="font-size:10.5px;color:var(--muted)">${b.p}${MAIL_LAST_SYNC?' · synced '+MAIL_LAST_SYNC:''}</div></div></div>`).join('')
+  var mb=document.getElementById('mailBoxes'); if(mb) mb.innerHTML=MAILBOXES.length?MAILBOXES.map(b=>`<div class="mbox"><span class="dot"></span><div><div style="font-weight:600">${b.n}</div><div style="font-size:10.5px;color:var(--muted)">${b.p}${MAIL_LAST_SYNC?' · synced '+MAIL_LAST_SYNC:''}</div></div></div>`).join('')
     :`<div class="note">No mailbox connected. Open the Users tab, then Connections, then Connect Outlook.</div>`;
   mailList();
   if(!document.getElementById('mailRead').innerHTML.trim())openMail(MAIL_SELECTED);
@@ -4515,7 +4511,7 @@ function renderClaims(){
   document.getElementById('claimPick').textContent=c.id;
   document.getElementById('claimTimeline').innerHTML=`
     <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">${c.carrier} · policy ${c.pol} · ${c.type} · loss date ${c.loss}</div>
-    <div style="font-size:13px;color:#c6d2e3;line-height:1.6;margin-bottom:10px">${c.detail}</div>
+    <div style="font-size:13px;color:#5A6A82;line-height:1.6;margin-bottom:10px">${c.detail}</div>
     <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:10px">
       <div><div class="lab" style="font-size:10.5px;color:var(--muted);text-transform:uppercase;font-weight:800">Reserve</div><b>${money(c.reserve)}</b></div>
       <div><div class="lab" style="font-size:10.5px;color:var(--muted);text-transform:uppercase;font-weight:800">Paid</div><b>${money(c.paid)}</b></div>
@@ -4713,7 +4709,7 @@ function renderAccess(){
       <td style="font-size:12px">${u.email}</td>
       <td><span class="chip ${u.mfa==='Enrolled'?'g':'a'}">${u.mfa}</span></td>
       <td style="font-size:12px;color:var(--muted)">${u.last}</td>
-      <td style="font-size:11.5px;color:#c6d2e3">${u.sees}</td>
+      <td style="font-size:11.5px;color:#5A6A82">${u.sees}</td>
       <td><span class="chip ${u.status==='Active'?'g':'r'}">${u.status}</span></td>
       <td style="display:flex;gap:5px"><button class="btn ghost sm" onclick="resetMfa(${i})">Reset MFA</button>
         <button class="btn ghost sm" onclick="toggleUser(${i})">${u.status==='Active'?'Suspend':'Restore'}</button></td></tr>`;}).join('');
