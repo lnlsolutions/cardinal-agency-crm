@@ -4338,7 +4338,7 @@ function renderEmail(){
   var ms=document.getElementById('mailState');
   if(ms){ ms.textContent=MAIL_LAST_SYNC?('synced '+MAIL_LAST_SYNC):'not synced'; ms.className='chip '+(MAIL_LAST_SYNC?'g':'n'); }
   var mf=document.getElementById('mailFolders'); if(mf) mf.innerHTML=[
-    ['Inbox',MAIL_SEED.filter(m=>m.unread).length],['Sent',MAILSENT.length],['Drafts',MAILDRAFTS.length],['Templates',Object.keys(TPL).length]
+    ['Inbox',MAIL_SEED.length],['Sent',MAILSENT.length],['Drafts',MAILDRAFTS.length],['Templates',Object.keys(TPL).length]
   ].map(([n,c])=>`<div class="folder ${MAIL_FOLDER===n?'on':''}" onclick="mailFolder('${n}')"><span>${n}</span><b>${c}</b></div>`).join('');
   var mb=document.getElementById('mailBoxes'); if(mb) mb.innerHTML=MAILBOXES.length?MAILBOXES.map(b=>`<div class="mbox"><span class="dot"></span><div><div style="font-weight:600">${b.n}</div><div style="font-size:10.5px;color:var(--muted)">${b.p}${MAIL_LAST_SYNC?' · synced '+MAIL_LAST_SYNC:''}</div></div></div>`).join('')
     :`<div class="note">No mailbox connected. Open the Users tab, then Connections, then Connect Outlook.</div>`;
