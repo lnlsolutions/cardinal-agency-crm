@@ -2539,6 +2539,14 @@ function igwSend(preset){
 
 const IGN_CHAT = [{r:'a', t:'Connecting to Cardinal\'s book from Epic...'}];
 const IGN_PROPOSALS = [];
+const IGN_AUDIT = [];
+const IGN_SOPS = [
+  ['Renewal handling','Review 45 days out. Re-shop if premium rises more than 12 percent. Never let a policy lapse over a billing question.'],
+  ['Certificates','Same day, always. Additional insured wording checked against the holder requirement before issue.'],
+  ['Client tone','First name, no jargon, one clear next step, sign as the producer. Never quote a limit that is not in the policy.'],
+  ['Escalation','Claims denials, cancellations and coverage disputes go to John before any reply is sent.'],
+  ['Cross-sell','One adjacent line per household per year. Never two in the same conversation.']
+];
 let IGN_SEQ = 1043, IGN_TYPING = false, IGN_SAVED = 0;
 const ign$ = n => '$' + Math.round(n).toLocaleString();
 const ignName = id => { const c = byId(id); return c ? c.name : 'account'; };
