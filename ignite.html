@@ -5939,4 +5939,60 @@ window.igTest=async function(){
 .navDrawer .navHead b{color:#101826!important;font-weight:800!important}
 .navPanel .navClose{background:#F4F6FA!important;border:1px solid #E2E8F1!important;color:#33425A!important}
 </style>
+<script>
+/* Cardinal: merge website and ad-funnel leads into the live pipeline */
+(function(){
+  var DONE=false;
+  function mapLead(l){
+    var bits=[];
+    if(l.covered_now) bits.push('Covered now: '+l.covered_now+(l.current_carrier?' with '+l.current_carrier:''));
+    if(l.best_time) bits.push('Best time: '+l.best_time);
+    if(l.utm_campaign) bits.push('Campaign: '+l.utm_campaign);
+    if(l.utm_source) bits.push('Source: '+l.utm_source);
+    return {
+      id:'WEB-'+l.id,
+      name:l.name||'Web lead',
+      phone:l.phone||'',
+      email:l.email||'',
+      source:'Web form',
+      stage:'Lead',
+      last:'',
+      xdate:(l.created_date||new Date().toISOString()).slice(0,10),
+      line:l.insurance_type||'',
+      renewal:'',
+      notes:bits.join(' \u00b7 '),
+      owner:'',
+      webscore:l.score||0
+    };
+  }
+  function repaint(){
+    try{ if(typeof renderLeads==='function') renderLeads(); window.__mergeErr=''; }
+    catch(e){ window.__mergeErr=String(e&&e.message); setTimeout(repaint,800); }
+  }
+  function merge(){
+    var t=null;
+    try{ t=localStorage.getItem('ig_token'); }catch(e){}
+    if(!t) return;
+    fetch('https://superagent-c4c9cb88.base44.app/functions/cardinalLead',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:'board',token:t})
+    }).then(function(r){return r.json();}).then(function(j){
+      if(!j||!j.ok||!Array.isArray(j.leads)) return;
+      if(typeof LEADS==='undefined') return;
+      var seen={}; LEADS.forEach(function(l){ seen[l.id]=1; });
+      var added=0;
+      j.leads.forEach(function(l){
+        var m=mapLead(l);
+        if(seen[m.id]) return;
+        LEADS.unshift(m); added++;
+      });
+      window.__mergeAdded=added;
+      if(added) repaint();
+      DONE=true;
+    }).catch(function(){});
+  }
+  setTimeout(merge,1500);
+  setTimeout(merge,7000);
+})();
+</script>
 </body></html>
