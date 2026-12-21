@@ -2977,6 +2977,7 @@ function voiceSend(blob,inputId,sendName,secs){
 function renderIgnite(){
   const el = document.getElementById('ignShell'); if (!el) return;
   setTimeout(aiKeyCheck,60);
+  setTimeout(function(){ mailCacheLoad(); },120);
   setTimeout(aiLeadQueueLoad,90);
   const pend = IGN_PROPOSALS.filter(p => p.status === 'pending');
   const cards = [
@@ -4097,6 +4098,39 @@ function toggleMoreTabs(){
   const b=document.getElementById('navMoreBtn'); if(b) b.classList.toggle('on',on);
 }
 function igTok(){ try{ return localStorage.getItem('ig_token')||''; }catch(e){ return ''; } }
+
+/* ---- mail that stays put: every pulled or sent message is saved server side ---- */
+var MAIL_STORE='https://superagent-c4c9cb88.base44.app/functions/cardinalMailStore';
+function mailSave(messages,folder,mailbox){
+  var t=igTok(); if(!t||!messages||!messages.length) return;
+  fetch(MAIL_STORE,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({action:'store',token:t,folder:folder||'Inbox',mailbox:mailbox||'',messages:messages})}).catch(function(){});
+}
+function mailCacheLoad(){
+  var t=igTok(); if(!t) return Promise.resolve(false);
+  return fetch(MAIL_STORE,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({action:'cached',token:t})}).then(function(r){ return r.json(); }).then(function(d){
+      if(!d||!d.ok) return false;
+      var inbox=(d.messages||[]).filter(function(m){ return (m.folder||'Inbox')!=='Sent'; });
+      var sent=(d.messages||[]).filter(function(m){ return m.folder==='Sent'; });
+      if(inbox.length && !MAIL_SEED.length){
+        MAIL_SEED=inbox.map(function(m){
+          return { from:m.from||m.from_address||'Unknown sender', email:m.from_address||'', subject:m.subject||'(no subject)',
+            tag:mailTagOf((m.subject||'')+' '+(m.preview||'')), time:mailTime(m.received), unread:m.unread?1:0,
+            client:matchClient(m.from_address,m.from), box:m.mailbox||'', body:[m.preview||''], att:[], id:m.id, link:m.link };
+        });
+        MAILBOXES=[{n:(inbox[0]&&inbox[0].mailbox)||'Outlook',p:'Microsoft 365 · saved inbox',ok:1}];
+      }
+      if(sent.length && !MAILSENT.length){
+        MAILSENT=sent.map(function(m){ return {to:m.to_address||'recipient',subject:m.subject||'',body:m.preview||'',time:mailTime(m.received),box:m.mailbox||''}; });
+      }
+      MAIL_CACHED=true;
+      if(MAIL_SEED.length||MAILSENT.length){ renderEmail(); }
+      return true;
+    }).catch(function(){ return false; });
+}
+var MAIL_CACHED=false;
+
 async function syncMail(){
   const t=igTok(); if(!t){ toast('Sign in again first'); return; }
   toast('Reading the Microsoft 365 inbox...');
@@ -4113,11 +4147,14 @@ async function syncMail(){
         client:matchClient(m.from_address,m.from), box:d.mailbox||'', body:[m.preview||''], att:[], id:m.id, link:m.link };
     });
     MAIL_LAST_SYNC=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
-    renderEmail(); toast('Inbox synced · '+MAIL_SEED.length+' messages');
+    renderEmail();
+    mailSave((d.messages||[]).map(function(m){ return {id:m.id,subject:m.subject,from:m.from,from_address:m.from_address,received:m.received,unread:m.unread,preview:m.preview,has_attachments:m.has_attachments,link:m.link}; }),'Inbox',d.mailbox||'');
+    toast('Inbox synced · '+MAIL_SEED.length+' messages');
   }catch(e){ MAIL_ERR='Could not reach the server'; toast(MAIL_ERR); renderEmail(); }
 }
 function openMail(i){
   MAIL_SELECTED=i; const m=MAIL_SEED[i]; m.unread=0;
+  if(m.id){ try{ fetch(MAIL_STORE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'markRead',token:igTok(),id:m.id})}).catch(function(){}); }catch(e){} }
   document.getElementById('mailRead').innerHTML=`
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
       <span class="chip n">${m.tag}</span><span style="font-size:11.5px;color:var(--muted)">${m.box} · received ${m.time}</span>
@@ -4199,6 +4236,7 @@ function sendReply(){
   mailPost({action:'reply',id:m.id||'',to:m.email,subject:'Re: '+m.subject,body:body}).then(function(d){
     if(!d||!d.ok){toast((d&&d.error)||'Could not send');return;}
     MAILSENT.unshift({to:d.sent_to||m.email,subject:'Re: '+m.subject,body:body,time:'Just now',box:m.box});
+    mailSave([{id:(d.id||('sent-'+Date.now())),subject:'Re: '+m.subject,from_address:d.sent_to||m.email,to_address:d.sent_to||m.email,received:new Date().toISOString(),preview:body,direction:'out'}],'Sent',m.box);
     t.value=''; toast('Sent to '+(d.sent_to||m.email));
     act(null,'email','Replied to '+(d.sent_to||m.email)+': '+m.subject);
     log('Email reply sent · '+m.client);
@@ -4271,6 +4309,7 @@ function sendCompose(){
   mailPost({action:'send',to:to,subject:sub,body:body}).then(function(d){
     if(!d||!d.ok){toast((d&&d.error)||'Could not send');return;}
     MAILSENT.unshift({to:to,subject:sub,body:body,time:'Just now',box:document.getElementById('cmFrom').value});
+    mailSave([{id:(d.id||('sent-'+Date.now())),subject:sub,from_address:to,to_address:to,received:new Date().toISOString(),preview:body,direction:'out'}],'Sent',document.getElementById('cmFrom').value);
     closeModal(); toast('Sent to '+to); act(null,'email','Sent email to '+to+': '+sub); log('Email sent · '+to);
     MAIL_FOLDER='Sent'; renderEmail();
   }).catch(function(){ toast('Could not reach the server'); });

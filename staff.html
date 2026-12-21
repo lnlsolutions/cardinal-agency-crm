@@ -2872,6 +2872,16 @@ document.getElementById('qLine').addEventListener('change',()=>{if(MARKETS.lengt
 /* ================= EMAIL ================= */
 let MAILBOXES=[];
 let MAIL_ERR='', MAIL_LAST_SYNC='';
+
+/* ---- mail that stays put: pulled mail is saved server side ---- */
+var MAIL_STORE='https://superagent-c4c9cb88.base44.app/functions/cardinalMailStore';
+function staffTok(){ try{ return localStorage.getItem('ig_token')||''; }catch(e){ return ''; } }
+function mailSave(messages,folder,mailbox){
+  var t=staffTok(); if(!t||!messages||!messages.length) return;
+  fetch(MAIL_STORE,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({action:'store',token:t,folder:folder||'Inbox',mailbox:mailbox||'',messages:messages})}).catch(function(){});
+}
+
 let MAIL_SEED=[];
 
 let MAIL_FILTER='all', MAIL_SELECTED=0, MAIL_FOLDER='Inbox', MAILSENT=[], MAILDRAFTS=[];
