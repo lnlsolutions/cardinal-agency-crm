@@ -432,6 +432,8 @@ tbody tr:hover{background:#FFFFFF}
 .navDrawer .navHead b{color:#101826!important}
 #nav button.more{display:none!important}
 #nav.more-on button.more{display:flex!important}
+#nav button[data-it="1"]{display:none!important}
+html.gm #nav button[data-it="1"]{display:flex!important}
 </style><style>
 .navsec{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:#6B7A90;padding:12px 10px 5px}
 .phelp{font-size:12px;color:#6B7A90;padding:8px 13px;background:#FFFFFF;border-bottom:1px solid var(--line);line-height:1.45}
@@ -821,6 +823,7 @@ tbody tr:hover{background:#FFFFFF}
       <div class="panel"><div class="head"><h2>Email</h2><div class="spacer"></div>
         <span class="chip n" id="mailState">not synced</span>
         <button class="btn ghost sm" onclick="syncMail()">Sync</button>
+        <button class="btn ghost sm" onclick="aiTriage()">AI queue</button>
         <button class="btn blue sm" onclick="composeMail()">Compose</button></div>
         <div class="body" style="padding:0">
           <div style="padding:10px 14px;border-bottom:1px solid var(--line)">
@@ -2894,12 +2897,12 @@ function ignSend(preset){
   IGN_TYPING = true;
   renderIgnite();
   var _t = ''; try { _t = localStorage.getItem('ig_token') || ''; } catch(e){}
-  fetch('https://superagent-c4c9cb88.base44.app/functions/cardinalAi', {
+  fetch('https://superagent-c4c9cb88.base44.app/functions/cardinalAI', {
     method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
-    body: JSON.stringify({ action: 'chat', token: _t, message: q, context: ignContext() })
+    body: JSON.stringify({ action: 'ask', token: _t, question: q, context: ignContext() })
   }).then(function(r){ return r.json(); }).then(function(d){
     IGN_TYPING = false;
-    IGN_CHAT.push({ r: 'a', t: (d && d.ok) ? (d.reply || 'Nothing came back.') : ((d && d.error) || 'I could not reach the model.') });
+    IGN_CHAT.push({ r: 'a', t: (d && d.ok) ? (d.answer || 'Nothing came back.') : ((d && d.error) || 'I could not reach the model.') });
     if (d && d.ok) IGN_SAVED += 1;
     renderIgnite();
     const box = document.getElementById('ignThread');
@@ -3005,7 +3008,44 @@ function ignAcord(name){
   + row('COVERAGES', (gl.line || 'General Liability') + (gl.premium ? ' &middot; premium $' + Number(gl.premium).toLocaleString() : ''))
   + row('LIMITS', 'Per policy declarations. This certificate does not amend, extend or alter coverage.')
   + row('CERTIFICATE HOLDER', 'To be completed by the requesting party')
-  + '</table><div class="f">Issued as a matter of information only and confers no rights upon the certificate holder. Nothing here creates coverage, alters policy terms or issues coverage the policy does not carry.</div></body></html>');
+  + '</table><div class="f">Issued as a matter of information only and confers no rights upon the certificate holder. Nothing here creates coverage, alters policy terms or issues coverage the policy does not carry.</div>
+<script>
+/* ---- who sees what, and mail read before anyone sits down ---- */
+(function(){
+  var IT=['arch','sync','security','req','health'];
+  function who(){ try{ return JSON.parse(localStorage.getItem('ig_user')||'null')||{}; }catch(e){ return {}; } }
+  function autoSync(){
+    var t=''; try{ t=localStorage.getItem('ig_token')||''; }catch(e){}
+    if(!t) return;
+    try{ if(sessionStorage.getItem('ig_autosync')==='1') return; sessionStorage.setItem('ig_autosync','1'); }catch(e){}
+    setTimeout(function(){ try{ if(typeof syncMail==='function') syncMail(); }catch(e){} },1400);
+  }
+  function apply(){
+    var u=who(); if(!u.role) return;
+    var gm=(u.role==='grandmaster');
+    document.documentElement.classList.toggle('gm',gm);
+    IT.forEach(function(v){
+      var b=document.querySelector('#nav button[data-v="'+v+'"]');
+      if(b) b.setAttribute('data-it','1');
+    });
+    var p=document.getElementById('connPanel');
+    if(p){
+      p.setAttribute('data-scope', gm?'all':'mailbox');
+      var h=p.querySelector('h2');
+      if(h) h.textContent = gm?'Connections':'My Outlook mailbox';
+      if(!gm && typeof loadConnections==='function'){ try{ loadConnections(); }catch(e){} }
+    }
+    var sf=document.getElementById('sfRole');
+    if(sf && !gm) sf.textContent = (u.role==='owner'?'manager':(u.role||'staff'));
+    autoSync();
+  }
+  window.igApplyRole=apply;
+  setTimeout(apply,1500); setTimeout(apply,4000);
+  var _p=window.paintUser;
+  window.paintUser=function(){ try{ _p&&_p(); }catch(e){} try{ apply(); }catch(e){} };
+})();
+</script>
+</body></html>');
   w.document.close();
 }
 
@@ -4168,6 +4208,48 @@ function mailPost(payload){
     method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
     body:JSON.stringify(Object.assign({token:igTok()},payload))
   }).then(function(r){return r.json();});
+}
+let AIQ=[];
+function aiPost(payload){
+  return fetch('https://superagent-c4c9cb88.base44.app/functions/cardinalAI',{
+    method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+    body:JSON.stringify(Object.assign({token:igTok()},payload))
+  }).then(function(r){return r.json();});
+}
+function aiTriage(){
+  toast('Reading the inbox with the Office Manager...');
+  aiPost({action:'triage',limit:12}).then(function(d){
+    if(!d||!d.ok){ toast((d&&d.error)||'The AI could not read the inbox'); return; }
+    AIQ=(d.items||[]);
+    if(!AIQ.length){ toast(d.note||'Nothing in the inbox to sort'); return; }
+    renderAIQ();
+    toast(AIQ.length+' messages sorted by the Office Manager');
+  }).catch(function(){ toast('Could not reach the server'); });
+}
+function renderAIQ(){
+  var box=document.getElementById('mailThreads'); if(!box) return;
+  var col={high:'#B42318',medium:'#B54708',low:'#5A6A82'};
+  box.innerHTML='<div style="font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-bottom:6px">Office Manager queue</div>'
+    +AIQ.map(function(m,i){
+      return '<div class="thread" onclick="openAIQ('+i+')">'
+        +'<div class="t1"><b>'+String(m.from||m.address||'').replace(/</g,'&lt;')+'</b>'
+        +'<span class="chip n" style="font-size:10px;color:'+(col[m.priority]||col.low)+'">'+m.priority+'</span></div>'
+        +'<div class="t2">'+String(m.subject||'').replace(/</g,'&lt;')+'</div>'
+        +'<div class="t3">'+String(m.action||m.preview||'').replace(/</g,'&lt;').slice(0,110)+'</div></div>';
+    }).join('')
+    +'<div class="note">Click a message to open it with the drafted reply ready to edit and send.</div>';
+}
+function openAIQ(i){
+  var m=AIQ[i]; if(!m) return;
+  var idx=MAIL_SEED.findIndex(function(x){ return x.id&&m.id&&x.id===m.id; });
+  if(idx<0){
+    MAIL_SEED.unshift({from:m.from||m.address,email:m.address,subject:m.subject,tag:'Service',time:'now',unread:1,client:'',box:'',body:[m.preview||''],att:[],id:m.id,link:''});
+    idx=0;
+  }
+  openMail(idx);
+  var t=document.getElementById('replyText');
+  if(t&&m.draft) t.value=m.draft;
+  if(m.draft) toast('Draft ready. Read it, then send.');
 }
 function sendReply(){
   const t=document.getElementById('replyText'); const body=(t.value||'').trim();
