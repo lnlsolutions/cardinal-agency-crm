@@ -2804,8 +2804,38 @@ function ignAcord(name){
   w.document.close();
 }
 
+
+var AI_KEY_OK=false;
+function aiKeyCheck(){
+  if(typeof connPost!=='function') return;
+  connPost({action:'list'}).then(function(j){
+    var st0=document.getElementById('aiKeyStrip');
+    if(!j||!j.ok){ if(st0) st0.style.display='block'; return; }
+    AI_KEY_OK=(j.connections||[]).some(function(c){ return c.provider==='ai_model' && (c.status==='connected'||c.status==='saved'); });
+    var st=document.getElementById('aiKeyStrip');
+    if(st) st.style.display=AI_KEY_OK?'none':'block';
+  }).catch(function(){});
+}
+function aiSaveGroq(){
+  var inp=document.getElementById('aiKeyInput');
+  var msg=document.getElementById('aiKeyMsg');
+  var say=function(t,c){ if(msg){ msg.textContent=t; msg.style.color=c||'#6B5A3E'; } };
+  var key=(inp&&inp.value||'').trim();
+  if(!key){ say('Paste the key first.','#B42318'); return; }
+  say('Saving…');
+  connPost({action:'save',provider:'ai_model',values:{vendor:'groq',model:'openai/gpt-oss-120b',api_key:key}}).then(function(j){
+    if(!j.ok){ say(j.error||'Could not save the key.','#B42318'); return; }
+    say('Saved. Testing it against Groq…');
+    return connPost({action:'test',provider:'ai_model'}).then(function(t){
+      if(t&&t.ok){ say('Working. Groq answered, the office manager AI is live.','#067647'); AI_KEY_OK=true; if(inp)inp.value=''; setTimeout(function(){var st=document.getElementById('aiKeyStrip'); if(st)st.style.display='none';},1400); }
+      else { say((t&&t.error)||(t&&t.detail)||'Groq refused that key.','#B42318'); }
+      if(typeof loadConnections==='function'){ try{ loadConnections(); }catch(e){} }
+    });
+  }).catch(function(){ say('Could not reach the server.','#B42318'); });
+}
 function renderIgnite(){
   const el = document.getElementById('ignShell'); if (!el) return;
+  setTimeout(aiKeyCheck,60);
   const pend = IGN_PROPOSALS.filter(p => p.status === 'pending');
   const cards = [
     ['Waiting on you', pend.length, 'approvals before anything sends', ''],
@@ -2848,6 +2878,13 @@ function renderIgnite(){
       + '<div class="body" style="flex:1;display:flex;flex-direction:column;padding:16px 18px">'
         + '<div id="ignThread" style="flex:1;overflow:auto;max-height:430px;padding-right:6px">' + thread + typing + '</div>'
         + '<div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap">' + chips + '</div>'
+        + '<div id="aiKeyStrip" style="display:block;margin-top:10px;border:1.5px solid #FFE0B2;background:#FFFBF3;border-radius:12px;padding:10px 12px">'
+          + '<div style="font-size:12px;font-weight:800;color:#8A5A00;margin-bottom:4px">The AI needs its Groq key</div>'
+          + '<div style="font-size:11.5px;color:#6B5A3E;line-height:1.45;margin-bottom:7px">Paste the Groq key here, once. Vendor and model are already set to Groq, so this is the only field.</div>'
+          + '<div style="display:flex;gap:6px"><input id="aiKeyInput" type="password" placeholder="gsk_..." style="flex:1;padding:8px 10px;border:1px solid #EAD9BC;border-radius:8px;font-size:12.5px">'
+          + '<button class="btn blue sm" onclick="aiSaveGroq()">Save and test</button></div>'
+          + '<div id="aiKeyMsg" style="font-size:11.5px;margin-top:6px;color:#6B5A3E"></div>'
+        + '</div>'
         + '<div style="margin-top:10px;display:flex;gap:8px;align-items:center;border:1.5px solid #D8E1EE;border-radius:14px;padding:7px 8px 7px 14px;background:#FFFFFF">'
           + '<input id="ignInput" placeholder="Ask Ignite anything about the book" style="flex:1;border:0;outline:0;font-size:13px;background:transparent" onkeydown="if(event.key===\'Enter\')ignSend()">'
           + '<button class="btn blue" style="border-radius:10px" onclick="ignSend()">Send</button>'
