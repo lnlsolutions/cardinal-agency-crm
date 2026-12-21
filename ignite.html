@@ -6016,6 +6016,10 @@ function connPost(payload){
 }
 
 var CONN_DEFS={
+  ai_model:{title:'AI model',hint:'The key that lets the back office AI manager read mail, draft replies and run office work. Anthropic, OpenAI or Google.',fields:[
+    {k:'vendor',label:'Vendor',ph:'anthropic, openai or google'},
+    {k:'api_key',label:'API key',secret:true,ph:'sk-ant-...'},
+    {k:'model',label:'Model',ph:'claude-sonnet-4-5'}]},
   meta_ads:{title:'Meta Ads',hint:'Powers spend, cost per lead and campaign results.',fields:[
     {k:'ad_account_id',label:'Ad account ID',ph:'act_1234567890'},
     {k:'access_token',label:'Access token',secret:true,ph:'EAAG...'},
@@ -6026,18 +6030,18 @@ var CONN_DEFS={
     {k:'client_id',label:'OAuth client ID'},
     {k:'client_secret',label:'OAuth client secret',secret:true},
     {k:'refresh_token',label:'Refresh token',secret:true}]},
-  gmail:{title:'My Gmail',hint:'Your own mailbox. Only you see this row.',fields:[
+  outlook:{title:'Outlook 365',hint:'Microsoft 365 mail for you and each employee. Enter the app registration once, then each person signs in with their own mailbox.',fields:[
+    {k:'tenant_id',label:'Directory (tenant) ID',ph:'from the Azure app registration'},
+    {k:'client_id',label:'Application (client) ID'},
+    {k:'client_secret',label:'Client secret',secret:true},
+    {k:'mailbox',label:'Your mailbox',ph:'name@cardinalinsurancegrp.com'},
+    {k:'refresh_token',label:'Sign-in token',secret:true,ph:'filled in when you connect'}]},
+  gmail:{title:'Gmail (optional)',hint:'Only if someone uses Google mail. Outlook 365 is the default for this office.',fields:[
     {k:'mailbox',label:'Gmail address',ph:'name@cardinalinsurancegrp.com'},
     {k:'app_password',label:'App password',secret:true,ph:'16 characters'},
     {k:'client_id',label:'OAuth client ID',ph:'optional'},
     {k:'client_secret',label:'OAuth client secret',secret:true,ph:'optional'},
     {k:'refresh_token',label:'Refresh token',secret:true,ph:'optional'}]},
-  outlook:{title:'My Outlook',hint:'Your own mailbox. Only you see this row.',fields:[
-    {k:'mailbox',label:'Outlook address',ph:'name@cardinalinsurancegrp.com'},
-    {k:'tenant_id',label:'Tenant ID',ph:'common'},
-    {k:'client_id',label:'App client ID'},
-    {k:'client_secret',label:'App client secret',secret:true},
-    {k:'refresh_token',label:'Refresh token',secret:true}]},
   telnyx:{title:'Telnyx texting',hint:'Sends the automated follow up texts.',fields:[
     {k:'api_key',label:'API key',secret:true},
     {k:'messaging_profile_id',label:'Messaging profile ID'},
@@ -6049,7 +6053,7 @@ function connEsc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){
 
 function connCard(key,def,row){
   var scope=document.getElementById('connPanel').getAttribute('data-scope')||'all';
-  if(scope==='mailbox' && ['meta_ads','google_ads','telnyx'].indexOf(key)>-1) return '';
+  if(scope==='mailbox' && ['meta_ads','google_ads','telnyx','ai_model'].indexOf(key)>-1) return '';
   var f=(row&&row.fields)||{};
   var st=(row&&row.status)||'empty';
   var cls=st==='connected'?'ok':(st==='error'?'bad':'n');
