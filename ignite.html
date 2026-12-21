@@ -6231,7 +6231,19 @@ window.igSignOutAsk=function(){
 };
 window.paintUser=function(){
   var u=null; try{u=JSON.parse(localStorage.getItem('ig_user')||'null')}catch(e){}
-  if(!u) return;
+  if(!u){
+    // older sessions have a token but no saved profile: fetch it once
+    var t=''; try{t=localStorage.getItem('ig_token')||''}catch(e){}
+    if(!t) return;
+    fetch('https://superagent-c4c9cb88.base44.app/functions/igniteApi',{method:'POST',
+      headers:{'Content-Type':'text/plain;charset=UTF-8'},
+      body:JSON.stringify({action:'me',token:t})})
+      .then(function(r){return r.json();})
+      .then(function(d){
+        if(d&&d.user){ try{localStorage.setItem('ig_user',JSON.stringify(d.user));}catch(e){} window.paintUser(); }
+      }).catch(function(){});
+    return;
+  }
   var name=String(u.name||u.email||'').trim();
   var first=(name.split(/\s+/)[0]||'').trim();
   var init=(name.split(/\s+/).map(function(w){return w.charAt(0);}).join('').slice(0,2)||'?').toUpperCase();
