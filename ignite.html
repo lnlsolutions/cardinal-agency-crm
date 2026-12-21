@@ -6533,7 +6533,7 @@ else{setTimeout(function(){if(window.paintUser)window.paintUser();},300);}
 <script>
 /* ---- who sees what, and mail read before anyone sits down ---- */
 (function(){
-  var IT=['arch','sync','security','req','health'];
+  var IT=['arch','security'];
   function who(){ try{ return JSON.parse(localStorage.getItem('ig_user')||'null')||{}; }catch(e){ return {}; } }
   function autoSync(){
     var t=''; try{ t=localStorage.getItem('ig_token')||''; }catch(e){}
