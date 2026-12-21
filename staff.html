@@ -1396,7 +1396,7 @@ const FIRST=['Jill','Marcus','Elena','Dwayne','Priya','Tom','Rosa','Caleb','Nina
 const LAST=['Nakamura','Whitfield','Ortiz','Brennan','Raman','Delgado','Kowalski','Mercer','Haddad','Boateng','Salazar','Pierce','Okafor','Villanueva','Sorensen','Duffy','Ferraro','Lindqvist','Cardenas','Boone','Ibarra','Hale','Whitaker','Nunez'];
 const CITY=[['Gilbert','85234'],['Mesa','85205'],['Chandler','85225'],['Higley','85236'],['Queen Creek','85142'],['Scottsdale','85254'],['Tempe','85281'],['Apache Junction','85120']];
 const STREET=['S Gilbert Rd','E Baseline Rd','N Val Vista Dr','E Williams Field Rd','S Higley Rd','E Guadalupe Rd','N Lindsay Rd','E Pecos Rd','S Power Rd','E Warner Rd'];
-const PROD=['Jacobo M.','Dana R.','Steve L.','Kayla B.'];
+const PROD=['Andrew W.'];
 /* every task can be assigned to any person in the agency, owner included */
 const AGENCY_TEAM=['John Chleboun','Andrew Whitehead'].concat(PROD);
 const CURRENT_USER='Andrew Whitehead';
@@ -1505,18 +1505,7 @@ const FORMS=[
  ['Certificate request (business)','18','Yes · routed to CSR','Direct'],
  ['Referral form (client share)','12','Yes · producer assigned','Referral']
 ];
-const AUDIT=[
- ['08:14','Jacobo M.','Viewed client record','Priya Okafor'],
- ['08:11','Jacobo M.','Signed in · Gilbert office','—'],
- ['08:04','system','Epic book import','593 policies'],
- ['08:02','system','Carrier portal session · Mercury','35 records'],
- ['07:51','Dana R.','Exported renewal list (CSV)','27 policies'],
- ['07:44','Steve L.','Generated ID card','Elena Kowalski'],
- ['07:30','Kayla B.','Sent certificate of insurance','Hector Villanueva'],
- ['07:12','Jacobo M.','Changed commission rate','Travelers'],
- ['06:58','system','Backup completed','Daily · encrypted'],
- ['06:40','Dana R.','Viewed claim record','Nina Kowalski']
-];
+const AUDIT=[];
 ACTLOG=[
  ['08:14','Jacobo M. viewed Priya Okafor · payment failed, card expired'],
  ['08:11','Jacobo M. signed in from Gilbert office'],
@@ -1525,7 +1514,7 @@ ACTLOG=[
  ['07:51','Dana R. exported the renewal list for the Monday call block'],
  ['07:44','Steve L. generated an ID card for Elena Kowalski']
 ];
-const PROD_GOALS=[['Jacobo M.',9,14200],['Dana R.',7,11800],['Steve L.',6,10400],['Kayla B.',5,8600]];
+const PROD_GOALS=[];
 
 /* ---- producer book: Andrew Whitehead ---- */
 CLIENTS.forEach((c,i)=>{ if([0,4,8,12,16,20].includes(i)) c.owner='Andrew W.'; });
@@ -2178,6 +2167,7 @@ function renderCampaigns(){
 }
 function showCamp(i){
   SELECTED_CAMP=i;const c=CAMPS[i];
+  if(!c){const cn=document.getElementById('campName');if(cn)cn.textContent='Campaigns';const cd=document.getElementById('campDetail');if(cd)cd.innerHTML='<div class="note" style="margin:0">No campaigns yet. Build one and it shows here with its steps and results.</div>';return}
   document.getElementById('campName').textContent=c.name;
   document.getElementById('campDetail').innerHTML=
     `<div class="kpi"><div class="k">Trigger</div><div class="v" style="font-size:13px">${c.trig}</div><div class="s">Runs whether or not anyone remembers it</div></div>
@@ -2642,6 +2632,7 @@ function showCamp(i,fromUser){
   SELECTED_CAMP=i;const c=CAMPS[i];
   document.querySelectorAll('#campBody tr').forEach((tr,j)=>tr.style.background=j===i?'#F3F7FF':'');
   if(fromUser!==false)toast('Showing '+c.name+' · '+c.steps+' steps');
+  if(!c){const cn=document.getElementById('campName');if(cn)cn.textContent='Campaigns';const cd=document.getElementById('campDetail');if(cd)cd.innerHTML='<div class="note" style="margin:0">No campaigns yet. Build one and it shows here with its steps and results.</div>';return}
   document.getElementById('campName').textContent=c.name;
   document.getElementById('campDetail').innerHTML=
     `<div class="kpi"><div class="k">Trigger</div><div class="v" style="font-size:13px">${c.trig}</div><div class="s">Runs whether or not anyone remembers it</div></div>
@@ -3148,45 +3139,8 @@ function mailFilter(f,el){
 }
 
 /* ================= MESSAGES + VIDEO ================= */
-const TEAM=[
-  {n:'John Chleboun',r:'Owner',s:'Available',c:'var(--green)'},
-  {n:'Andrew Whitehead',r:'Producer',s:'Available',c:'var(--green)'},
-  {n:'Jacobo Morales',r:'Producer',s:'Available',c:'var(--green)'},
-  {n:'Dana Ruiz',r:'CSR',s:'In a huddle',c:'var(--amber)'},
-  {n:'Steve Lundin',r:'Service',s:'On a call',c:'var(--red)'},
-  {n:'Kayla Brooks',r:'Producer',s:'Focusing',c:'var(--muted)'}
-];
-const TEAMCHANS=[
-  {id:'front-desk',n:'# front-desk',d:'Intake, walk-ins and the phone queue',msgs:[
-    {w:'Dana Ruiz',t:'8:04 AM',x:'Morning. Three new web leads came in overnight, all med spa, all assigned to Jacobo.'},
-    {w:'Jacobo Morales',t:'8:06 AM',x:'Got them. Calling the first one at 9, she asked specifically about commercial auto.'},
-    {w:'John Chleboun',t:'8:09 AM',x:'Put the call notes in the client record, not in a text to me, so the next person can pick it up.'},
-    {w:'Dana Ruiz',t:'8:11 AM',x:'Jill Nakamura called at 8:02 about the renewal increase. Wants a callback before Friday.'}
-  ]},
-  {id:'service-desk',n:'# service-desk',d:'Endorsements, certificates, payments',msgs:[
-    {w:'Steve Lundin',t:'7:52 AM',x:'Tom Duffy needs a COI for the Gilbert job today. Issuing it now, naming the GC as additional insured.'},
-    {w:'Dana Ruiz',t:'7:58 AM',x:'Priya Okafor was double charged $186.40. I see both payments in the portal, one needs reversing.'},
-    {w:'Steve Lundin',t:'8:01 AM',x:'Reverse the second one and send her the confirmation. Do not wait for the carrier, it clears faster from our side.'},
-    {w:'Kayla Brooks',t:'8:14 AM',x:'Curtis Hale lapsed on the 18th. He emailed that his autopay card expired in September.'}
-  ]},
-  {id:'sales-floor',n:'# sales-floor',d:'Quotes, pipeline and producer numbers',msgs:[
-    {w:'Jacobo Morales',t:'8:00 AM',x:'Safeco came back on the Kowalski bundle, $3,130 total with the multi-policy credit. That is $210 under what she pays now.'},
-    {w:'Kayla Brooks',t:'8:03 AM',x:'Marisol Cardenas wants a $2M umbrella number by Wednesday, board meets Thursday.'},
-    {w:'John Chleboun',t:'8:05 AM',x:'Run it through Chubb and Travelers, and send her the difference in plain language, not the rating worksheet.'},
-    {w:'Jacobo Morales',t:'8:07 AM',x:'On it. Also Sofia Okafor is opening a second location in January, that is a BOP rewrite plus workers comp.'}
-  ]},
-  {id:'carrier-issues',n:'# carrier-issues',d:'Portal access, MFA and download failures',msgs:[
-    {w:'Steve Lundin',t:'7:40 AM',x:'Progressive commercial portal asked for MFA twice this morning, second code never arrived.'},
-    {w:'John Chleboun',t:'7:44 AM',x:'Vault credential is fine, that is on their side. Log it and retry in 20 minutes, do not reset the login.'},
-    {w:'Steve Lundin',t:'7:46 AM',x:'Retried at 7:45, worked. Quote is in the client record with the driver schedule request attached.'},
-    {w:'Kayla Brooks',t:'8:12 AM',x:'Epic book import ran clean at 6:00 AM, 48 policies updated, two conflicts flagged.'}
-  ]},
-  {id:'dm-dana',n:'Dana Ruiz',d:'Direct message',msgs:[
-    {w:'Dana Ruiz',t:'8:16 AM',x:'Do you want me to handle the Hale reinstatement or send it to Steve?'},
-    {w:'John Chleboun',t:'8:17 AM',x:'You take it, he prefers the phone. Get the exact amount first so he is not calling back twice.'},
-    {w:'Dana Ruiz',t:'8:18 AM',x:'Will do. Calling him at 9:30.'}
-  ]}
-];
+const TEAM=[];
+const TEAMCHANS=[];
 const MEETINGS=[
   {t:'Daily huddle',when:'Today 8:30 AM',who:'Whole team · 12 min',live:1},
   {t:'Renewal review, next 30 days',when:'Today 11:00 AM',who:'Kelsey, Jacobo, Dana',live:0},
@@ -3748,7 +3702,7 @@ const MSG_THREADS=(()=>{
     {w:CURRENT_USER,t:'8:02 AM',x:'Check the quote desk, two are waiting on carrier answers.'}];
   return all;
 })();
-let MSG_CUR='ch|'+TEAMCHANS[0].id, PERSON_SEL=null;
+let MSG_CUR=TEAMCHANS.length?('ch|'+TEAMCHANS[0].id):(MSG_THREADS[0]?MSG_THREADS[0].id:''), PERSON_SEL=null;
 function threadById(id){return MSG_THREADS.find(t=>t.id===id)}
 function markRead(id){const m=readMap();const t=threadById(id);if(t){m[id]=t.msgs.length;try{localStorage.setItem('ignite_msg_read',JSON.stringify(m))}catch(e){}}}
 function unreadOf(t){if(t.id===MSG_CUR)return 0;const m=readMap();return Math.max(0,t.msgs.length-(m[t.id]||0))}
@@ -3790,6 +3744,7 @@ function renderMessages(){
   else {
     if(box)box.style.display='flex'; if(pb)pb.style.display='none';
     const c=threadById(MSG_CUR)||MSG_THREADS[0];
+    if(!c){const t0=document.getElementById('chanTitle');if(t0)t0.textContent='Messages';const s0=document.getElementById('chanSub');if(s0)s0.textContent='';const b0=document.getElementById('chanBody');if(b0)b0.innerHTML='<div class="note">No conversations yet. Teammate threads appear once more people have Cardinal logins, and client email and texts land in the Email and Calls tabs.</div>';return}
     const ttl=document.getElementById('chanTitle');
     ttl.textContent=c.n;
     ttl.onclick=c.kind==='dm'?()=>openTeammate(c.n):null;
@@ -3918,9 +3873,10 @@ importHandoffs();
 let CALL_RECAPS=['Daily huddle, 12 min, 5 attendees, recap posted to # front-desk.'];
 function startCall(title){
   IN_CALL=true; CALL_T=0; MUTED=false; CAM=false;
-  document.getElementById('callTitle').textContent=title||TEAMCHANS[CH].n;
+  document.getElementById('callTitle').textContent=title||(TEAMCHANS[CH]?TEAMCHANS[CH].n:'Cardinal call');
   document.getElementById('callSub').textContent='Cardinal video room · encrypted · recording off';
-  const tiles=[[TEAM[0].n,'host'],[TEAM[1].n,''],['Dana Ruiz',''],['Steve Lundin','muted']];
+  const _me=(typeof igMeName==='function')?igMeName():'Cardinal';
+  const tiles=[[_me,'host']].concat(TEAM.slice(0,3).map(p=>[p.n,'']));
   document.getElementById('tiles').innerHTML=tiles.map(([n,st])=>`<div class="tile"><div class="bigav">${n.split(' ').map(x=>x[0]).join('')}</div><div class="nm">${n}</div><div class="st">${st}</div></div>`).join('');
   document.getElementById('call').classList.add('on');
   document.getElementById('callTimer').textContent='00:00';
@@ -3971,7 +3927,7 @@ function renderClaims(){
       <td class="num">${money(c.reserve)}</td><td class="num">${money(c.paid)}</td><td>${c.adj}</td>
       <td><button class="btn ghost sm" onclick="event.stopPropagation();pickClaim(${idx})">Open</button></td></tr>`;}).join('')
     ||`<tr><td colspan="10" style="color:var(--muted)">No claims match that filter.</td></tr>`;
-  const c=CLAIM_CASES[CLAIM_PICK];
+  const c=CLAIM_CASES[CLAIM_PICK]; if(!c){document.getElementById('claimPick').textContent='—';document.getElementById('claimTimeline').innerHTML='<div class="note" style="margin:0">No claims on file yet. A claim appears here once it is opened from a client record.</div>';return}
   document.getElementById('claimPick').textContent=c.id;
   document.getElementById('claimTimeline').innerHTML=`
     <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">${c.carrier} · policy ${c.pol} · ${c.type} · loss date ${c.loss}</div>
@@ -3999,7 +3955,7 @@ function renderClaims(){
 }
 function pickClaim(i){CLAIM_PICK=i;renderClaims();}
 function advanceClaim(){
-  const c=CLAIM_CASES[CLAIM_PICK];
+  const c=CLAIM_CASES[CLAIM_PICK]; if(!c){document.getElementById('claimPick').textContent='—';document.getElementById('claimTimeline').innerHTML='<div class="note" style="margin:0">No claims on file yet. A claim appears here once it is opened from a client record.</div>';return}
   const next={Open:'Under review','Under review':'Approved',Approved:'Closed',Closed:'Closed',Denied:'Closed'}[c.status];
   c.status=next; c.steps.push(['now','Status moved to '+next+' by Kelsey']);
   if(next==='Approved'&&!c.paid){c.paid=c.reserve;}
@@ -4007,7 +3963,7 @@ function advanceClaim(){
   act(c.clientId,'claims','Claim '+c.id+' moved to '+next);
 }
 function claimNote(){
-  const c=CLAIM_CASES[CLAIM_PICK];
+  const c=CLAIM_CASES[CLAIM_PICK]; if(!c){document.getElementById('claimPick').textContent='—';document.getElementById('claimTimeline').innerHTML='<div class="note" style="margin:0">No claims on file yet. A claim appears here once it is opened from a client record.</div>';return}
   document.getElementById('sheet').innerHTML=`
     <div class="head"><h2>Add a note to ${c.id}</h2><div class="spacer"></div><button class="btn ghost sm" onclick="closeModal()">Close</button></div>
     <div class="body">
@@ -4019,7 +3975,7 @@ function claimNote(){
   document.getElementById('modal').classList.add('open');
 }
 function saveClaimNote(){
-  const c=CLAIM_CASES[CLAIM_PICK];
+  const c=CLAIM_CASES[CLAIM_PICK]; if(!c){document.getElementById('claimPick').textContent='—';document.getElementById('claimTimeline').innerHTML='<div class="note" style="margin:0">No claims on file yet. A claim appears here once it is opened from a client record.</div>';return}
   const t=(document.getElementById('cnText').value||'').trim()||'Note added by Kelsey';
   const mk=document.getElementById('cnTask').value;
   c.steps.push(['now',t]);
@@ -4161,7 +4117,7 @@ function renderComms(){
       <td><span class="chip ${c.status==='Variance'?'r':c.status==='Paid'?'n':'g'}">${c.status}</span></td>
       <td style="display:flex;gap:5px"><button class="btn ghost sm" onclick="reconcile(${i})">${c.status==='Variance'?'Reconcile':'Statement'}</button></td></tr>`;}).join('')
     ||`<tr><td colspan="10" style="color:var(--muted)">No statements in that filter.</td></tr>`;
-  const splits=[['Andrew W.',22],['Jacobo M.',34],['Kayla B.',26],['Steve L.',18]];
+  const splits=[];
   const tot=splits.reduce((s,x)=>s+x[1],0);
   document.getElementById('commSplit').innerHTML=splits.map(([n,v])=>`<div class="bar"><span>${n}</span><div class="track"><div class="fill" style="width:${Math.round(v/tot*100)}%"></div></div><b>${v}%</b></div>`).join('')+
     `<div class="note">Producer splits come off the agency commission, not the premium, and they post the day the carrier pays.</div>`;
@@ -4406,16 +4362,11 @@ function startQuoteFromLead(id){
 }
 /* ================= PRODUCTION AND COMMISSION PERFORMANCE ================= */
 const MONTHS=['Dec','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov'];
-const PROD_PERF=[
- {n:'Andrew W.',role:'Producer',goal:20000,rate:0.125,out:312,inn:148,conn:96,talk:1240,fu:18,mon:[9800,11200,10400,12600,11800,13400,12900,14100,13600,15200,14800,16400]},
- {n:'Jacobo M.',role:'Producer',goal:26000,rate:0.13,out:388,inn:205,conn:131,talk:1610,fu:22,mon:[16400,15800,17200,16600,18100,17400,18900,18200,19600,18800,20400,21200]},
- {n:'Kayla B.',role:'Producer',goal:22000,rate:0.12,out:341,inn:176,conn:109,talk:1405,fu:15,mon:[12800,13400,12900,14100,13700,14900,14300,15600,15100,16300,15800,17100]},
- {n:'Dana R.',role:'CSR',goal:9000,rate:0.10,out:402,inn:512,conn:260,talk:1880,fu:26,mon:[6200,6800,6400,7100,6900,7600,7300,7900,7700,8300,8100,8700]},
- {n:'Steve L.',role:'Service',goal:8000,rate:0.10,out:240,inn:388,conn:205,talk:1520,fu:12,mon:[5400,5600,5900,6100,6000,6400,6200,6700,6500,6900,6800,7200]}
-];
+const PROD_PERF=[];
 const perfOf=n=>PROD_PERF.find(p=>p.n===n);
 const polCount=prem=>Math.max(1,Math.round(prem/1650));
 function perfRow(p){
+  if(!p||!p.mon||!p.mon.length) return '<tr><td colspan="8" style="color:var(--muted)">No producer results on file yet.</td></tr>';
   const mtd=p.mon[p.mon.length-1];
   const twelve=p.mon.reduce((s,v)=>s+v,0);
   const comm=Math.round(twelve*p.rate);
@@ -5255,6 +5206,17 @@ window.gateSignIn=async function(){
 var CONN_API='https://superagent-c4c9cb88.base44.app/functions/cardinalConnect';
 var CONN_CACHE={};
 
+function igMeName(){
+  try{
+    var u=(typeof who==='function')?who():null;
+    if(u&&u.name) return u.name;
+  }catch(e){}
+  try{
+    var r=JSON.parse(localStorage.getItem('ig_user')||'{}');
+    if(r&&r.name) return r.name;
+  }catch(e){}
+  return 'Cardinal';
+}
 function connTok(){ try{ return localStorage.getItem('ig_token')||''; }catch(e){ return ''; } }
 
 function connPost(payload){
