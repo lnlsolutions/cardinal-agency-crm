@@ -6226,6 +6226,10 @@ function connConnectOutlook(){
   if(!CONN_ACK['outlook']){ connAskBusiness('outlook'); return; }
   var v=connGather('outlook');
   if(!v.client_id||!v.client_secret){ alert('Save the Application (client) ID and the Client secret first.'); return; }
+  if(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v.client_secret).trim())){
+    alert('That is the Secret ID, not the secret. In Azure, Certificates and secrets, copy the Value column (a long code with a ~ in it), not the Secret ID.');
+    return;
+  }
   v.ack_business_only='yes';
   v.exclude_folders='Junk Email, Spam, Deleted Items, RSS Feeds';
   var t=''; try{ t=localStorage.getItem('ig_token')||''; }catch(e){}
