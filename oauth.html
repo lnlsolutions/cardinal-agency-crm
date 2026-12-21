@@ -1,0 +1,81 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cardinal Office Manager - Microsoft sign-in</title>
+<style>
+:root{--ink:#101826;--mute:#5A6A82;--line:#E2E8F1;--blue:#1E63F5;--tint:#F4F6FA;--ok:#0E7A4F;--bad:#B42318}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--tint);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;max-width:520px;width:100%;padding:26px;box-shadow:0 10px 30px rgba(16,24,38,.06)}
+h1{margin:0 0 6px;font-size:20px;letter-spacing:-.01em}
+p{margin:0 0 14px;color:var(--mute);font-size:14px}
+.badge{display:inline-block;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.03em;margin-bottom:14px}
+.good{background:#E9F7F0;color:var(--ok)}
+.bad{background:#FDECEA;color:var(--bad)}
+pre{background:var(--tint);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:12px;white-space:pre-wrap;word-break:break-all;margin:0 0 12px;max-height:220px;overflow:auto}
+button{background:var(--blue);color:#fff;border:0;border-radius:10px;padding:12px 18px;font-size:14px;font-weight:600;cursor:pointer}
+.note{font-size:13px;color:var(--mute);margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+</style></head><body>
+<div class="card">
+  <div id="badge" class="badge">CHECKING</div>
+  <h1 id="title">Microsoft sign-in</h1>
+  <p id="sub">Reading what Microsoft sent back.</p>
+  <pre id="out" hidden></pre>
+  <button id="copy" hidden type="button">Copy</button>
+  <div class="note">This page is the approved return address for the Cardinal Office Manager app. It only shows what Microsoft handed back. Nothing is saved here and no password is ever typed on this page.</div>
+</div>
+<script>
+(function(){
+  var q = new URLSearchParams(location.search);
+  var badge = document.getElementById('badge');
+  var title = document.getElementById('title');
+  var sub = document.getElementById('sub');
+  var out = document.getElementById('out');
+  var copy = document.getElementById('copy');
+
+  var err = q.get('error');
+  var code = q.get('code');
+  var consent = q.get('admin_consent');
+  var tenant = q.get('tenant');
+
+  function show(cls, label, head, text){
+    badge.className = 'badge ' + cls;
+    badge.textContent = label;
+    title.textContent = head;
+    sub.textContent = text;
+  }
+
+  if (err) {
+    show('bad', 'SIGN-IN REFUSED', 'Microsoft did not complete the sign-in',
+      q.get('error_description') || err);
+    out.hidden = false;
+    out.textContent = 'error: ' + err + (q.get('error_description') ? '\n\n' + q.get('error_description') : '');
+    return;
+  }
+
+  if (consent === 'True' || consent === 'true') {
+    show('good', 'CONSENT GRANTED', 'The app is approved for this tenant',
+      'An administrator approved Cardinal Office Manager for the organisation' + (tenant ? ' ' + tenant : '') + '.');
+    out.hidden = false;
+    out.textContent = 'admin_consent: true' + (tenant ? '\ntenant: ' + tenant : '');
+    return;
+  }
+
+  if (code) {
+    show('good', 'SIGN-IN RECEIVED', 'Microsoft returned a sign-in code',
+      'The redirect works. This confirms the app registration is pointed at the right place.');
+    out.hidden = false;
+    out.textContent = 'code: ' + code.slice(0, 24) + '...' + code.slice(-8) + '\n\nlength: ' + code.length;
+    copy.hidden = false;
+    copy.onclick = function(){
+      navigator.clipboard.writeText(code).then(function(){
+        copy.textContent = 'Copied';
+        setTimeout(function(){ copy.textContent = 'Copy'; }, 1500);
+      });
+    };
+    return;
+  }
+
+  show('bad', 'NOTHING RETURNED', 'No sign-in result in this link',
+    'Open this page from the Microsoft sign-in flow rather than directly, or start again from the Connections screen.');
+})();
+</script></body></html>
