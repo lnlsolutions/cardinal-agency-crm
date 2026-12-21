@@ -826,7 +826,7 @@ th{background:#FBFCFE;padding:9px 10px 8px}
           <span class="chip n" id="connState">checking</span>
           <button class="btn sm" onclick="loadConnections()">Refresh</button></div>
         <div class="body" id="connWrap"><div class="note" style="margin:0">Loading connections…</div></div>
-        <div class="body" style="padding-top:0"><div class="note" style="margin:0;background:#F7F9FD">Every key and login Cardinal runs on lives here: the Groq AI model, Meta Ads, Google Ads, Outlook 365, Gmail and Telnyx. Secrets are stored server-side and only ever shown masked.</div></div>
+        <div class="body" style="padding-top:0"><div class="note" style="margin:0;background:#F7F9FD">Every key and login Cardinal runs on lives here: the Groq AI model, Meta Ads, Google Ads, Outlook 365, Gmail and Lightspeed. Secrets are stored server-side and only ever shown masked.</div></div>
       </div>
 
       <div class="cards" id="accKpis"></div>
@@ -1591,7 +1591,6 @@ SYNCLOG=[
  ['08:04','Travelers API pull · 112 records reconciled'],
  ['08:03','Progressive API pull · 96 records reconciled'],
  ['08:02','Stillwater download · 31 records, 1 address conflict'],
- ['07:58','Mercury portal session · 35 records, MFA approved by Jacobo'],
  ['07:57','GAINSCO portal session · 17 records']
 ];
 const MAPPING=[];
@@ -1943,7 +1942,7 @@ function lsIngest(){
   LS_CALLS.unshift({
     c: CLIENTS.indexOf(c), dir: 'in', by: igMeName(), at: 'Just now', dur: dur,
     out: 'Quoted', rec: 'rec_' + (LS_SEQ++), turns: turns,
-    sum: 'Inbound call from ' + c.name + ' handled by Jacobo. Renewal reviewed, options texted, follow-up booked.',
+    sum: 'Inbound call from ' + c.name + ' handled by ' + igMeName() + '.  Renewal reviewed, options texted, follow-up booked.',
     keys: ['Renewal reviewed', 'Options texted', 'Follow-up booked']
   });
   lsStagesReset();
@@ -2645,7 +2644,7 @@ function ignReply(q){
     const today = open.filter(x => x.due === 'today');
     const lines = today.slice(0,5).map(x => '· ' + ignName(x.clientId) + ' · ' + x.reason + ' · ' + x.owner).join('\n');
     return {text:open.length + ' open tasks, ' + today.length + ' due today:\n\n' + (lines || 'none today') + '\n\nI can reassign any of them, or write the follow-up that closes them out.',
-      proposal:{type:'Task', title:'Work the ' + today.length + ' tasks due today', who:'Jacobo M.', detail:'Assigned with due dates and attached to each client record.'}};
+      proposal:{type:'Task', title:'Work the ' + today.length + ' tasks due today', who:igMeName(), detail:'Assigned with due dates and attached to each client record.'}};
   }
 
   if (/email|draft|write|text|reach out|message/.test(t)) {
@@ -2756,7 +2755,7 @@ function ignApprove(id){
   if (p.type === 'Task') {
     const c = CLIENTS.find(x => x.name === p.who) || CLIENTS[0];
     if (c) {
-      TASKS.unshift({id:'T' + (900 + Math.floor(Math.random()*99)), clientId:c.id, reason:p.title, due:'today', owner:p.who || 'Jacobo M.', type:'follow-up', pri:'normal', done:false});
+      TASKS.unshift({id:'T' + (900 + Math.floor(Math.random()*99)), clientId:c.id, reason:p.title, due:'today', owner:p.who || igMeName(), type:'follow-up', pri:'normal', done:false});
       if (typeof renderTasks === 'function') renderTasks();
     }
     IGN_AUDIT.unshift({ts:new Date().toTimeString().slice(0,5), who, what:p.title, result:'approved, task created'});
@@ -2881,7 +2880,7 @@ const ARCH_LOG = [
 ];
 const ARCH_PROV = [
   {n:'Epic', role:'System of record', st:'Mirror', note:'Book, policies, accounting, downloads'},
-  {n:'Telnyx', role:'Voice and SMS', st:'Ready', note:'Dial tone, numbers, texting, E911'},
+  {n:'Lightspeed', role:'Voice, texting and recordings', st:'Contract live', note:'Dial tone, numbers, texting, call recording and transcripts'},
   {n:'Deepgram', role:'Transcription', st:'Ready', note:'Speaker split, summary, sentiment'},
   {n:'Microsoft 365', role:'Email and calendar', st:'Pending consent', note:'Mail sync, drafts in the mailbox'},
   {n:'Google Workspace', role:'Email and calendar', st:'Pending consent', note:'Same, for Google staff'},
@@ -4078,7 +4077,7 @@ function useTemplate(k){
   if(tpl) tpl.value=k;
   if(sub) sub.value=t.s||'';
   if(body) body.value=tplFill(t.b);
-  if(t.ch==='text') toast('This is a text template. Copy it into Messages, texts need Telnyx connected.');
+  if(t.ch==='text') toast('This is a text template. Copy it into Messages, texts go out through Lightspeed once its API access is on.');
 }
 function sendCompose(){
   let to=(document.getElementById('cmTo').value||'').trim();
@@ -4142,7 +4141,7 @@ const TEAM=[];
 const TEAMCHANS=[];
 const MEETINGS=[
   {t:'Daily huddle',when:'Today 8:30 AM',who:'Whole team · 12 min',live:1},
-  {t:'Renewal review, next 30 days',when:'Today 11:00 AM',who:'Kelsey, Jacobo, Dana',live:0},
+  {t:'Renewal review, next 30 days',when:'Today 11:00 AM',who:'Cardinal team',live:0},
   {t:'John Chleboun, platform walkthrough',when:'Today 2:00 PM',who:'Kelsey, John · external',live:0},
   {t:'Carrier integration standup',when:'Tomorrow 9:00 AM',who:'Kelsey, Steve',live:0}
 ];
@@ -4892,25 +4891,7 @@ function renderMyProd(){
   if(rows) rows.innerHTML=p.mon.map((v,i)=>'<tr><td>'+MONTHS[i]+'</td><td class="num">'+polCount(v)+'</td><td class="num">'+money(v)+'</td><td class="num">'+money(Math.round(v*p.rate))+'</td></tr>').join('');
 }
 
-const CALL_LOG={
- 'Andrew W.':[['09:12','Out','Jill Nakamura','Auto renewal','4:12','Reached, quote to send'],
-              ['09:48','In','Priya Okafor','Payment failed','2:38','Reached, link texted'],
-              ['10:31','Out','Tom Duffy','COI for Gilbert job','1:55','Left voicemail'],
-              ['11:06','Out','Elena Kowalski','Renewal up 14%','6:20','Reached, shopping carriers'],
-              ['13:22','In','Grant Pierce','Added teen driver','3:04','Reached, quote sent'],
-              ['14:40','Out','Tanya Ferraro','Lapse notice','0:48','No answer, texted']],
- 'Jacobo M.':[['08:55','Out','Nina Kowalski','Umbrella cross-sell','5:10','Reached, quote to send'],
-              ['09:40','In','Caleb Brennan','Claim status','3:22','Reached, adjuster called'],
-              ['11:15','Out','Sofia Okafor','BOP renewal','7:05','Reached, meeting set']],
- 'Kayla B.':[['09:05','Out','Owen Sorensen','Home plus auto','4:44','Reached, shopping'],
-             ['10:20','In','Lena Kowalski','ID card request','1:12','Reached, card emailed'],
-             ['15:10','Out','Reggie Lindqvist','Quote follow-up','2:01','Left voicemail']],
- 'Dana R.':[['08:40','In','Marisol Cardenas','Certificate rush','2:15','Reached, sent'],
-            ['09:30','In','Hector Villanueva','Payroll change','4:02','Reached, updated'],
-            ['12:10','Out','Andre Boateng','Payment plan','3:48','Reached, autopay set']],
- 'Steve L.':[['08:35','In','Yvonne Salazar','Water damage claim','8:12','Reached, FNOL filed'],
-             ['10:05','Out','Ellis Boone','Renewal review','3:30','Reached, review booked']]
-};
+const CALL_LOG={};
 function callLogModal(n){
   const p=perfOf(n),rows=(CALL_LOG[n]||[]).map(c=>'<tr><td>'+c[0]+'</td><td><span class="chip '+(c[1]==='In'?'n':'g')+'">'+c[1]+'</span></td><td>'+c[2]+'</td><td>'+c[3]+'</td><td class="num">'+c[4]+'</td><td>'+c[5]+'</td></tr>').join('');
   const pct=Math.round(p.conn/(p.out+p.inn)*100);
@@ -5475,7 +5456,7 @@ const REQ=[
  {n:'4. Sales CRM and lead management',s:'Built',b:'Native',p:'Phase 1',live:'Working now',d:'Capture from web, ads, referrals and imports, assignment rules, scoring, recommended next action, pipelines, producer activity, quote to bind, source ROI, forecasting, referral partners, lost reporting, reactivation, leaderboards.',t:'None.',c:'In scope.',a:'A lead captured from any source reaches an assigned producer with a scored next action in under a minute, and the close is attributed back to the source.',r:'No limits.'},
  {n:'5. CRM and AMS with Epic integration',s:'Built',b:'Native plus integrated',p:'Phase 1 mirror, API when certified',live:'Mirror working now',d:'Client and prospect records, policies and coverage, renewals and cancellations, claims and history, documents, service requests, tasks, Epic sync, activity write-back, document sync, duplicate prevention, freshness indicators, error reporting, and an adapter layer so a second AMS can be added without rebuilding.',t:'Applied certification for read and write. Until then the nightly book download.',c:'Mirror is in scope. Certified API work is quoted when Applied confirms terms.',a:'A record edited in Ignite appears in Epic, and one edited in Epic appears in Ignite, with a visible timestamp and no duplicates.',r:'No limits. The AMS adapter is ours.'},
  {n:'6. Proprietary comparative rating',s:'Roadmap',b:'Integrated first, native later',p:'Phase 3',live:'Carrier panel and portal submission today',d:'Single entry multi-carrier quoting, personal lines first, commercial where supported, carrier APIs, appetite, prefill, saved quotes, proposals, remarketing, quote to bind, producer dashboards, appointment management.',t:'Carrier appointments and either a rater OEM licence or carrier rating APIs. Applied Rating Services, Zywave or Semsee are the realistic routes.',c:'Not in the 640 hours. Needs its own phase and its own budget.',a:'Two or three carriers return real bindable rates from one entry of data, and the number shown is the number the carrier will bind.',r:'Depends on the licence. An OEM rater licence may restrict sublicensing, so this is the one area where our commercial rights are not fully ours.'},
- {n:'7. VoIP and AI call intelligence',s:'Built',b:'Integrated',p:'Phase 1',live:'Working now',d:'Inbound and outbound, click to call, screen pop, routing, queues, voicemail, recording and playback, transcription, summaries, automatic logging on the client, follow-up tasks, opportunity detection, talk time, calls to quotes and calls to sales, mobile and desktop, consent controls.',t:'Telnyx for numbers and calls, Deepgram for transcription.',c:'In scope.',a:'A call placed from a client record logs itself, transcribes, summarises and creates a follow-up task with no typing, and the recording plays back from the record.',r:'No limits. Telnyx and Deepgram are commodity providers.'},
+ {n:'7. VoIP and AI call intelligence',s:'Built',b:'Integrated',p:'Phase 1',live:'Working now',d:'Inbound and outbound, click to call, screen pop, routing, queues, voicemail, recording and playback, transcription, summaries, automatic logging on the client, follow-up tasks, opportunity detection, talk time, calls to quotes and calls to sales, mobile and desktop, consent controls.',t:'Lightspeed for numbers and calls, Deepgram for transcription.',c:'In scope.',a:'A call placed from a client record logs itself, transcribes, summarises and creates a follow-up task with no typing, and the recording plays back from the record.',r:'No limits. Lightspeed and Deepgram are commodity providers.'},
  {n:'8. Internal communication system',s:'Partial',b:'Native',p:'Phase 2',live:'Team chat and client-linked threads working',d:'Direct and group messaging, mentions, presence, file sharing, searchable history, shared tasks, client-linked discussions, supervisor views, voice and video, desktop and mobile.',t:'Video needs a media provider such as LiveKit or Daily.',c:'Chat is in scope. Voice and video are an add.',a:'Two employees hold a conversation tied to a client record and find it again by searching the client or the message.',r:'No limits.'},
  {n:'9. Customer self-service portal',s:'Partial',b:'Native',p:'Phase 2',live:'Portal shell and policy view working',d:'Secure login, policies and coverage, dec pages and ID cards, COI requests, change requests, new quote requests, uploads, e-signature, billing links, renewal reminders, request tracking, messaging, AI answers, announcements, mobile, engagement reporting.',t:'Policy data comes from the AMS mirror. Payments need a processor. Signatures need a provider or our own.',c:'Portal shell in scope. Full self-service is phase 2.',a:'A customer logs in, sees their own policies and documents, requests a COI, and the request appears as a task on the right employee with the record attached.',r:'No limits.'},
  {n:'10. Website chat and customer messaging',s:'Built',b:'Native',p:'Phase 2',live:'Chat widget working',d:'Widget, portal messaging, real-time notification, matching to records, routing, transfers, internal notes hidden from the customer, after-hours AI, transcript and history, task creation, follow-up, unanswered tracking.',t:'None.',c:'In scope.',a:'A website visitor chats, gets matched to a record or created as a lead, and any employee can take over without the customer repeating themselves.',r:'No limits.'},
@@ -5965,7 +5946,7 @@ window.igTest=async function(){
 </script>
 
 <script>
-/* ---------- Connections: Meta, Google Ads, mailboxes, Telnyx ---------- */
+/* ---------- Connections: Meta, Google Ads, mailboxes, Lightspeed ---------- */
 var CONN_API='https://superagent-c4c9cb88.base44.app/functions/cardinalConnect';
 var CONN_CACHE={};
 
@@ -5982,8 +5963,10 @@ function igMeName(){
 }
 function connTok(){ try{ return localStorage.getItem('ig_token')||''; }catch(e){ return ''; } }
 
+var LS_API='https://superagent-c4c9cb88.base44.app/functions/cardinalLightspeed';
 function connPost(payload){
-  return fetch(CONN_API,{method:'POST',headers:{'Content-Type':'application/json'},
+  var _url=(payload&&payload.provider==='lightspeed')?LS_API:CONN_API;
+  return fetch(_url,{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify(Object.assign({token:connTok()},payload))}).then(function(r){return r.json();});
 }
 
@@ -6014,10 +5997,11 @@ var CONN_DEFS={
     {k:'client_id',label:'OAuth client ID',ph:'optional'},
     {k:'client_secret',label:'OAuth client secret',secret:true,ph:'optional'},
     {k:'refresh_token',label:'Refresh token',secret:true,ph:'optional'}]},
-  telnyx:{title:'Telnyx texting',hint:'Sends the automated follow up texts.',fields:[
-    {k:'api_key',label:'API key',secret:true},
-    {k:'messaging_profile_id',label:'Messaging profile ID'},
-    {k:'phone_number',label:'Sending number',ph:'+14805550100'}]}
+  lightspeed:{title:'Lightspeed texting and calls',hint:'Lightspeed Voice carries Cardinal texting and call recording. Lightspeed does not hand out API keys self-serve, so ask your Lightspeed rep to enable API access on the account; they issue the credentials and the API base URL. Save them here and texts, calls and recordings pull into Calls and Messages.',fields:[
+    {k:'api_key',label:'Lightspeed API key or token',secret:true,ph:'paste when Lightspeed issues it'},
+    {k:'account_id',label:'Lightspeed account or portal ID',ph:'your Cardinal account number'},
+    {k:'phone_number',label:'Main texting number',ph:'+14805550100'},
+    {k:'api_base',label:'API base URL',ph:'Lightspeed provides this with the credentials'}]}
 };
 
 function connEsc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){
@@ -6025,7 +6009,7 @@ function connEsc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){
 
 function connCard(key,def,row){
   var scope=document.getElementById('connPanel').getAttribute('data-scope')||'all';
-  if(scope==='mailbox' && ['meta_ads','google_ads','telnyx','ai_model'].indexOf(key)>-1) return '';
+  if(scope==='mailbox' && ['meta_ads','google_ads','lightspeed','ai_model'].indexOf(key)>-1) return '';
   var f=(row&&row.fields)||{};
   var st=(row&&row.status)||'empty';
   var cls=st==='connected'?'ok':(st==='error'?'bad':'n');
