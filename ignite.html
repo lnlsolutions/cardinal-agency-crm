@@ -6130,9 +6130,12 @@ function connCard(key,def,row){
   var detail=(row&&row.detail)?'<div class="s" style="color:'+(st==='error'?'#B42318':'#5A6A82')+';margin-top:4px">'+connEsc(row.detail)+'</div>':'';
   var inputs=def.fields.map(function(fd){
     var val=f[fd.k]||'';
+    var isMask=fd.secret && /[\u2022*\u25CF]/.test(val);
+    if(isMask) val='';
+    var ph=isMask?'saved, leave blank to keep':(fd.ph||'');
     return '<div class="fld" style="margin-bottom:8px"><label style="font-size:11px;font-weight:700;color:#5A6A82;text-transform:uppercase;letter-spacing:.05em">'+fd.label+'</label>'+
       '<div style="display:flex;gap:6px"><input data-conn="'+key+'" data-k="'+fd.k+'" '+(fd.secret?'type="password"':'')+
-      ' placeholder="'+connEsc(fd.ph||'')+'" value="'+connEsc(val)+'" style="flex:1;padding:9px 10px;border:1px solid #E2E8F1;border-radius:8px;font-size:13px">'+
+      ' placeholder="'+connEsc(ph)+'" value="'+connEsc(val)+'" style="flex:1;padding:9px 10px;border:1px solid #E2E8F1;border-radius:8px;font-size:13px">'+
       (fd.secret?'<button type="button" class="btn sm" onclick="connEye(this)" title="Show or hide">show</button>':'')+'</div></div>';
   }).join('');
   return '<div class="panel" style="margin-bottom:10px"><div class="head"><h2 style="font-size:13.5px">'+def.title+'</h2>'+
@@ -6170,7 +6173,11 @@ function loadConnections(){
 
 function connGather(provider){
   var vals={}; var inputs=document.querySelectorAll('input[data-conn="'+provider+'"]');
-  for(var i=0;i<inputs.length;i++){ vals[inputs[i].getAttribute('data-k')]=inputs[i].value; }
+  for(var i=0;i<inputs.length;i++){
+    var raw=inputs[i].value||'';
+    if(/[\u2022*\u25CF]/.test(raw)) continue;
+    vals[inputs[i].getAttribute('data-k')]=raw;
+  }
   return vals;
 }
 
@@ -6208,12 +6215,12 @@ function connAskBusiness(provider){
 }
 
 function connSave(provider){
-  if(MAILBOX_PROVIDERS.indexOf(provider)>-1 && !CONN_ACK[provider]){ connAskBusiness(provider); return; }
   var sendVals=connGather(provider);
   if(MAILBOX_PROVIDERS.indexOf(provider)>-1){
     sendVals.ack_business_only='yes';
     sendVals.exclude_folders='Junk Email, Spam, Deleted Items, RSS Feeds';
   }
+  if(provider==='outlook'){ return connSaveOutlook(sendVals); }
   connPost({action:'save',provider:provider,values:sendVals}).then(function(j){
     if(!j.ok){ alert(j.error||'Could not save.'); return; }
     loadConnections();
@@ -6238,13 +6245,27 @@ function connConnectOutlook(){
     if(!j.ok){ alert(j.error||'Could not save the app registration first.'); return; }
     return fetch('https://superagent-c4c9cb88.base44.app/functions/cardinalMail',{
       method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
-      body:JSON.stringify({action:'connect',token:t,redirect_uri:'https://lnlsolutions.github.io/cardinal-agency-crm/oauth.html',tenant_id:v.tenant_id,client_id:v.client_id,client_secret:v.client_secret,mailbox:v.mailbox})
+      body:JSON.stringify({action:'connect',token:t,redirect_uri:'https://lnlsolutions.github.io/cardinal-agency-crm/oauth.html',tenant_id:v.tenant_id,client_id:v.client_id,client_secret:(/[\u2022*\u25CF]/.test(String(v.client_secret||''))?'':v.client_secret),mailbox:v.mailbox})
     }).then(function(r){return r.json();}).then(function(d){
       if(!d||!d.ok){ alert((d&&d.error)||'Could not start the Microsoft sign-in.'); return; }
       CONN_INTENT['outlook']='';
       try{ if(typeof toast==='function') toast('Opening the Microsoft sign-in…'); }catch(e){}
       setTimeout(function(){ location.href=d.url; },250);
     });
+  }).catch(function(){ alert('Could not reach the server.'); });
+}
+
+function connSaveOutlook(v){
+  var t=''; try{ t=localStorage.getItem('ig_token')||''; }catch(e){}
+  if(!t){ alert('Sign in to the dashboard again first.'); return; }
+  fetch('https://superagent-c4c9cb88.base44.app/functions/cardinalMail',{
+    method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+    body:JSON.stringify({action:'saveapp',token:t,tenant_id:v.tenant_id,client_id:v.client_id,client_secret:v.client_secret,mailbox:v.mailbox})
+  }).then(function(r){return r.json();}).then(function(j){
+    if(!j.ok){ alert(j.error||'Could not save the Outlook 365 settings.'); return; }
+    loadConnections();
+    if(typeof toast==='function') toast('Outlook 365 saved'+(j.has_secret?'':' (no secret stored yet)'));
+    else alert('Outlook 365 saved');
   }).catch(function(){ alert('Could not reach the server.'); });
 }
 
