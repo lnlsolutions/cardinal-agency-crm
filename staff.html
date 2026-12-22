@@ -1,5 +1,15 @@
 <!DOCTYPE html>
-<html lang="en"><head><script>/* ignite api: host fallback + warm up so a blocked or cold host never shows "Load failed" */
+<html lang="en"><head>
+<script>/* staff session bootstrap: capture a link token before anything else runs */
+(function(){
+  var m=location.href.match(/[?&#]k=([^&#]+)/);
+  if(m){ window.__IGTOK=decodeURIComponent(m[1]);
+    try{ localStorage.setItem('ig_token', window.__IGTOK); }catch(e){}
+    try{ history.replaceState(null,'',location.pathname); }catch(e){}
+  }
+})();
+</script>
+<script>/* ignite api: host fallback + warm up so a blocked or cold host never shows "Load failed" */
 (function(){
   var HOSTS=['https://superagent-c4c9cb88.base44.app/functions/igniteApi',
              'https://base44.app/api/apps/6a2d822fbf09c0a2c4c9cb88/functions/igniteApi'];
