@@ -1631,7 +1631,9 @@ const byId=id=>CLIENTS.find(c=>c.id===id)||{id:id||'',name:(CLIENT_STUB[id]||'鈥
 const polsOf=id=>POLICIES.filter(p=>p.clientId===id);
 const premOf=id=>polsOf(id).reduce((s,p)=>s+p.premium,0);
 const carrsOf=id=>[...new Set(polsOf(id).map(p=>p.carrier))];
-const totalPrem=()=>POLICIES.reduce((s,p)=>s+p.premium,0);
+const totalPrem=()=>POLICIES.filter(p=>(Number(p.daysOut)||0)>=0).reduce((s,p)=>s+(Number(p.premium)||0),0);
+const inTerm=()=>POLICIES.filter(p=>(Number(p.daysOut)||0)>=0);
+const carrierCount=()=>{const set=new Set(POLICIES.map(p=>String(p.carrier||'').trim()).filter(Boolean));return set.size;};
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2100)}
 function log(m){ACTLOG.unshift([new Date().toTimeString().slice(0,5),m]);renderTasks()}
 
@@ -1934,18 +1936,18 @@ function lsIngest(){
 
 /* ---------- dashboard ---------- */
 function renderDash(){
-  const renew=POLICIES.filter(p=>p.daysOut<=30).sort((a,b)=>a.daysOut-b.daysOut);
+  const renew=POLICIES.filter(p=>p.daysOut>=0&&p.daysOut<=30).sort((a,b)=>a.daysOut-b.daysOut);
   const due=POLICIES.filter(p=>p.payDue);
   const open=TASKS.filter(t=>!t.done);
-  const active=POLICIES.filter(p=>String(p.status||'').toLowerCase().indexOf('active')===0);
+  const active=POLICIES.filter(p=>(Number(p.daysOut)||0)>=0);
   const comm=POLICIES.reduce((s,p)=>s+(Number(p.commission)||0),0);
   const openQuotes=(typeof QUOTES!=='undefined'?QUOTES:[]).filter(q=>!q.bound&&!q.lost);
   const liveLeads=(typeof LEADS!=='undefined'?LEADS:[]).filter(l=>!l.done);
-  const k=[['Book of business',money(totalPrem()),POLICIES.length+' policies 路 '+CLIENTS.length+' clients',''],
+  const k=[['Book of business',money(totalPrem()),active.length+' in force 路 '+(POLICIES.length-active.length)+' expired on file',''],
     ['Active policies',active.length,money(active.reduce((s,p)=>s+(Number(p.premium)||0),0))+' active premium',''],
     ['Renewals next 30 days',renew.length,money(renew.reduce((s,p)=>s+p.premium,0))+' in premium',''],
     (comm>0?['Commission on the book',money(comm),'carrier paid, year to date','']
-             :['Carriers',new Set(POLICIES.map(p=>p.carrier)).size,'writing for this agency','']),
+             :['Carriers',carrierCount()||'\u2014',carrierCount()?'writing for this agency':'carrier names not in the Epic feed yet','']),
     ['Open quotes',openQuotes.length,'waiting on the client or the carrier',''],
     ['Leads working',liveLeads.length,'in the pipeline right now',''],
     ['Payments due',due.length,money(due.reduce((s,p)=>s+p.premium/12,0))+' monthly at risk','dn'],
@@ -1957,13 +1959,18 @@ function renderDash(){
   const delegated=TASKS.filter(t=>!t.done&&t.owner!==CURRENT_USER).length;
   document.getElementById('queueCount').textContent=queue.length+' yours 路 '+delegated+' with the team';
   document.getElementById('queueBody').innerHTML=(queue.map(t=>{const c=byId(t.clientId);return `<tr><td><b>${c.name}</b></td><td style="font-size:12px">${t.reason}</td><td>${t.owner}</td><td><button class="btn sm ghost" onclick="openClient('${c.id}')">Open</button></td></tr>`}).join('')||'<tr><td colspan="4" style="color:var(--muted)">Nothing assigned to you right now.</td></tr>');
-  const pipe=[['Quotes issued',69],['Contacted',111],['Bound',32],['Renewals saved',11]];
-  document.getElementById('pipeBars').innerHTML=pipe.map(p=>`<div class="bar"><span>${p[0]}</span><div class="track"><div class="fill" style="width:${Math.round(p[1]/111*100)}%"></div></div><span class="n">${p[1]}</span></div>`).join('');
+  const _q=(typeof QUOTES!=='undefined'?QUOTES:[]), _l=(typeof LEADS!=='undefined'?LEADS:[]);
+  const pipe=[['Quotes issued',_q.length],['Leads contacted',_l.filter(l=>l.stage&&l.stage!=='Lead').length],['Bound',_q.filter(q=>q.bound).length],['Renewals saved',_l.filter(l=>l.renewal).length]];
+  const _pipeMax=Math.max(1,...pipe.map(p=>p[1]));
+  document.getElementById('pipeBars').innerHTML=pipe.map(p=>`<div class="bar"><span>${p[0]}</span><div class="track"><div class="fill" style="width:${Math.round(p[1]/_pipeMax*100)}%"></div></div><span class="n">${p[1]}</span></div>`).join('');
   document.getElementById('prodBody').innerHTML=PROD_GOALS.map(g=>{
     const ps=POLICIES.filter(p=>byId(p.clientId).owner===g[0]);
     const prem=ps.reduce((s,p)=>s+p.premium,0);
     return `<tr><td><b>${g[0]}</b></td><td class="num">${ps.length}</td><td class="num">${money(prem)}</td><td class="num"><span class="chip ${prem>=g[2]?'g':'a'}">${Math.round(prem/g[2]*100)}%</span></td></tr>`}).join('');
-  const m=[['Commission earned',money(4820)],['Renewal premium due',money(11920)],['Pending commission',money(2140)],['At risk of lapse',money(1180)]];
+  const _cm=(typeof COMMISSIONS!=='undefined'?COMMISSIONS:[]);
+  const _earned=_cm.reduce((s,c)=>s+(Number(c.recv)||0),0), _pending=_cm.reduce((s,c)=>s+(Number(c.comm)||0)-(Number(c.recv)||0),0);
+  const _renewPrem=renew.reduce((s,p)=>s+(Number(p.premium)||0),0), _lapse=POLICIES.filter(p=>p.payDue).reduce((s,p)=>s+(Number(p.premium)||0)/12,0);
+  const m=[['Commission earned',_cm.length?money(_earned):'\u2014'],['Renewal premium due',money(_renewPrem)],['Pending commission',_cm.length?money(_pending):'\u2014'],['At risk of lapse',money(_lapse)]];
   document.getElementById('moneyBars').innerHTML=m.map(x=>`<div class="bar"><span>${x[0]}</span><div class="track"><div class="fill" style="width:${Math.min(100,Math.round(parseInt(x[1].replace(/\D/g,''))/11920*100))}%"></div></div><span class="n">${x[1]}</span></div>`).join('');
   if(false){const bd=[];bd.map(b=>null);}
   if(typeof renderAms==='function')renderAms();
@@ -2177,8 +2184,8 @@ function bindQuote(carrier,prem,method){
 /* ---------- policies ---------- */
 function setPolFilter(f){POL_FILTER=f;document.querySelectorAll('#polFilters button').forEach(b=>b.classList.toggle('on',b.dataset.f===f));renderPolicies()}
 function renderPolicies(){
-  const k=[['Total policies',POLICIES.length,'across 12 carriers',''],['Annual premium',money(totalPrem()),'in force today',''],
-    ['Renewing in 30 days',POLICIES.filter(p=>p.daysOut<=30).length,'needs a call this week',''],
+  const k=[['Total policies',inTerm().length,'in force today 路 '+POLICIES.length+' on file',''],['Annual premium',money(totalPrem()),'in force today',''],
+    ['Renewing in 30 days',POLICIES.filter(p=>p.daysOut>=0&&p.daysOut<=30).length,'needs a call this week',''],
     ['Payment due',POLICIES.filter(p=>p.payDue).length,'lapse risk','dn']];
   document.getElementById('polKpis').innerHTML=k.map(x=>`<div class="card"><div class="lab">${x[0]}</div><div class="val">${x[1]}</div><div class="delta ${x[3]}">${x[2]}</div></div>`).join('');
   let list=POLICIES.slice().sort((a,b)=>a.daysOut-b.daysOut);
