@@ -1445,11 +1445,7 @@ function blankAds(){
 }
 
 const ZIPS=[];
-const KEYWORDS=[
- ['insurance agent gilbert az',1900,2,1],['home insurance mesa az',1300,4,-1],['commercial auto insurance phoenix',880,7,3],
- ['cheap car insurance queen creek',720,5,2],['workers comp insurance arizona',640,9,0],['bundle home and auto gilbert',520,3,4],
- ['small business insurance chandler',480,11,-2],['umbrella policy cost arizona',260,6,1]
-];
+const KEYWORDS=[];
 const CALLS=[];
 SYNCLOG=[];
 const MAPPING=[
@@ -1462,18 +1458,8 @@ const MAPPING=[
  ['Commission.CommissionAmount','commission.amount','monthly rollup'],
  ['Driver.LicenseNumber','driver.license','encrypt at rest, mask in UI']
 ];
-const CONFLICTS=[
- ['Dwayne Boateng','Two addresses in Epic: S Gilbert Rd and E Baseline Rd','Resolve'],
- ['Marcus Brennan','Vehicle added in portal, not yet in Epic','Queue sync'],
- ['Sofia Okafor','FEIN on policy differs from entity record','Review'],
- ['Nina Kowalski','Payment posted twice on Nov 18','Open claim']
-];
-const FORMS=[
- ['Website quote request','64','Yes · 8 seconds','Google Ads · branded'],
- ['Bundle savings calculator','31','Yes · tagged','Meta · bundle'],
- ['Certificate request (business)','18','Yes · routed to CSR','Direct'],
- ['Referral form (client share)','12','Yes · producer assigned','Referral']
-];
+const CONFLICTS=[];
+const FORMS=[];
 const AUDIT=[];
 ACTLOG=[];
 const PROD_GOALS=[];
@@ -1489,27 +1475,16 @@ TASKS.unshift(
  {id:'T906',clientId:'C1021',reason:'Cross-sell review, business owners policy missing',due:'this week',owner:'Andrew W.',type:'cross-sell',pri:'med',done:false}
 );
 /* ================= capability layer seeds: claims, payments, commissions, access ================= */
-let CLAIM_CASES=[
- {id:'CLM-4471',clientId:'C1003',carrier:'Safeco',pol:'AU-4471',loss:'Nov 18',type:'Auto collision',status:'Under review',reserve:9800,paid:0,adj:'M. Reyes',filed:'Nov 18',detail:'Rear-end at Warner and Cooper. Other driver cited. Photos and police report uploaded, vehicle at Copart for estimate.',steps:[['Nov 18','FNOL taken by Steve, claim opened with Safeco'],['Nov 18','Photos, police report and other driver info uploaded'],['Nov 20','Adjuster assigned, estimate ordered'],['Nov 21','Vehicle inspected, supplement pending']]},
- {id:'CLM-4468',clientId:'C1007',carrier:'Travelers',pol:'HO-2210',loss:'Nov 12',type:'Water damage',status:'Open',reserve:24500,paid:4200,adj:'L. Chen',filed:'Nov 12',detail:'Supply line to the upstairs laundry failed. Two rooms and the hallway affected. Mitigation started same day.',steps:[['Nov 12','FNOL, emergency mitigation authorized'],['Nov 13','Water mitigation vendor on site, $4,200 paid'],['Nov 15','Adjuster inspection completed'],['Nov 19','Contents list requested from the insured']]},
- {id:'CLM-4460',clientId:'C1011',carrier:'Chubb',pol:'UM-8814',loss:'Nov 6',type:'Liability',status:'Under review',reserve:15000,paid:0,adj:'R. Patel',filed:'Nov 6',detail:'Third-party slip and fall at the insured premises. Carrier counsel engaged, insured notified.',steps:[['Nov 6','Notice of claim received from the claimant attorney'],['Nov 7','Reported to Chubb, claim number issued'],['Nov 10','Carrier counsel assigned'],['Nov 20','Insured statement collected']]},
- {id:'CLM-4455',clientId:'C1015',carrier:'Openly',pol:'HO-1188',loss:'Oct 29',type:'Wind and hail',status:'Approved',reserve:18200,paid:18200,adj:'M. Reyes',filed:'Oct 29',detail:'Hail damage to roof and gutters. Replacement cost approved, payment issued to the insured and mortgagee.',steps:[['Oct 29','FNOL, roof photos uploaded'],['Nov 2','Adjuster inspection, scope agreed'],['Nov 8','ACV payment issued'],['Nov 16','Recoverable depreciation released, claim closed']]},
- {id:'CLM-4450',clientId:'C1019',carrier:'Foremost',pol:'RE-3320',loss:'Oct 22',type:'Theft',status:'Closed',reserve:6100,paid:5850,adj:'T. Okafor',filed:'Oct 22',detail:'Bicycle and electronics stolen from a rental unit. Police report on file, deductible applied.',steps:[['Oct 22','FNOL, police report uploaded'],['Oct 24','Proof of ownership collected'],['Oct 30','Payment issued net of deductible'],['Nov 3','Claim closed, satisfaction confirmed']]},
- {id:'CLM-4444',clientId:'C1009',carrier:'Progressive',pol:'CA-7712',loss:'Oct 14',type:'Commercial auto',status:'Denied',reserve:0,paid:0,adj:'D. Whitmore',filed:'Oct 14',detail:'Driver not listed on the schedule at the time of loss. Carrier denied, we are reviewing whether to dispute.',steps:[['Oct 14','FNOL, driver added to the policy the same week'],['Oct 17','Carrier requested driver schedule'],['Oct 24','Denial letter received, excluded driver'],['Oct 27','Reviewing dispute, insured notified']]},
- {id:'CLM-4438',clientId:'C1021',carrier:'Safeco',pol:'BP-5521',loss:'Oct 8',type:'Equipment breakdown',status:'Closed',reserve:3400,paid:3120,adj:'L. Chen',filed:'Oct 8',detail:'Compressor failure at the shop. Repaired, invoice and technician report submitted.',steps:[['Oct 8','FNOL with technician report'],['Oct 10','Adjuster approved repair'],['Oct 18','Invoice paid'],['Oct 21','Closed']]},
- {id:'CLM-4431',clientId:'C1005',carrier:'Travelers',pol:'AU-9932',loss:'Sep 30',type:'Glass',status:'Closed',reserve:640,paid:640,adj:'M. Reyes',filed:'Sep 30',detail:'Windshield replacement, zero deductible glass endorsement applied.',steps:[['Sep 30','FNOL, glass vendor dispatched'],['Oct 1','Replacement completed'],['Oct 4','Paid and closed']]}
-];
+let CLAIM_CASES=[];
 let PAYMENTS=[];
 let COMMISSIONS=[];
-const COMM_LOG=[['Nov 24 9:04 AM','Safeco Nov statement reconciled, $2,394.60 matches the book to the penny'],
- ['Nov 21 3:40 PM','Foremost Nov statement received, matched automatically']];
+const COMM_LOG=[];
 let USERS=[
  {n:'John Chleboun',role:'Agency owner',email:'john@cardinalinsurancegrp.com',mfa:'—',last:'Dec 16, 11:47 AM',status:'Active',sees:'Everything except the IT keys'},
  {n:'Andrew Whitehead',role:'Producer',email:'andrew@cardinalinsurancegrp.com',mfa:'—',last:'Login set today',status:'Active',sees:'Clients, policies, quotes, tasks, email'},
  {n:'Kelsey Trevino',role:'Platform admin',email:'lnlsolutions@proton.me',mfa:'—',last:'Dec 21, 3:23 PM',status:'Active',sees:'Everything, plus the platform build'}
 ];
-const ACCESS_LOG=[['Nov 24 8:31 AM','Andrew Whitehead signed in from Gilbert office, Chrome on Windows, MFA satisfied']
-];
+const ACCESS_LOG=[];
 
 /* mirror the detailed claim cases into the legacy CLAIMS array so the client record and the Claims tab agree */
 CLAIMS.length=0;
@@ -1565,13 +1540,8 @@ function unlock(){
 NAV.calls=['Calls & texts','My calls, recordings, transcripts and texts'];
 /* ---------- Lightspeed: calls, recordings, transcripts, texting ---------- */
 const LS_ACCOUNT = { email: '', platform: 'Lightspeed Voice', status: 'not connected', number: '', lastSync: '' };
-const LS_CALLS = [];
-const LS_THREADS = [
-{ c:0, msgs:[['in','Is the roadside on the new quote or extra?','9:51'],['out','It is sixteen a month, already in the total I sent.','9:53'],['in','Perfect, bind it Thursday.','9:54']]},
-{ c:3, msgs:[['out','Draft moved to the 3rd. Confirmation number 8841. No lapse.','8:59'],['in','Got it, thank you.','9:04']]},
-{ c:5, msgs:[['out','Hi, tried you about the renewal packet. Reply here and I will send the two options.','11:06']]},
-{ c:1, msgs:[['out','Delgado is off the schedule. New quote is $340 lower for the year.','16:32'],['in','Send the dec page when it is bound.','17:02'],['out','Will do, binding Friday.','17:03']]}
-];
+const LS_CALLS=[];
+const LS_THREADS=[];
 let LS_SEL = 0, LS_THREAD = 0, LS_TIMER = null;
 
 function lsClient(i){ return CLIENTS[i] || CLIENTS[0] || {id:'',name:'—',city:'',zip:'',phone:'',email:''}; }
@@ -4080,7 +4050,7 @@ function passGo(cid){passClient(cid,document.getElementById('pcWho').value,docum
 importHandoffs();
 (function(){const s=msgStore();if(s)s.forEach(x=>{const t=MSG_THREADS.find(y=>y.id===x.id);if(t)t.msgs=x.msgs;});
   if(!localStorage.getItem('ignite_msg_read')){const m={};MSG_THREADS.forEach(t=>m[t.id]=t.msgs.length);try{localStorage.setItem('ignite_msg_read',JSON.stringify(m))}catch(e){}}})();
-let CALL_RECAPS=['Daily huddle, 12 min, 5 attendees, recap posted to # front-desk.'];
+let CALL_RECAPS=[];
 function startCall(title){
   IN_CALL=true; CALL_T=0; MUTED=false; CAM=false;
   document.getElementById('callTitle').textContent=title||(TEAMCHANS[CH]?TEAMCHANS[CH].n:'Cardinal call');
