@@ -17,7 +17,8 @@
       return attempt(HOSTS,0,init);
     });
   };
-  try{ real(HOSTS[0],{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'me'})}).catch(function(){}); }catch(e){}
+  try{ var __wt=''; try{ __wt=localStorage.getItem('ig_token')||''; }catch(e2){}
+    if(__wt) real(HOSTS[0],{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'me',token:__wt})}).catch(function(){}); }catch(e){}
 })();
 </script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -5874,4 +5875,32 @@ else{setTimeout(function(){if(window.paintUser)window.paintUser();},300);}
 })();
 </script>
 
+
+<script>/* whole-row opening: pressing anywhere on a list row opens the same record its Open button opens */
+(function(){
+  var css='section.view tbody tr{cursor:default}'
+    + 'section.view tbody tr[data-opens]{cursor:pointer}'
+    + 'section.view tbody tr[data-opens]:hover{background:#F5F8FF}';
+  var st=document.createElement('style'); st.textContent=css; document.head.appendChild(st);
+
+  function mark(){
+    document.querySelectorAll('section.view tbody tr').forEach(function(tr){
+      if(tr.getAttribute('data-opens')) return;
+      if(tr.querySelector('button[onclick*="openClient("],a[onclick*="openClient("],button[onclick*="openLead("]')) tr.setAttribute('data-opens','1');
+    });
+  }
+  document.addEventListener('click', function(e){
+    var t=e.target;
+    if(!t||!t.closest) return;
+    if(t.closest('button,a,input,select,textarea,label')) return;
+    var tr=t.closest('section.view tbody tr[data-opens]');
+    if(!tr) return;
+    var b=tr.querySelector('button[onclick*="openClient("],a[onclick*="openClient("],button[onclick*="openLead("]');
+    if(b) b.click();
+  }, true);
+  document.addEventListener('mouseover', function(){ mark(); });
+  setInterval(mark, 1500);
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', mark); else mark();
+})();
+</script>
 </body></html>
