@@ -5405,13 +5405,14 @@ const AMS_ZIPS=[
 let AMS_PICK=null;
 
 function amsStats(){
-  const prem=POLICIES.reduce((s,p)=>s+p.premium,0);
-  const n=CLIENTS.length||1, pn=POLICIES.length||1;
+  const inForce=POLICIES.filter(p=>p.status==='active');
+  const prem=inForce.reduce((s,p)=>s+p.premium,0);
+  const n=CLIENTS.length||1, pn=inForce.length||1;
   const month=d2(TODAY).slice(0,7);
   const nb=POLICIES.filter(p=>(p.eff||'').slice(0,7)===month).length;
   const ren=POLICIES.filter(p=>(p.renewal||'').slice(0,7)===month).length;
   const lapsed=CLIENTS.filter(c=>c.tag==='lapsed').length;
-  const carriers=new Set(POLICIES.map(p=>p.carrier)).size;
+  const carriers=new Set(inForce.map(p=>p.carrier)).size;
   const lines=new Set(POLICIES.map(p=>p.line)).size;
   return {prem,n,pn,nb,ren,lapsed,carriers,lines,
     perAcct:prem/n,perPol:prem/pn,polPerAcct:pn/n};
@@ -5975,11 +5976,21 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   };
 
   async function loadEpic(){
+    /* the uncapped book: real clients only, with prospects counted separately */
+    var __d=null;
+    try{
+      var __rb=await fetch('https://superagent-c4c9cb88.base44.app/functions/cardinalBook',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({token:tok()})});
+      var __db=await __rb.json();
+      if(__db&&__db.ok&&__db.counts) __d={ok:true,clients:__db.clients||[],policies:__db.policies||[],counts:__db.counts};
+    }catch(e){}
+    var d=__d;
+    if(!d){
     var r=await fetch(FN,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'snapshot',token:tok()})});
-    var d=await r.json();
+    d=await r.json();
     if(!d.ok){
       if(String(d.error||'').toLowerCase().indexOf('auth')>=0){try{localStorage.removeItem(KEY)}catch(e){} location.reload(); return }
       throw new Error(d.error||'Could not load the Epic book');
+    }
     }
     var cl=d.clients||[], po=d.policies||[];
     CLIENTS.length=0;
@@ -5987,7 +5998,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       CLIENTS.push({id:c.client_key||c.epic_id,name:_str(c.name)||'Unnamed',type:'household',
         city:_str(c.city),state:_str(c.state),zip:_str(c.zip),street:_str(c.address),since:'',owner:'John C.',
         touch:0,tag:'',email:_str(c.email),phone:_str(c.phone),dob:'',
-        epic:c.epic_id||'',premTotal:c.premium_total||0,polCount:c.policy_count||0});
+        epic:c.epic_id||'',premTotal:c.premium_total||0,polCount:c.policy_count||0,status:c.status||''});
     });
     POLICIES.length=0;
     po.forEach(function(p){
@@ -6010,7 +6021,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     safe(function(){renderProjections()}); safe(function(){renderLeads()}); safe(function(){renderQuotes()});
     try{ if(window.go) go('dash') }catch(e){}
     var sub=document.getElementById('sub');
-    if(sub) sub.textContent=cl.length+' clients · '+po.length+' policies · live from Epic, read-only';
+    var cn=(d.counts&&d.counts.clients!=null)?d.counts.clients:cl.length;
+    var pn2=(d.counts&&d.counts.prospects!=null)?d.counts.prospects:0;
+    window.IG_COUNTS=d.counts||null;
+    if(sub) sub.textContent=cn+' clients'+(pn2?' · '+pn2+' prospects':'')+' · '+po.length+' policies · live from Epic, read-only';
   }
   window.igLoadEpic=loadEpic;
 
