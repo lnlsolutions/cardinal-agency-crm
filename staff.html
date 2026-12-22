@@ -1109,25 +1109,25 @@ th{background:#FBFCFE;padding:9px 10px 8px}
   /* carrier, Epic code, path, appetite, what it writes in the book, price level */
   var MARKETS = {
     'Auto': [
-      ['National General', 'NATGEN', 'portal', 'Non-standard, prior lapse and SR-22 welcome', '5 policies · $31,273', 1.18],
-      ['Foremost', 'FOREM1', 'portal', 'Standard and non-standard, SR-22 with filing', '26 policies · $28,602', 1.12],
-      ['Bristol West', 'BRWGRP', 'portal', 'Non-standard, prior cancellation', '4 policies · $23,620', 1.30],
-      ['Progressive', 'PROGRE', 'api', 'Standard and non-standard, one violation', '11 policies · $19,695', 1.00],
+      ['National General', 'NATGEN', 'portal', 'Non-standard, prior lapse and SR-22 welcome', '', 1.18],
+      ['Foremost', 'FOREM1', 'portal', 'Standard and non-standard, SR-22 with filing', '', 1.12],
+      ['Bristol West', 'BRWGRP', 'portal', 'Non-standard, prior cancellation', '', 1.30],
+      ['Progressive', 'PROGRE', 'api', 'Standard and non-standard, one violation', '', 1.00],
       ['Safeco', 'SAFECO', 'download', 'Preferred, clean record and continuous prior', 'writes auto in the book', 0.96],
-      ['Liberty Mutual', 'LIBMU1', 'portal', 'Preferred, multi-policy discount', '6 policies · $11,104', 1.07],
+      ['Liberty Mutual', 'LIBMU1', 'portal', 'Preferred, multi-policy discount', '', 1.07],
       ['Travelers', 'TRAVEL', 'api', 'Preferred, multi-policy and safe driver', 'writes auto in the book', 1.03],
-      ['GEICO', 'GEICO1', 'api', 'Preferred, clean record, continuous prior', '4 policies · $8,684', 0.92],
+      ['GEICO', 'GEICO1', 'api', 'Preferred, clean record, continuous prior', '', 0.92],
       ['Farmers', 'FARMER', 'portal', 'Farmers appointment, standard personal lines and multi-policy', 'writes auto on the site', 1.16],
       ['Auto-Owners', 'AUTOWN', 'download', 'Preferred, independent agency with strong claims reputation', 'writes auto on the site', 1.09],
       ['Mutual of Enumclaw', 'MUTENU', 'portal', 'Regional mutual, preferred personal auto', 'writes auto on the site', 1.13],
       ['Sanborns', 'SANBOR', 'portal', 'Mexico auto and tourist coverage for US-plated vehicles', 'Mexico travel add-on', 0.82],
     ],
     'Home': [
-      ['Foremost', 'FOREM1', 'portal', 'Manufactured and specialty dwelling', '26 policies · $28,602', 1.08],
-      ['Openly', 'OPEIN1', 'api', 'Preferred, roof under 15 years', '10 policies · $19,964', 0.95],
-      ['Pacific Specialty', 'PACSP1', 'portal', 'High value and coastal', '13 policies · $26,614', 1.32],
-      ['American Strategic', 'AMERSI', 'portal', 'Standard, wind mitigation credit', '6 policies · $11,594', 1.10],
-      ['Liberty Mutual', 'LIBMU1', 'portal', 'Preferred, multi-policy discount', '6 policies · $11,104', 1.05],
+      ['Foremost', 'FOREM1', 'portal', 'Manufactured and specialty dwelling', '', 1.08],
+      ['Openly', 'OPEIN1', 'api', 'Preferred, roof under 15 years', '', 0.95],
+      ['Pacific Specialty', 'PACSP1', 'portal', 'High value and coastal', '', 1.32],
+      ['American Strategic', 'AMERSI', 'portal', 'Standard, wind mitigation credit', '', 1.10],
+      ['Liberty Mutual', 'LIBMU1', 'portal', 'Preferred, multi-policy discount', '', 1.05],
       ['Travelers', 'TRAVEL', 'api', 'Preferred, newer roof', 'writes home in the book', 1.02],
       ['Safeco', 'SAFECO', 'download', 'Preferred, standard construction', 'writes home in the book', 0.98],
       ['Homebound', '', 'portal', 'New construction and custom build', 'in the book, code to confirm', 1.00],
@@ -1136,30 +1136,30 @@ th{background:#FBFCFE;padding:9px 10px 8px}
       ['Mutual of Enumclaw', 'MUTENU', 'portal', 'Regional mutual, preferred homes with wildfire review', 'writes home on the site', 1.11],
     ],
     'Renters': [
-      ['Foremost', 'FOREM1', 'portal', 'Standard tenant, prior claims ok', '26 policies · $28,602', 1.00],
-      ['American Strategic', 'AMERSI', 'portal', 'Preferred tenant', '6 policies · $11,594', 1.08],
-      ['National General', 'NATGEN', 'portal', 'Standard, prior lapse ok', '5 policies · $31,273', 1.12],
+      ['Foremost', 'FOREM1', 'portal', 'Standard tenant, prior claims ok', '', 1.00],
+      ['American Strategic', 'AMERSI', 'portal', 'Preferred tenant', '', 1.08],
+      ['National General', 'NATGEN', 'portal', 'Standard, prior lapse ok', '', 1.12],
       ['Safeco', 'SAFECO', 'download', 'Preferred tenant, auto bundle credit', 'writes renters in the book', 0.94],
       ['Farmers', 'FARMER', 'portal', 'Farmers appointment, tenant policies', 'writes renters on the site', 1.15],
       ['Auto-Owners', 'AUTOWN', 'download', 'Preferred, tenant policies with auto', 'writes renters on the site', 1.04],
     ],
     'Landlord / Dwelling Fire': [
-      ['Steadily', 'STEAD1', 'api', 'Landlord, tenant occupied or vacant', '5 policies · $18,747', 1.00],
-      ['Foremost', 'FOREM1', 'portal', 'Dwelling fire, manufactured', '26 policies · $28,602', 1.10],
+      ['Steadily', 'STEAD1', 'api', 'Landlord, tenant occupied or vacant', '', 1.00],
+      ['Foremost', 'FOREM1', 'portal', 'Dwelling fire, manufactured', '', 1.10],
       ['American Modern Home', '', 'portal', 'Specialty and vacant dwelling', 'in the book, code to confirm', 1.05],
-      ['Pacific Specialty', 'PACSP1', 'portal', 'High value and coastal', '13 policies · $26,614', 1.28],
+      ['Pacific Specialty', 'PACSP1', 'portal', 'High value and coastal', '', 1.28],
       ['Safeco', 'SAFECO', 'download', 'Standard rental dwelling', 'writes landlord in the book', 1.02],
       ['Farmers', 'FARMER', 'portal', 'Farmers appointment, tenant-occupied rentals', 'writes landlord on the site', 1.17],
       ['Auto-Owners', 'AUTOWN', 'download', 'Preferred, tenant-occupied 1 to 4 units', 'writes landlord on the site', 1.08],
     ],
     'Umbrella': [
-      ['Foremost', 'FOREM1', 'portal', 'Personal umbrella, underlying not required', '26 policies · $28,602', 1.00],
+      ['Foremost', 'FOREM1', 'portal', 'Personal umbrella, underlying not required', '', 1.00],
       ['Markel', 'MARKEL', 'portal', 'Personal umbrella $1M to $5M via PersonalUmbrella.com', 'writes umbrella in the book', 0.95],
       ['Mount Vernon Fire / USLI', 'USLI', 'portal', 'Excess personal liability, non-admitted, $1M and up', 'writes excess in the book', 1.65],
       ['Safeco', 'SAFECO', 'download', 'Umbrella with auto and home with us', 'writes umbrella in the book', 1.05],
-      ['Liberty Mutual', 'LIBMU1', 'portal', 'Preferred, underlying with us', '6 policies · $11,104', 1.10],
-      ['American Strategic', 'AMERSI', 'portal', 'Standard, underlying with us', '6 policies · $11,594', 1.15],
-      ['National General', 'NATGEN', 'portal', 'Standard', '5 policies · $31,273', 1.20],
+      ['Liberty Mutual', 'LIBMU1', 'portal', 'Preferred, underlying with us', '', 1.10],
+      ['American Strategic', 'AMERSI', 'portal', 'Standard, underlying with us', '', 1.15],
+      ['National General', 'NATGEN', 'portal', 'Standard', '', 1.20],
       ['Auto-Owners', 'AUTOWN', 'download', 'Personal umbrella with the household underlying', 'writes umbrella on the site', 1.02],
       ['Farmers', 'FARMER', 'portal', 'Personal umbrella, 1M to 5M', 'writes umbrella on the site', 1.09],
     ],
@@ -1169,9 +1169,9 @@ th{background:#FBFCFE;padding:9px 10px 8px}
       ['Auto-Owners', 'AUTOWN', 'download', 'Classic and collector, agreed value, limited use', 'writes collector on the site', 1.05],
     ],
     'Commercial Auto': [
-      ['Progressive', 'PROGRE', 'api', 'Fleet and commercial', '11 policies · $19,695', 1.00],
+      ['Progressive', 'PROGRE', 'api', 'Fleet and commercial', '', 1.00],
       ['The Hartford', 'THEHA1', 'portal', 'Local radius, small fleet', 'in the book', 1.08],
-      ['National General', 'NATGEN', 'portal', 'Light commercial', '5 policies · $31,273', 1.16],
+      ['National General', 'NATGEN', 'portal', 'Light commercial', '', 1.16],
       ['Burns & Wilcox AZ', '', 'portal', 'Wholesale, hard-to-place', 'in the book, code to confirm', 1.42],
       ['Mutual of Enumclaw', 'MUTENU', 'portal', 'Small fleet, local radius, preferred', 'writes commercial on the site', 1.12],
     ],
@@ -1346,7 +1346,7 @@ th{background:#FBFCFE;padding:9px 10px 8px}
       var dead = declineFor(line, m[0], a);
       var jitter = 1 + ((hash(String(who || 'typical') + m[0]) % 80) - 40) / 1000;
       var prem = dead ? 0 : Math.round(r.net * m[5] * jitter / 10) * 10;
-      return { carrier: m[0], code: m[1], path: m[2], appetite: dead ? ('Will not write this: ' + dead) : m[3], book: m[4], premium: prem, declined: dead || null };
+      return { carrier: m[0], code: m[1], path: m[2], appetite: dead ? ('Will not write this: ' + dead) : m[3], book: (function(){try{var ps=(typeof POLICIES!=='undefined'?POLICIES:[]).filter(function(p){return (p.carrier||'')===m[0]});return ps.length?(ps.length+' policies · $'+Math.round(ps.reduce(function(a,p){return a+(p.premium||0)},0)).toLocaleString()):'';}catch(e){return ''}})(), premium: prem, declined: dead || null };
     });
   }
 
@@ -1554,11 +1554,11 @@ const replies = LS_THREADS.filter(t=>t.msgs.some(m=>m[0]==='in')).length;
 const kpi = (k,v,s2)=>`<div class="kpi" style="background:#FFFFFF;border:1px solid var(--line);border-radius:10px;padding:12px"><div class="k" style="font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800">${k}</div><div class="v" style="font-size:20px;font-weight:800;margin-top:4px">${v}</div><div class="s" style="font-size:11px;color:var(--muted)">${s2}</div></div>`;
 document.getElementById('lsKpis').innerHTML =
   kpi('My calls', total, 'last 7 days') +
-  kpi('Connect rate', Math.round(answered/total*100)+'%', answered+' of '+total+' answered') +
-  kpi('Talk time', mins+' min', 'avg '+(mins/total).toFixed(1)+' min') +
+  kpi('Connect rate', total?Math.round(answered/total*100)+'%':'\u2014', total?answered+' of '+total+' answered':'no calls logged yet') +
+  kpi('Talk time', mins+' min', total?'avg '+(mins/total).toFixed(1)+' min':'no calls logged yet') +
   kpi('Texts sent', texts, replies+' threads with replies') +
-  kpi('Recordings', total, '100% transcribed') +
-  kpi('Attached to files', total, 'zero manual filing');
+  kpi('Recordings', total, total?'100% transcribed':'no calls logged yet') +
+  kpi('Attached to files', total, total?'zero manual filing':'no calls logged yet');
 
 document.getElementById('lsCalls').innerHTML =
   `<thead><tr><th>When</th><th>Client</th><th>Dir</th><th>By</th><th class="num">Dur</th><th>Outcome</th><th></th></tr></thead><tbody>` +
@@ -4286,8 +4286,8 @@ function renderComms(){
   const varCount=COMMISSIONS.filter(c=>c.status==='Variance').length;
   const k=[['Commission this month',money(recv),'of '+money(expected)+' expected','up'],
     ['Variance open',money(expected-recv),varCount+' carriers short','dn'],
-    ['Premium in force',money(COMMISSIONS.filter(c=>c.stmt==='Nov 2026').reduce((s,c)=>s+c.premium,0)),'135 policies this statement cycle',''],
-    ['Reconciled clean',(COMMISSIONS.filter(c=>c.status==='Reconciled').length)+' of '+COMMISSIONS.length,'statements matched to the penny','up']];
+    ['Premium in force',money(COMMISSIONS.filter(c=>c.stmt==='Nov 2026').reduce((s,c)=>s+c.premium,0)),(COMMISSIONS.reduce((s,c)=>s+(c.pols||0),0)||0)+' policies on file',''],
+    ['Reconciled clean',(COMMISSIONS.filter(c=>c.status==='Reconciled').length)+' of '+COMMISSIONS.length,(COMMISSIONS.length?'statements matched to the penny':'no statements loaded yet'),'up']];
   document.getElementById('commKpis').innerHTML=k.map(x=>`<div class="card"><div class="lab">${x[0]}</div><div class="val">${x[1]}</div><div class="delta ${x[3]}">${x[2]}</div></div>`).join('');
   const rows=COMMISSIONS.filter(c=>COMM_FILTER==='all'||(COMM_FILTER==='nov'&&c.stmt==='Nov 2026')||(COMM_FILTER==='variance'&&c.status==='Variance')||(COMM_FILTER==='paid'&&c.status==='Paid')||(COMM_FILTER==='clean'&&c.status==='Reconciled'));
   box.innerHTML=rows.map(c=>{const i=COMMISSIONS.indexOf(c);

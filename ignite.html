@@ -1716,11 +1716,11 @@ function renderCalls(){
   const kpi = (k,v,s2)=>`<div class="kpi" style="background:#FFFFFF;border:1px solid var(--line);border-radius:10px;padding:12px"><div class="k" style="font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800">${k}</div><div class="v" style="font-size:20px;font-weight:800;margin-top:4px">${v}</div><div class="s" style="font-size:11px;color:var(--muted)">${s2}</div></div>`;
   document.getElementById('lsKpis').innerHTML =
     kpi('Calls logged', total, 'last 7 days') +
-    kpi('Connect rate', Math.round(answered/total*100)+'%', answered+' of '+total+' answered') +
-    kpi('Talk time', mins+' min', 'avg '+(mins/total).toFixed(1)+' min') +
+    kpi('Connect rate', total?Math.round(answered/total*100)+'%':'\u2014', total?answered+' of '+total+' answered':'no calls logged yet') +
+    kpi('Talk time', mins+' min', total?'avg '+(mins/total).toFixed(1)+' min':'no calls logged yet') +
     kpi('Texts sent', texts, replies+' threads with replies') +
-    kpi('Recordings', total, '100% transcribed') +
-    kpi('Attached to files', total, 'zero manual filing');
+    kpi('Recordings', total, total?'100% transcribed':'no calls logged yet') +
+    kpi('Attached to files', total, total?'zero manual filing':'no calls logged yet');
 
   document.getElementById('lsCalls').innerHTML =
     `<thead><tr><th>When</th><th>Client</th><th>Dir</th><th>By</th><th class="num">Dur</th><th>Outcome</th><th></th></tr></thead><tbody>` +
@@ -4965,8 +4965,8 @@ function renderComms(){
   const varCount=COMMISSIONS.filter(c=>c.status==='Variance').length;
   const k=[['Commission this month',money(recv),'of '+money(expected)+' expected','up'],
     ['Variance open',money(expected-recv),varCount+' carriers short','dn'],
-    ['Premium in force',money(COMMISSIONS.filter(c=>c.stmt==='Nov 2026').reduce((s,c)=>s+c.premium,0)),'135 policies this statement cycle',''],
-    ['Reconciled clean',(COMMISSIONS.filter(c=>c.status==='Reconciled').length)+' of '+COMMISSIONS.length,'statements matched to the penny','up']];
+    ['Premium in force',money(COMMISSIONS.filter(c=>c.stmt==='Nov 2026').reduce((s,c)=>s+c.premium,0)),(COMMISSIONS.reduce((s,c)=>s+(c.pols||0),0)||0)+' policies on file',''],
+    ['Reconciled clean',(COMMISSIONS.filter(c=>c.status==='Reconciled').length)+' of '+COMMISSIONS.length,(COMMISSIONS.length?'statements matched to the penny':'no statements loaded yet'),'up']];
   document.getElementById('commKpis').innerHTML=k.map(x=>`<div class="card"><div class="lab">${x[0]}</div><div class="val">${x[1]}</div><div class="delta ${x[3]}">${x[2]}</div></div>`).join('');
   const rows=COMMISSIONS.filter(c=>COMM_FILTER==='all'||(COMM_FILTER==='nov'&&c.stmt==='Nov 2026')||(COMM_FILTER==='variance'&&c.status==='Variance')||(COMM_FILTER==='paid'&&c.status==='Paid')||(COMM_FILTER==='clean'&&c.status==='Reconciled'));
   box.innerHTML=rows.map(c=>{const i=COMMISSIONS.indexOf(c);
