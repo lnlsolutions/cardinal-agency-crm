@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /ignite.html
+Disallow: /staff.html
+Disallow: /oauth.html
+Disallow: /index.html
+
+Sitemap: https://lnlsolutions.github.io/cardinal-agency-crm/sitemap.xml
