@@ -1766,6 +1766,7 @@ function renderDashBase(){
 /* ---------- clients ---------- */
 function setClientFilter(f){CLIENT_FILTER=f;document.querySelectorAll('#clientFilters button').forEach(b=>b.classList.toggle('on',b.dataset.f===f));renderClients()}
 function renderClients(){
+  if(typeof _str==='function')CLIENTS.forEach(function(c){c.name=_str(c.name);c.email=_str(c.email);c.phone=_str(c.phone);c.city=_str(c.city);c.zip=_str(c.zip);c.street=_str(c.street);c.owner=_str(c.owner)||'John C.'});
   let list=CLIENTS.slice();
   if(CLIENT_FILTER==='renew')list=list.filter(c=>polsOf(c.id).some(p=>p.daysOut<=60));
   if(CLIENT_FILTER==='due')list=list.filter(c=>polsOf(c.id).some(p=>p.payDue));
