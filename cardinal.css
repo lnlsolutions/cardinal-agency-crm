@@ -237,3 +237,88 @@ h2{font-size:clamp(26px,4.4vw,38px);line-height:1.1;letter-spacing:-.03em;font-w
   .final .sub{margin-top:12px}
   .ftr{padding:26px 0}
 }
+
+/* ============ editorial pass: warm paper, serif voice, less template ============ */
+:root{--bg:#FBF9F5;--line:#E7E1D6;--ink:#12202E;--ink2:#4A5666;--muted:#7B8794;--sand:#F5EFE5;--clay:#8C7A63}
+body{background:var(--bg);font-size:16.5px;line-height:1.6}
+h1,h2,h3,.brand,.faq summary,.step .n{font-family:Georgia,'Iowan Old Style','Palatino Linotype','Times New Roman',serif}
+h1{font-weight:700;letter-spacing:-.02em;line-height:1.06;max-width:20ch}
+h2{font-weight:700;letter-spacing:-.015em;line-height:1.14;font-size:clamp(25px,3.5vw,38px)}
+h3{font-weight:700;letter-spacing:-.01em}
+p{max-width:66ch}
+.lede{font-size:clamp(16.5px,2.2vw,19px);color:var(--ink2);max-width:54ch}
+
+/* kickers and eyebrows become a small rule plus lettering, not a blue chip */
+.kicker{font-size:11.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--clay);margin-bottom:14px}
+.kicker::before{content:"";display:inline-block;width:26px;height:1px;background:#C9B79C;vertical-align:middle;margin-right:10px}
+.eyebrow{display:block;background:none;border:0;padding:0;margin-bottom:20px;color:var(--clay);
+  font-size:11.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+.eyebrow::before{content:"";display:inline-block;width:26px;height:1px;background:#C9B79C;vertical-align:middle;margin-right:10px}
+
+/* flatter, quieter controls */
+.hdr{background:rgba(251,249,245,.95);border-bottom:1px solid var(--line)}
+.mark{border-radius:7px;background:#1B57D6;box-shadow:none;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+.brand{font-size:17.5px;font-weight:700;letter-spacing:0}
+.btn{border-radius:8px;padding:13px 20px;font-weight:650;letter-spacing:0}
+.btn-primary{background:#1B57D6;box-shadow:none}
+.btn-primary:hover{background:#164AB8;transform:none;box-shadow:none}
+.btn-ghost{background:transparent;border:1px solid #D8D2C6;box-shadow:none}
+.btn-ghost:hover{background:#fff;border-color:#C9B79C}
+.chip{background:transparent;border:1px solid var(--line);color:var(--ink2);font-weight:600}
+
+/* sections breathe, no gradient blobs */
+.hero{background:var(--bg);padding:54px 0 46px}
+.sec{padding:56px 0}
+.sec.alt{background:#fff}
+.final{background:var(--bg)}
+
+/* the three reasons become a written list, not three boxes */
+.cards.three{display:block;margin-top:26px;border-top:1px solid var(--line)}
+.cards.three .card{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;
+  padding:22px 0;display:block}
+.cards.three .card .ic{display:none}
+.cards.three .card h3{font-size:22px;margin:0 0 6px}
+.cards.three .card p{font-size:15.5px;max-width:62ch}
+
+/* steps read like a ledger */
+.steps{display:block;margin-top:26px;border-top:1px solid var(--line)}
+.step{border-bottom:1px solid var(--line);padding:20px 0 22px;display:grid;grid-template-columns:54px 1fr;gap:4px 18px;align-items:start}
+.step .n{width:auto;height:auto;background:none;color:#C2AE90;font-size:27px;line-height:1;margin:0;font-weight:700;border-radius:0;place-items:start}
+.step h3{font-size:19.5px;margin:0}
+.step p{grid-column:2;font-size:15.5px}
+
+/* photos: quieter frames, serif captions */
+.hero-photo,.warm-photo,.band-photo{background:#fff;border:1px solid var(--line);border-radius:10px;
+  box-shadow:0 10px 26px rgba(18,32,46,.10);padding:8px 8px 0}
+.hero-photo img,.warm-photo img{border-radius:4px}
+.band-photo{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.16);box-shadow:none;padding:7px}
+.hero-photo figcaption,.warm-photo figcaption{font-family:Georgia,serif;font-style:italic;font-size:12.5px;color:var(--muted);padding:10px 4px 11px}
+.outofstate{margin-top:18px;font-size:14.5px;color:#C9D4E4;font-style:italic;font-family:Georgia,serif;max-width:52ch}
+
+/* closing section: words on the wash, no card */
+.final{padding:72px 0}
+.final-card{background:none;border:0;box-shadow:none;border-radius:0;padding:0;backdrop-filter:none}
+.final-wash::after{background:linear-gradient(180deg,rgba(251,249,245,.94),rgba(251,249,245,.89) 55%,rgba(251,249,245,.96))}
+
+/* questions */
+.faq{max-width:780px;margin-top:24px;border-top:1px solid var(--line)}
+.faq details{border-bottom:1px solid var(--line);padding:17px 0}
+.faq summary{cursor:pointer;font-size:19px;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:18px;align-items:baseline;color:var(--ink)}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";color:var(--clay);font-weight:400;font-size:21px;line-height:1;font-family:-apple-system,sans-serif}
+.faq details[open] summary::after{content:"\2013"}
+.faq p{margin-top:10px;color:var(--ink2);font-size:15.5px;max-width:64ch}
+
+/* footer */
+.ftr{background:var(--bg);border-top:1px solid var(--line);padding:30px 0 40px}
+.ftr .in{font-size:13px;color:var(--muted)}
+
+@media(max-width:640px){
+  h1{max-width:22ch}
+  .sec{padding:40px 0}
+  .step{grid-template-columns:38px 1fr;gap:2px 12px}
+  .step .n{font-size:22px}
+  .cards.three .card h3{font-size:20px}
+  .faq summary{font-size:17.5px}
+  .final{padding:52px 0}
+}
