@@ -238,7 +238,9 @@ Deno.serve(async (req) => {
 
     if (action === 'sync') {
       const started = new Date().toISOString();
-      const maxPages = Math.min(Number(b.maxPages) || 400, 2000);
+      const maxPages = Math.min(Number(b.maxPages) || 40, 2000);
+      const fromPage = Math.max(Number(b.fromPage) || 1, 1);
+      const toPage = fromPage + maxPages - 1;
       const log = await base44.asServiceRole.entities.IgnitePull.create({
         started_at: started, status: 'running', mode: 'read-only',
         endpoint: c.base, clients: 0, policies: 0, premium_total: 0, notes: '', errors: ''
@@ -257,21 +259,25 @@ Deno.serve(async (req) => {
       let pages = 0, seen = 0, failed = 0;
       const errors: string[] = [];
 
-      for (let page = 1; page <= maxPages; page++) {
+      let totalPages = 0;
+      let lastPage = fromPage - 1;
+      for (let page = fromPage; page <= toPage; page++) {
         const r = await epicGet(c.base, c.key, `clients?page=${page}&pageSize=10`);
         if (!r.ok) { failed++; errors.push(`page ${page}: ${r.status} ${r.text}`.slice(0, 160)); break; }
         const rows = (r.data && (r.data.data || r.data)) || [];
         if (!Array.isArray(rows) || !rows.length) break;
         pages++;
+        lastPage = page;
         for (const raw of rows) {
           const row = normEpicClient(raw);
           if (!row.epic_id) continue;
           seen++;
           const had = existing.get(row.epic_id);
-          if (!had) fresh.push(row);
+          if (!had) { fresh.push(row); existing.set(row.epic_id, row); }
           else if (String(had.epic_timestamp || '') !== String(row.epic_timestamp || '') || String(had.name || '') !== row.name) changed.push({ id: had.id, ...row });
         }
         const total = (r.data && r.data.meta && r.data.meta.totalPages) || 0;
+        if (total) totalPages = total;
         if (total && page >= total) break;
       }
 
@@ -287,13 +293,15 @@ Deno.serve(async (req) => {
         catch (e) { errors.push(String((e as Error).message).slice(0, 120)); }
       }
 
-      const totalClients = (await base44.asServiceRole.entities.IgniteClient.list('epic_id', 1, 0).catch(() => [])).length;
+      const mirror = await base44.asServiceRole.entities.IgniteClient.list('epic_id', 5000, 0).catch(() => []);
+      const totalClients = (mirror || []).length;
+      const done = totalPages ? lastPage >= totalPages : pages === 0;
       await base44.asServiceRole.entities.IgnitePull.update(log.id, {
         finished_at: new Date().toISOString(),
-        status: errors.length ? 'partial' : 'ok',
+        status: errors.length ? 'partial' : (done ? 'ok' : 'running'),
         clients: seen, policies: 0, premium_total: 0,
         endpoint: `${c.base}/clients`,
-        notes: `pages ${pages}, new ${created}, updated ${updated}, failed ${failed}`,
+        notes: `pages ${fromPage}-${lastPage} of ${totalPages || '?'}, new ${created}, updated ${updated}, failed ${failed}, mirror ${totalClients}`,
         errors: errors.slice(0, 5).join(' | ')
       });
 

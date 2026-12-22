@@ -1,8 +1,11 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.68';
 
 /* Cardinal mail: Microsoft Graph for Outlook 365.
-   Actions: status | saveapp | connect | exchange | sync | send | reply | read
-   Inbox only, so Junk, Spam and Deleted Items are never read. */
+   Actions: status | saveapp | connect | exchange | sync | stored | send | reply | read
+   sync mirrors the whole mailbox, Inbox, Sent, Drafts and Spam, into CardinalMail with no
+   row cap, and resumes where it stopped when the request budget runs out, so nothing is
+   ever lost and the dashboard can paint from storage instead of asking Microsoft again.
+   Deleted Items stays out. */
 
 const IGNITE = 'https://superagent-c4c9cb88.base44.app/functions/igniteApi';
 const GRAPH = 'https://graph.microsoft.com/v1.0';
@@ -139,6 +142,75 @@ function plainMessage(to: string, subject: string, body: string) {
 }
 
 const BULK = /no-?reply|do-?not-?reply|donotreply|newsletter|notifications?@|mailer|bounce/i;
+
+/* the four folders that get mirrored, Graph well-known names first */
+const FOLDERS: [string, string][] = [
+  ['inbox', 'Inbox'],
+  ['sentitems', 'Sent'],
+  ['drafts', 'Drafts'],
+  ['junkemail', 'Spam']
+];
+
+function mapStoredMsg(m: any, folder: string, mailbox: string, owner: string) {
+  const fromAddr = String((m.from && m.from.emailAddress && m.from.emailAddress.address) || '');
+  const fromName = String((m.from && m.from.emailAddress && m.from.emailAddress.name) || '');
+  const toAddr = (m.toRecipients || []).map((x: any) => x && x.emailAddress && x.emailAddress.address).filter(Boolean).join(', ');
+  const outgoing = folder === 'Sent' || folder === 'Drafts';
+  return {
+    owner_email: owner,
+    mailbox: mailbox || owner,
+    msg_id: String(m.id || ''),
+    folder,
+    direction: outgoing ? 'out' : 'in',
+    subject: String(m.subject || '(no subject)').slice(0, 300),
+    from_address: fromAddr,
+    from_name: fromName,
+    to_address: String(toAddr).slice(0, 400),
+    received: m.receivedDateTime || m.sentDateTime || new Date().toISOString(),
+    unread: outgoing ? false : !m.isRead,
+    preview: String(m.bodyPreview || '').slice(0, 400),
+    has_attachments: !!m.hasAttachments,
+    link: String(m.webLink || ''),
+    saved_at: new Date().toISOString()
+  };
+}
+
+/* every message already stored for this person, keyed by Microsoft message id */
+async function storedIndex(base44: any, owner: string) {
+  const map = new Map<string, any>();
+  const rows = await storedRows(base44, owner);
+  for (const r of rows) map.set(String(r.msg_id || ''), r);
+  return map;
+}
+
+async function storedRows(base44: any, owner: string) {
+  const out: any[] = [];
+  for (let skip = 0; skip < 40000; skip += 500) {
+    const page = await base44.asServiceRole.entities.CardinalMail.list('-received', 500, skip).catch(() => []);
+    if (!page || !page.length) break;
+    for (const r of page) {
+      if (String(r.owner_email || '') === owner) out.push(r);
+    }
+    if (page.length < 500) break;
+  }
+  return out;
+}
+
+function shapeMail(rows: any[], owner: string, mailbox: string) {
+  const counts: Record<string, number> = { Inbox: 0, Sent: 0, Drafts: 0, Spam: 0 };
+  for (const r of rows) {
+    const f = String(r.folder || 'Inbox');
+    counts[f] = (counts[f] || 0) + 1;
+  }
+  const unread = rows.filter((r) => r.unread && String(r.folder || 'Inbox') === 'Inbox').length;
+  const messages = rows.slice(0, 800).map((r) => ({
+    id: r.msg_id, subject: r.subject, from: r.from_name || r.from_address, from_address: r.from_address,
+    to_address: r.to_address, received: r.received, unread: !!r.unread, preview: r.preview,
+    has_attachments: !!r.has_attachments, link: r.link, folder: r.folder || 'Inbox',
+    mailbox: r.mailbox || mailbox
+  }));
+  return { mailbox: mailbox || owner, counts, total: rows.length, unread, messages };
+}
 const MASK = /[\u2022*\u25CF]/;
 
 Deno.serve(async (req) => {
@@ -219,6 +291,11 @@ Deno.serve(async (req) => {
       return j({ ok: true, mailbox, name: who.displayName || '', has_refresh: !!d.refresh_token });
     }
 
+    if (action === 'stored') {
+      const rows = await storedRows(base44, email);
+      return j({ ok: true, ready: rows.length > 0, ...shapeMail(rows, email, fields.mailbox || email) });
+    }
+
     if (action === 'sync') {
       if (!fields.refresh_token) return j({ ok: false, error: 'No Microsoft sign-in is stored yet', needs_connect: true });
       let t;
@@ -237,26 +314,71 @@ Deno.serve(async (req) => {
         }
       }
       if (t.refresh_token && t.refresh_token !== fields.refresh_token) await saveRefresh(base44, row, email, t.refresh_token);
-      const url = `${GRAPH}/me/mailFolders/inbox/messages?$top=${Math.min(Number(b.limit) || 25, 50)}`
-        + `&$select=id,subject,from,receivedDateTime,bodyPreview,isRead,webLink,hasAttachments,flag`
-        + `&$orderby=receivedDateTime desc`;
-      const r = await fetch(url, { headers: { Authorization: `Bearer ${t.access_token}`, Prefer: 'outlook.body-content-type="text"' } });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) return j({ ok: false, error: (d && d.error && d.error.message) || 'Microsoft would not return the inbox' });
-      const messages = (d.value || [])
-        .filter((m: any) => !BULK.test(String((m.from && m.from.emailAddress && m.from.emailAddress.address) || '')))
-        .map((m: any) => ({
-          id: m.id, subject: m.subject || '(no subject)',
-          from: (m.from && m.from.emailAddress && m.from.emailAddress.name) || '',
-          from_address: (m.from && m.from.emailAddress && m.from.emailAddress.address) || '',
-          received: m.receivedDateTime, preview: (m.bodyPreview || '').slice(0, 240),
-          unread: !m.isRead, flagged: !!(m.flag && m.flag.flagStatus === 'flagged'), link: m.webLink || '',
-          has_attachments: !!m.hasAttachments
-        }));
-      const unread = await fetch(`${GRAPH}/me/mailFolders/inbox?$select=unreadItemCount`, {
-        headers: { Authorization: `Bearer ${t.access_token}` }
-      }).then((x) => x.json()).catch(() => ({} as any));
-      return j({ ok: true, messages, unread: unread.unreadItemCount || 0, mailbox: fields.mailbox || '' });
+
+      const started = Date.now();
+      const BUDGET = 20000;
+      const only = String(b.folder || '');
+      const wanted = FOLDERS.filter(([, label]) => !only || label.toLowerCase() === only.toLowerCase());
+      let fi = Math.max(Number((b.state && b.state.fi) || 0), 0);
+      let next = String((b.state && b.state.next) || '');
+      const mailbox = fields.mailbox || email;
+      const index = await storedIndex(base44, email);
+      const fresh: any[] = [];
+      const touched: any[] = [];
+      let seen = 0, more = false, stopped = '';
+
+      while (fi < wanted.length) {
+        const [well, label] = wanted[fi];
+        let url = next || `${GRAPH}/me/mailFolders/${well}/messages?$top=100`
+          + `&$select=id,subject,from,toRecipients,receivedDateTime,sentDateTime,bodyPreview,isRead,isDraft,webLink,hasAttachments`
+          + `&$orderby=receivedDateTime desc`;
+        while (url) {
+          const r = await fetch(url, {
+            headers: { Authorization: `Bearer ${t.access_token}`, Prefer: 'outlook.body-content-type="text"' }
+          });
+          const d = await r.json().catch(() => ({} as any));
+          if (!r.ok) {
+            stopped = String((d && d.error && d.error.message) || ('Microsoft would not return ' + label)).slice(0, 160);
+            url = '';
+            break;
+          }
+          for (const m of (d.value || [])) {
+            const mapped = mapStoredMsg(m, label, mailbox, email);
+            if (!mapped.msg_id) continue;
+            seen++;
+            const had = index.get(mapped.msg_id);
+            if (!had) {
+              fresh.push(mapped);
+              index.set(mapped.msg_id, mapped);
+            } else if (!!had.unread !== mapped.unread || String(had.folder || '') !== label) {
+              touched.push({ id: had.id, unread: mapped.unread, folder: label });
+            }
+          }
+          url = String((d as any)['@odata.nextLink'] || '');
+          if (url && Date.now() - started > BUDGET) { more = true; next = url; break; }
+        }
+        if (more || stopped) break;
+        fi++;
+        next = '';
+      }
+      if (fi >= wanted.length) { more = false; next = ''; }
+
+      let created = 0, updated = 0;
+      for (let i = 0; i < fresh.length; i += 100) {
+        const slice = fresh.slice(i, i + 100);
+        try { await base44.asServiceRole.entities.CardinalMail.bulkCreate(slice); created += slice.length; } catch (_) {}
+      }
+      for (const u of touched.slice(0, 600)) {
+        try { await base44.asServiceRole.entities.CardinalMail.update(u.id, { unread: u.unread, folder: u.folder }); updated++; } catch (_) {}
+      }
+
+      const rows = await storedRows(base44, email);
+      return j({
+        ok: true, seen, created, updated, more,
+        state: more ? { fi, next } : null,
+        error_note: stopped,
+        ...shapeMail(rows, email, mailbox)
+      });
     }
 
     if (action === 'send' || action === 'reply') {

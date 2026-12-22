@@ -2866,7 +2866,7 @@ function mailSave(messages,folder,mailbox){
 
 let MAIL_SEED=[];
 
-let MAIL_FILTER='all', MAIL_SELECTED=0, MAIL_FOLDER='Inbox', MAILSENT=[], MAILDRAFTS=[];
+let MAIL_FILTER='all', MAIL_SELECTED=0, MAIL_FOLDER='Inbox', MAILSENT=[], MAILDRAFTS=[], MAILSPAM=[];
 function saveDraft(){
   const t=document.getElementById('replyText'); const body=(t.value||'').trim();
   if(!body){toast('Nothing to save yet');return;}
@@ -2916,21 +2916,60 @@ function matchClient(addr,name){ try{
   const c=(typeof CLIENTS!=='undefined'?CLIENTS:[]).find(function(x){
     return (addr&&String(x.email||'').toLowerCase()===String(addr).toLowerCase())||(name&&x.name&&x.name.toLowerCase()===String(name).toLowerCase()); });
   return c?c.name:''; }catch(e){ return ''; } }
+/* ---- saved mail: the mailbox is pulled once, then painted from storage every time ---- */
+var MAIL_SYNC_URL='https://superagent-c4c9cb88.base44.app/functions/cardinalMailSync';
+function mailMirror(payload){
+  return fetch(MAIL_SYNC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+    body:JSON.stringify(Object.assign({token:igTok()},payload))}).then(function(r){return r.json();});
+}
+function mailRowToUi(m){
+  return { from:m.from||m.from_address||'Unknown sender', email:m.from_address||'', subject:m.subject||'(no subject)',
+    tag:mailTagOf((m.subject||'')+' '+(m.preview||'')), time:mailTime(m.received), unread:m.unread?1:0,
+    client:matchClient(m.from_address,m.from), box:m.mailbox||'', body:[m.preview||''], att:[],
+    id:m.id, link:m.link, to:m.to_address||'', folder:m.folder||'Inbox' };
+}
+/* paint every folder from what is already saved, no Microsoft call */
+function mailApplyStored(d){
+  if(!d||!d.ok) return false;
+  var all=(d.messages||[]);
+  MAILBOXES=[{n:d.mailbox||'Outlook',p:'Microsoft 365 · saved mailbox',ok:1}];
+  MAIL_SEED=all.filter(function(m){ return (m.folder||'Inbox')==='Inbox'; }).map(mailRowToUi);
+  MAILSPAM=all.filter(function(m){ return m.folder==='Spam'; }).map(mailRowToUi);
+  MAILDRAFTS=all.filter(function(m){ return m.folder==='Drafts'; }).map(function(m){ var u=mailRowToUi(m);
+    return {to:u.to||u.email,subject:u.subject,body:u.preview,time:u.time}; });
+  MAILSENT=all.filter(function(m){ return m.folder==='Sent'; }).map(function(m){ var u=mailRowToUi(m);
+    return {to:u.to||'recipient',subject:u.subject,body:u.preview,time:u.time,box:u.box}; });
+  MAIL_CACHED=true;
+  if(d.total) MAIL_LAST_SYNC=MAIL_LAST_SYNC||'saved';
+  renderEmail();
+  return true;
+}
+function openMailFrom(list,i){
+  var m=list[i]; if(!m) return;
+  var at=MAIL_SEED.indexOf(m);
+  if(at<0){ MAIL_SEED=[m].concat(MAIL_SEED); at=0; }
+  openMail(at);
+}
 async function syncMail(){
   const t=igTok(); if(!t){ toast('Sign in again first'); return; }
-  toast('Reading the Microsoft 365 inbox...');
+  toast('Pulling your whole Outlook mailbox...');
+  var state=null, guard=0, added=0, note='';
   try{
-    const d=await mailPost({action:'sync',limit:30});
-    if(!d.ok){ MAIL_ERR=d.error||'Could not read the inbox'; toast(MAIL_ERR); renderEmail(); return; }
-    MAIL_ERR='';
-    MAILBOXES=[{n:d.mailbox||'Outlook',p:'Microsoft 365 · inbox only',ok:1}];
-    MAIL_SEED=(d.messages||[]).map(function(m){
-      return { from:m.from||m.from_address||'Unknown sender', email:m.from_address||'', subject:m.subject||'(no subject)',
-        tag:mailTagOf((m.subject||'')+' '+(m.preview||'')), time:mailTime(m.received), unread:m.unread?1:0,
-        client:matchClient(m.from_address,m.from), box:d.mailbox||'', body:[m.preview||''], att:[], id:m.id, link:m.link };
-    });
+    while(guard++<60){
+      const d=await mailMirror({action:'sync',state:state});
+      if(!d.ok){ MAIL_ERR=d.error||'Could not read the mailbox'; toast(MAIL_ERR); renderEmail(); return; }
+      added+=(d.created||0); if(d.error_note) note=d.error_note;
+      if(d.more&&d.state){ state=d.state; continue; }
+      break;
+    }
+    const s=await mailMirror({action:'stored'});
+    if(s&&s.ok) mailApplyStored(s);
     MAIL_LAST_SYNC=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
-    renderEmail(); toast('Inbox synced · '+MAIL_SEED.length+' messages');
+    try{ localStorage.setItem('card_mail_sync_at',String(Date.now())); }catch(e){}
+    MAIL_ERR=note||'';
+    renderEmail();
+    var n=(MAIL_SEED.length+MAILSENT.length+MAILDRAFTS.length+MAILSPAM.length);
+    toast('Mailbox saved · '+n+' messages'+(added?' · '+added+' new':''));
   }catch(e){ MAIL_ERR='Could not reach the server'; toast(MAIL_ERR); renderEmail(); }
 }
 function mailList(){
@@ -2946,6 +2985,12 @@ function mailList(){
     if(q&&!(m.from+m.subject+m.body[0]+m.tag).toLowerCase().includes(q))return false;
     return true;
   });
+  if(MAIL_FOLDER==='Spam'){
+    box.innerHTML=MAILSPAM.map((m,i)=>`<div class="thread" onclick="openMailFrom(MAILSPAM,${i})"><div class="t1"><b>${m.from}</b><span style="font-size:11px;color:var(--muted)">${m.time}</span></div>
+      <div class="t2">${m.subject}</div><div class="t3">${(m.body[0]||'').slice(0,90)}</div></div>`).join('')
+      ||`<div class="note">Nothing in Spam. Filtered mail still shows here once it is pulled.</div>`;
+    return;
+  }
   if(MAIL_FOLDER==='Sent'){
     box.innerHTML=MAILSENT.map((m,i)=>`<div class="thread"><div class="t1"><b>To: ${m.to}</b><span style="font-size:11px;color:var(--muted)">${m.time}</span></div>
       <div class="t2">${m.subject}</div><div class="t3">${m.body.replace(/\n/g,' ').slice(0,90)}</div></div>`).join('')
@@ -3092,7 +3137,7 @@ function renderEmail(){
   var ms=document.getElementById('mailState');
   if(ms){ ms.textContent=MAIL_LAST_SYNC?('synced '+MAIL_LAST_SYNC):'not synced'; ms.className='chip '+(MAIL_LAST_SYNC?'g':'n'); }
   var mf=document.getElementById('mailFolders'); if(mf) mf.innerHTML=[
-    ['Inbox',MAIL_SEED.length],['Sent',MAILSENT.length],['Drafts',MAILDRAFTS.length],['Templates',Object.keys(TPL).length]
+    ['Inbox',MAIL_SEED.length],['Sent',MAILSENT.length],['Drafts',MAILDRAFTS.length],['Spam',MAILSPAM.length],['Templates',Object.keys(TPL).length]
   ].map(([n,c])=>`<div class="folder ${MAIL_FOLDER===n?'on':''}" onclick="mailFolder('${n}')"><span>${n}</span><b>${c}</b></div>`).join('');
   var mb=document.getElementById('mailBoxes'); if(mb) mb.innerHTML=MAILBOXES.length?MAILBOXES.map(b=>`<div class="mbox"><span class="dot"></span><div><div style="font-weight:600">${b.n}</div><div style="font-size:10.5px;color:var(--muted)">${b.p}${MAIL_LAST_SYNC?' · synced '+MAIL_LAST_SYNC:''}</div></div></div>`).join('')
     :`<div class="note">No mailbox connected. Open Users, then Connections, then Connect Outlook.</div>`;
