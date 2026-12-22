@@ -3332,16 +3332,18 @@ function ignSend(preset){
     IGN_TYPING = false;
     if (!d || !d.ok) {
       var _em = String((d && d.error) || 'I could not reach the model.');
-      if (/rate limit|429|tokens per minute|too many requests/i.test(_em) && !window._ignRetry) {
+      var _rl = /rate limit|429|tokens per minute|too many requests/i.test(_em);
+      var _cap = /blocked_api_access|spend limit|spending limit|quota|budget/i.test(_em);
+      if ((_rl || _cap) && !window._ignRetry) {
         window._ignRetry = true; IGN_TYPING = true;
         try { if (IGN_CHAT.length && IGN_CHAT[IGN_CHAT.length-1].r === 'u') IGN_CHAT.pop(); } catch(e){}
         renderIgnite();
         setTimeout(function(){ window._ignRetry = false; ignSend(q); }, 6000);
         return;
       }
-      IGN_CHAT.push({ r: 'a', t: /rate limit|429|tokens per minute|too many requests/i.test(_em)
-        ? 'Groq hit its free per-minute limit. Ask me again in about a minute and it will go through.'
-        : _em });
+      IGN_CHAT.push({ r: 'a', t: _cap
+        ? 'The Groq monthly spend cap has been reached, so the model is paused until the 1st. Raise the cap in Groq billing and I am back on.'
+        : (_rl ? 'Groq hit its per-minute limit. Ask me again in about a minute and it will go through.' : _em) });
       renderIgnite(); return;
     }
     var say = d.say || 'Done.';
