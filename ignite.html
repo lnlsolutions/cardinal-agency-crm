@@ -1593,9 +1593,9 @@ let PAYMENTS=[];
 let COMMISSIONS=[];
 const COMM_LOG=[];
 let USERS=[
- {n:'John Chleboun',role:'Agency owner',email:'john@cardinalinsurancegrp.com',mfa:'—',last:'Dec 16, 11:47 AM',status:'Active',sees:'Everything except the IT keys'},
- {n:'Andrew Whitehead',role:'Producer',email:'andrew@cardinalinsurancegrp.com',mfa:'—',last:'Login set today',status:'Active',sees:'Clients, policies, quotes, tasks, email'},
- {n:'Kelsey Trevino',role:'Platform admin',email:'lnlsolutions@proton.me',mfa:'—',last:'Dec 21, 3:23 PM',status:'Active',sees:'Everything, plus the platform build'}
+ {n:'John Chleboun',role:'Agency owner',email:'john@cardinalinsurancegrp.com',mfa:'—',last:'\u2014',status:'Active',sees:'Everything except the IT keys'},
+ {n:'Andrew Whitehead',role:'Producer',email:'andrew@cardinalinsurancegrp.com',mfa:'—',last:'\u2014',status:'Active',sees:'Clients, policies, quotes, tasks, email'},
+ {n:'Kelsey Trevino',role:'Platform admin',email:'lnlsolutions@proton.me',mfa:'—',last:'\u2014',status:'Active',sees:'Everything, plus the platform build'}
 ];
 const ACCESS_LOG=[];
 
@@ -5048,7 +5048,7 @@ function reconcile(i){
 function renderAccess(){
   const box=document.getElementById('accBody'); if(!box)return;
   const k=[['Cardinal users',USERS.length,'people with a Cardinal login',''],
-    ['Signed in this week',USERS.filter(u=>/Dec (1[5-9]|2[0-9])/.test(u.last)).length,'of '+USERS.length+' accounts',''],
+    ['Roles set',USERS.filter(u=>u.role).length,'least privilege by role',''],
     ['Waiting on a login',USERS.filter(u=>u.status==='Invited').length,'invite sent, no sign-in yet',''],
     ['Restricted scope',USERS.filter(u=>u.sees!=='Everything'&&u.sees.indexOf('Everything, plus')<0).length,'least privilege by role','up']];
   document.getElementById('accKpis').innerHTML=k.map(x=>`<div class="card"><div class="lab">${x[0]}</div><div class="val">${x[1]}</div><div class="delta ${x[3]}">${x[2]}</div></div>`).join('');
@@ -5101,12 +5101,21 @@ function inviteUser(){
   document.getElementById('modal').classList.add('open');
 }
 function saveInvite(){
-  const n=document.getElementById('ivName').value||'New user', e=document.getElementById('ivEmail').value||'new@cardinalagency.com',
+  const n=(document.getElementById('ivName').value||'').trim(), e=(document.getElementById('ivEmail').value||'').trim(),
         r=document.getElementById('ivRole').value, m=document.getElementById('ivMfa').value.startsWith('Yes')?'Pending':'Enrolled';
-  const map={'Agency owner':'Everything','Producer':'No ad spend, campaigns or closure rates','CSR':'Clients, policies, payments, tasks, email, messages','Service':'Clients, policies, claims, payments, tasks','Bookkeeper':'Commissions and payments only, read only'};
-  USERS.push({n,role:r,email:e,mfa:m,last:'Never',status:'Active',sees:map[r]});
-  ACCESS_LOG.unshift(['just now','Invite sent to '+n+' as '+r]);
-  closeModal(); renderAccess(); toast('Invite sent to '+n);
+  if(!e||e.indexOf('@')<0){ toast('Enter a real email address first'); return; }
+  var link='https://lnlsolutions.github.io/cardinal-agency-crm/ignite.html';
+  var sub='Your Cardinal dashboard login';
+  var body='Hi '+(n||'there')+',\n\nYour Cardinal dashboard is ready: '+link+'\n\nSign in with this address ('+e+'). Your role is '+r+', so you will see '+(({'Agency owner':'everything except the IT keys','Producer':'clients, policies, quotes, tasks and your own mailbox','CSR':'clients, policies, payments, tasks, email and messages','Service':'clients, policies, claims, payments and tasks','Bookkeeper':'payments, commissions and the book','Platform admin':'everything, plus the platform build'})[r]||'your work')+'.\n\nI will set your password and send it separately. Reply here if anything looks off.\n\nKelsey';
+  toast('Sending the invite to '+e+'...');
+  try{
+    mailPost({action:'send',to:e,subject:sub,body:body}).then(function(d){
+      if(!d||!d.ok){ toast('Invite not sent: '+((d&&d.error)||'mail is not connected yet')); return; }
+      USERS.push({n:n||e,role:r,email:e,mfa:m,last:'Not yet',status:'Invited',sees:({'Agency owner':'Everything except the IT keys','Producer':'Clients, policies, quotes, tasks, email','CSR':'Clients, policies, payments, tasks, email','Service':'Clients, policies, claims, payments','Bookkeeper':'Payments, commissions, book','Platform admin':'Everything, plus the platform build'})[r]||'By role'});
+      ACCESS_LOG.unshift(['just now','Invite emailed to '+e+' as '+r]);
+      closeModal(); renderAccess(); toast('Invite emailed to '+e);
+    }).catch(function(){ toast('Invite not sent: mail is not connected yet'); });
+  }catch(err){ toast('Invite not sent: mail is not connected yet'); }
 }
 /* ================= LEADS: list, stage moves, X-Date ================= */
 let LEAD_FILTER='all';
@@ -6764,5 +6773,30 @@ else{setTimeout(function(){if(window.paintUser)window.paintUser();},300);}
   setInterval(mark, 1500);
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', mark); else mark();
 })();
+</script>
+<script>
+/* the user list is the real Cardinal roster, not a typed-in copy */
+window.loadCardinalRoster=function(){
+  try{
+    var t=(typeof staffTok==='function'?staffTok():'')||localStorage.getItem('ig_token')||'';
+    if(!t) return Promise.resolve(false);
+    var map={'owner':'Agency owner','grandmaster':'Platform admin','staff':'Producer','manager':'CSR'};
+    var see={'Agency owner':'Everything except the IT keys','Platform admin':'Everything, plus the platform build','Producer':'Clients, policies, quotes, tasks, email'};
+    return fetch('https://superagent-c4c9cb88.base44.app/functions/cardinalTeam',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'inbox',token:t})})
+      .then(function(r){return r.json()}).then(function(d){
+        if(!d||!d.ok||!d.roster||!d.roster.length) return false;
+        var keep=USERS.filter(function(u){return u.status==='Invited'});
+        USERS.length=0;
+        d.roster.forEach(function(u){
+          USERS.push({n:u.name||u.email,role:map[String(u.role||'').toLowerCase()]||'Producer',email:u.email,
+            mfa:'\u2014',last:'\u2014',status:'Active',sees:see[map[String(u.role||'').toLowerCase()]]||'By role'});
+        });
+        keep.forEach(function(k){USERS.push(k)});
+        try{renderAccess()}catch(e){}
+        return true;
+      }).catch(function(){return false});
+  }catch(e){ return Promise.resolve(false); }
+};
+setTimeout(function(){ try{window.loadCardinalRoster()}catch(e){} }, 1800);
 </script>
 </body></html>
