@@ -1641,8 +1641,9 @@ const byId=id=>CLIENTS.find(c=>c.id===id)||{id:id||'',name:(CLIENT_STUB[id]||'â€
 const polsOf=id=>POLICIES.filter(p=>p.clientId===id);
 const premOf=id=>polsOf(id).reduce((s,p)=>s+p.premium,0);
 const carrsOf=id=>[...new Set(polsOf(id).map(p=>p.carrier))];
-const totalPrem=()=>POLICIES.filter(p=>(Number(p.daysOut)||0)>=0).reduce((s,p)=>s+(Number(p.premium)||0),0);
-const inTerm=()=>POLICIES.filter(p=>(Number(p.daysOut)||0)>=0);
+const inForce=p=>String(p.status||'').toLowerCase()!=='expired';
+const totalPrem=()=>POLICIES.filter(inForce).reduce((s,p)=>s+(Number(p.premium)||0),0);
+const inTerm=()=>POLICIES.filter(inForce);
 const carrierCount=()=>{const set=new Set(POLICIES.map(p=>String(p.carrier||'').trim()).filter(Boolean));return set.size;};
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2100)}
 function log(m){ACTLOG.unshift([new Date().toTimeString().slice(0,5),m]);renderTasks()}
@@ -1946,10 +1947,10 @@ function lsIngest(){
 
 /* ---------- dashboard ---------- */
 function renderDash(){
-  const renew=POLICIES.filter(p=>p.daysOut>=0&&p.daysOut<=30).sort((a,b)=>a.daysOut-b.daysOut);
+  const renew=POLICIES.filter(p=>inForce(p)&&p.daysOut>=0&&p.daysOut<=30).sort((a,b)=>a.daysOut-b.daysOut);
   const due=POLICIES.filter(p=>p.payDue);
   const open=TASKS.filter(t=>!t.done);
-  const active=POLICIES.filter(p=>(Number(p.daysOut)||0)>=0);
+  const active=POLICIES.filter(inForce);
   const comm=POLICIES.reduce((s,p)=>s+(Number(p.commission)||0),0);
   const openQuotes=(typeof QUOTES!=='undefined'?QUOTES:[]).filter(q=>!q.bound&&!q.lost);
   const liveLeads=(typeof LEADS!=='undefined'?LEADS:[]).filter(l=>!l.done);
@@ -2195,7 +2196,7 @@ function bindQuote(carrier,prem,method){
 function setPolFilter(f){POL_FILTER=f;document.querySelectorAll('#polFilters button').forEach(b=>b.classList.toggle('on',b.dataset.f===f));renderPolicies()}
 function renderPolicies(){
   const k=[['Total policies',inTerm().length,'in force today Â· '+POLICIES.length+' on file',''],['Annual premium',money(totalPrem()),'in force today',''],
-    ['Renewing in 30 days',POLICIES.filter(p=>p.daysOut>=0&&p.daysOut<=30).length,'needs a call this week',''],
+    ['Renewing in 30 days',POLICIES.filter(p=>inForce(p)&&p.daysOut>=0&&p.daysOut<=30).length,'needs a call this week',''],
     ['Payment due',POLICIES.filter(p=>p.payDue).length,'lapse risk','dn']];
   document.getElementById('polKpis').innerHTML=k.map(x=>`<div class="card"><div class="lab">${x[0]}</div><div class="val">${x[1]}</div><div class="delta ${x[3]}">${x[2]}</div></div>`).join('');
   let list=POLICIES.slice().sort((a,b)=>a.daysOut-b.daysOut);
