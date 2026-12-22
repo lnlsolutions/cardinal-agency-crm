@@ -4559,7 +4559,7 @@ function perfRow(p){
   const twelve=p.mon.reduce((s,v)=>s+v,0);
   const comm=Math.round(twelve*p.rate);
   const paid=Math.round(comm*0.78);
-  return {n:p.n,role:p.role,goal:p.goal,mtd:mtd,pct:Math.round(mtd/p.goal*100),polMTD:polCount(mtd),
+  return {n:p.n,role:p.role,goal:p.goal,mtd:mtd,pct:p.goal?Math.round(mtd/p.goal*100):0,polMTD:polCount(mtd),
     twelve:twelve,pol12:p.mon.reduce((s,v)=>s+polCount(v),0),comm:comm,paid:paid,pending:comm-paid,rate:p.rate};
 }
 function prodModal(n){
@@ -4627,7 +4627,9 @@ function renderMyProd(){
 
 const CALL_LOG={};
 function callLogModal(n){
-  const p=perfOf(n),rows=(CALL_LOG[n]||[]).map(c=>'<tr><td>'+c[0]+'</td><td><span class="chip '+(c[1]==='In'?'n':'g')+'">'+c[1]+'</span></td><td>'+c[2]+'</td><td>'+c[3]+'</td><td class="num">'+c[4]+'</td><td>'+c[5]+'</td></tr>').join('');
+  const p=perfOf(n);
+  if(!p){ shellModal(n+' calls','No call activity on file','<div style="font-size:13px;color:var(--muted)">Call records arrive from Lightspeed. Nothing is stored for this producer yet.</div>'); return; }
+  const rows=(CALL_LOG[n]||[]).map(c=>'<tr><td>'+c[0]+'</td><td><span class="chip '+(c[1]==='In'?'n':'g')+'">'+c[1]+'</span></td><td>'+c[2]+'</td><td>'+c[3]+'</td><td class="num">'+c[4]+'</td><td>'+c[5]+'</td></tr>').join('');
   const pct=Math.round(p.conn/(p.out+p.inn)*100);
   shellModal(n+' call log','This month · '+p.out+' out, '+p.inn+' in, '+pct+'% connected, '+p.talk.toLocaleString()+' minutes',
     '<div class="grid2">'
@@ -4651,7 +4653,7 @@ function renderTeamCalls(){
 }
 function renderMyCalls(){
   const el=document.getElementById('myCallKpis'); if(!el) return;
-  const p=perfOf('Andrew W.'),pct=Math.round(p.conn/(p.out+p.inn)*100);
+  const p=perfOf('Andrew W.'),pct=(p&&(p.out+p.inn))?Math.round(p.conn/(p.out+p.inn)*100):0;
   el.innerHTML=[['Calls out',p.out,'this month',''],['Calls in',p.inn,'direct to my line',''],['Connected',pct+'%',p.conn+' of '+(p.out+p.inn),'up'],['Open follow-ups',p.fu,'after calls','']]
     .map(k=>'<div class="card"><div class="lab">'+k[0]+'</div><div class="val">'+k[1]+'</div><div class="meta">'+k[2]+'</div></div>').join('');
   const rows=document.getElementById('myCallBody');
