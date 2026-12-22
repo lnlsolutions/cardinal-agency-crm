@@ -1577,7 +1577,7 @@ let COMMISSIONS=[];
 const COMM_LOG=[];
 let USERS=[
  {n:'John Chleboun',role:'Agency owner',email:'john@cardinalinsurancegrp.com',mfa:'—',last:'Dec 16, 11:47 AM',status:'Active',sees:'Everything except the IT keys'},
- {n:'Andrew Whitehead',role:'Producer',email:'andrew@cardinalagency.com',mfa:'—',last:'No login yet',status:'Invited',sees:'Clients, policies, quotes, tasks, email'},
+ {n:'Andrew Whitehead',role:'Producer',email:'andrew@cardinalagency.com',mfa:'—',last:'Login set today',status:'Active',sees:'Clients, policies, quotes, tasks, email'},
  {n:'Kelsey Trevino',role:'Platform admin',email:'lnlsolutions@proton.me',mfa:'—',last:'Dec 21, 3:23 PM',status:'Active',sees:'Everything, plus the platform build'}
 ];
 const ACCESS_LOG=[];
@@ -6648,6 +6648,8 @@ else{setTimeout(function(){if(window.paintUser)window.paintUser();},300);}
   }
   function apply(){
     var u=who(); if(!u.role) return;
+    /* producers and staff work in the employee portal, not the agency admin */
+    if(u.role==='staff'){ try{ location.replace('staff.html'); }catch(e){} return; }
     var gm=(u.role==='grandmaster');
     document.documentElement.classList.toggle('gm',gm);
     IT.forEach(function(v){
