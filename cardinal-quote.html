@@ -42,6 +42,9 @@
   .lp .lede{margin-top:16px;font-size:17.5px}
   .lp .proof{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
   .lp .quote{border-left:3px solid var(--blue);padding:2px 0 2px 16px;margin-top:30px;color:var(--ink2);font-size:15px}
+  .lp-photo{border-radius:18px;overflow:hidden;margin-top:28px;border:1px solid var(--line);box-shadow:0 18px 44px rgba(11,27,51,.12)}
+  .lp-photo img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:center 35%}
+  @media(max-width:520px){.lp-photo{border-radius:14px;margin-top:22px}}
   .lp .quote b{display:block;color:var(--ink);font-size:15.5px;margin-bottom:3px}
   .formcard{background:#fff;border:1px solid var(--line);border-radius:20px;padding:26px;
     box-shadow:0 18px 44px rgba(11,27,51,.09)}
@@ -77,6 +80,9 @@
         <span class="chip"><i></i>No fees for a quote</span>
         <span class="chip"><i></i>No obligation</span>
         <span class="chip"><i></i>A person answers</span>
+      </div>
+      <div class="lp-photo">
+        <img src="media/porch.jpg" width="1200" height="800" fetchpriority="high" decoding="async" alt="An Arizona family relaxing on the front porch of their home in the late afternoon sun">
       </div>
       <div class="quote">
         <b>Thirty years, one office, the same phone number.</b>
