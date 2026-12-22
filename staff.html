@@ -2128,7 +2128,7 @@ function showCamp(i){
 }
 
 /* ---------- growth ---------- */
-function renderGrowth(){ if(typeof CHANNELS!=='undefined'&&!CHANNELS.length){blankAds();return;}
+function renderGrowth(){ if(typeof CHANNELS!=='undefined'&&!CHANNELS.length){blankAds(); if(typeof renderZipMap==='function')renderZipMap(); return;}
   const spend=CHANNELS.reduce((s,c)=>s+c.spend,0),leads=CHANNELS.reduce((s,c)=>s+c.leads,0),bound=CHANNELS.reduce((s,c)=>s+c.bound,0);
   const revenue=CHANNELS.reduce((s,c)=>s+c.bound*c.prem,0);
   const k=[['Ad spend, month',money(spend),'five channels',''],['Leads captured',leads,'blended CPL '+money(spend/leads),''],
@@ -2671,7 +2671,7 @@ function setRange(r){
   renderGrowth();
   toast('Showing '+(r==='q'?'the quarter':r==='y'?'the year':'this month'));
 }
-function renderGrowth(){ if(typeof CHANNELS!=='undefined'&&!CHANNELS.length){blankAds();return;}
+function renderGrowth(){ if(typeof CHANNELS!=='undefined'&&!CHANNELS.length){blankAds(); if(typeof renderZipMap==='function')renderZipMap(); return;}
   const mult=PROJ_RANGE==='q'?3:PROJ_RANGE==='y'?12:1;
   const label=PROJ_RANGE==='q'?'quarter':PROJ_RANGE==='y'?'year':'month';
   const spend=CHANNELS.reduce((s,c)=>s+c.spend,0)*mult,leads=CHANNELS.reduce((s,c)=>s+c.leads,0)*mult,bound=CHANNELS.reduce((s,c)=>s+c.bound,0)*mult;
