@@ -1384,7 +1384,16 @@ const STREET=['S Gilbert Rd','E Baseline Rd','N Val Vista Dr','E Williams Field 
 const PROD=['Andrew W.'];
 /* every task can be assigned to any person in the agency, owner included */
 const AGENCY_TEAM=['John Chleboun','Andrew Whitehead'].concat(PROD);
-const CURRENT_USER='Andrew Whitehead';
+let CURRENT_USER='Andrew Whitehead';
+/* the dashboard belongs to whoever is signed in, never a fixed name */
+function setCurrentUser(){
+  try{
+    var u=JSON.parse(localStorage.getItem('ig_user')||'null');
+    if(u&&u.name) CURRENT_USER=String(u.name);
+    if(u&&u.email) window.CURRENT_EMAIL=String(u.email).toLowerCase();
+  }catch(e){}
+}
+setCurrentUser();
 let TASK_SCOPE='mine',TASK_VIEW=null;
 
 /* Epic sends some fields as objects (email, phone, address); render them as text */

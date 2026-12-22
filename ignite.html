@@ -1489,7 +1489,16 @@ const STREET=['S Gilbert Rd','E Baseline Rd','N Val Vista Dr','E Williams Field 
 const PROD=['Andrew W.'];
 /* every task can be assigned to any person in the agency, owner included */
 const AGENCY_TEAM=['John Chleboun','Andrew Whitehead'].concat(PROD);
-const CURRENT_USER='John Chleboun';
+let CURRENT_USER='John Chleboun';
+/* the dashboard belongs to whoever is signed in, never a fixed name */
+function setCurrentUser(){
+  try{
+    var u=JSON.parse(localStorage.getItem('ig_user')||'null');
+    if(u&&u.name) CURRENT_USER=String(u.name);
+    if(u&&u.email) window.CURRENT_EMAIL=String(u.email).toLowerCase();
+  }catch(e){}
+}
+setCurrentUser();
 let TASK_SCOPE='mine',TASK_VIEW=null;
 
 /* Epic sends some fields as objects (email, phone, address); render them as text */
@@ -6019,6 +6028,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     safe(function(){renderAccess()}); safe(function(){renderTeam()}); safe(function(){renderCampaigns()});
     safe(function(){renderGrowth()}); safe(function(){renderSync()}); safe(function(){renderSecurity()});
     safe(function(){renderProjections()}); safe(function(){renderLeads()}); safe(function(){renderQuotes()});
+    try{ if(typeof setCurrentUser==='function') setCurrentUser(); }catch(e){}
     try{ if(window.go) go('dash') }catch(e){}
     var sub=document.getElementById('sub');
     var cn=(d.counts&&d.counts.clients!=null)?d.counts.clients:cl.length;
