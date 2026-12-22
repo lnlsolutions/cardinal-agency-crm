@@ -1379,8 +1379,6 @@ const fmtDate=d=>new Date(d).toLocaleDateString('en-US',{month:'short',day:'nume
 
 const CARRIERS=[];
 const LINES=['Auto','Home','Umbrella','Commercial Auto','General Liability','Workers Comp','BOP','Renters'];
-const FIRST=['Jill','Marcus','Elena','Dwayne','Priya','Tom','Rosa','Caleb','Nina','Andre','Sofia','Grant','Yvonne','Hector','Lena','Owen','Tanya','Reggie','Marisol','Ellis','Bianca','Curtis','Dana','Pablo'];
-const LAST=['Nakamura','Whitfield','Ortiz','Brennan','Raman','Delgado','Kowalski','Mercer','Haddad','Boateng','Salazar','Pierce','Okafor','Villanueva','Sorensen','Duffy','Ferraro','Lindqvist','Cardenas','Boone','Ibarra','Hale','Whitaker','Nunez'];
 const CITY=[['Gilbert','85234'],['Mesa','85205'],['Chandler','85225'],['Higley','85236'],['Queen Creek','85142'],['Scottsdale','85254'],['Tempe','85281'],['Apache Junction','85120']];
 const STREET=['S Gilbert Rd','E Baseline Rd','N Val Vista Dr','E Williams Field Rd','S Higley Rd','E Guadalupe Rd','N Lindsay Rd','E Pecos Rd','S Power Rd','E Warner Rd'];
 const PROD=['Andrew W.'];
@@ -2113,7 +2111,7 @@ function renderCampaigns(){
   document.getElementById('campKpis').innerHTML=k.map(x=>`<div class="card"><div class="lab">${x[0]}</div><div class="val">${x[1]}</div><div class="delta ${x[3]}">${x[2]}</div></div>`).join('');
   document.getElementById('campBody').innerHTML=CAMPS.map((c,i)=>`<tr><td><b>${c.name}</b></td><td style="font-size:11.5px">${c.trig}</td>
     <td class="num">${c.steps}</td><td class="num">${c.enrolled}</td><td class="num">${c.sent}</td>
-    <td class="num">${Math.round(c.reply/c.enrolled*100)}%</td><td class="num">${c.bound}</td>
+    <td class="num">${(c.enrolled?Math.round(c.reply/c.enrolled*100):0)}%</td><td class="num">${c.bound}</td>
     <td><button class="btn sm ghost" onclick="showCamp(${i})">View</button></td></tr>`).join('');
   showCamp(SELECTED_CAMP);
 }
@@ -2124,7 +2122,7 @@ function showCamp(i){
   document.getElementById('campDetail').innerHTML=
     `<div class="kpi"><div class="k">Trigger</div><div class="v" style="font-size:13px">${c.trig}</div><div class="s">Runs whether or not anyone remembers it</div></div>
      <div class="tl" style="margin-top:12px">${c.detail.map(s=>`<div class="ev"><b>${s}</b><div class="w">step in sequence</div></div>`).join('')}</div>
-     <div class="note">${c.enrolled} enrolled, ${c.sent} touches sent in 30 days, ${Math.round(c.reply/c.enrolled*100)}% replied, ${c.bound} bound. Replies route to the assigned producer as a task, not into a dead inbox.</div>`;
+     <div class="note">${c.enrolled} enrolled, ${c.sent} touches sent in 30 days, ${(c.enrolled?Math.round(c.reply/c.enrolled*100):0)}% replied, ${c.bound} bound. Replies route to the assigned producer as a task, not into a dead inbox.</div>`;
   document.getElementById('msgLib').innerHTML=MSG_LIB.map((m,ti)=>`<div class="pol"><div class="r1"><span class="car">${m[0]}</span></div><div class="meta">${m[1]}</div>
       <div class="acts"><button onclick="copyTemplate(${ti})">Copy</button><button onclick="editTemplate(${ti})">Edit</button></div></div>`).join('');
 }
@@ -2139,9 +2137,10 @@ function renderGrowth(){ if(typeof CHANNELS!=='undefined'&&!CHANNELS.length){bla
   document.getElementById('chanBody').innerHTML=CHANNELS.map(c=>`<tr><td><b>${c.ch}</b></td><td class="num">${money(c.spend)}</td><td class="num">${c.leads}</td>
     <td class="num">${money(c.spend/c.leads)}</td><td class="num">${c.quotes}</td><td class="num">${c.bound}</td>
     <td class="num">${money(c.spend/c.bound)}</td><td class="num"><span class="chip ${c.bound*c.prem/c.spend>4?'g':'a'}">${(c.bound*c.prem/c.spend).toFixed(1)}x</span></td></tr>`).join('');
-  const funnel=[['Leads',129],['Contacted',111],['Quoted',69],['Bound',32]];
-  document.getElementById('funnelBars').innerHTML=funnel.map(f=>`<div class="bar"><span>${f[0]}</span><div class="track"><div class="fill" style="width:${Math.round(f[1]/129*100)}%"></div></div><span class="n">${f[1]}</span></div>`).join('');
-  document.getElementById('speedNote').innerHTML='Median speed to first contact is <b>4 minutes 20 seconds</b>. Anything over 5 minutes alerts the producer and the owner. Lead to bound takes 11 days on average.';
+  const fLeads=CHANNELS.reduce((s2,c)=>s2+(c.leads||0),0), fCont=CHANNELS.reduce((s2,c)=>s2+(c.contacted||c.leads||0),0), fQuote=CHANNELS.reduce((s2,c)=>s2+(c.quotes||0),0), fBound=CHANNELS.reduce((s2,c)=>s2+(c.bound||0),0);
+  const funnel=[['Leads',fLeads],['Contacted',fCont],['Quoted',fQuote],['Bound',fBound]];
+  document.getElementById('funnelBars').innerHTML=funnel.map(f=>`<div class="bar"><span>${f[0]}</span><div class="track"><div class="fill" style="width:${Math.round(f[1]/(fLeads||1)*100)}%"></div></div><span class="n">${f[1]}</span></div>`).join('');
+  document.getElementById('speedNote').innerHTML='First-response times come from the lead records once a campaign is connected. Nothing is estimated here.';
   document.getElementById('zipBody').innerHTML=ZIPS.map(z=>`<tr><td class="mono">${z[0]}</td><td>${z[1]}</td><td class="num">${z[2]}</td><td class="num">${z[3]}</td><td class="num">${Math.round(z[3]/z[2]*100)}%</td></tr>`).join('');
   document.getElementById('kwBody').innerHTML=KEYWORDS.map(k2=>`<tr><td>${k2[0]}</td><td class="num">${k2[1].toLocaleString()}</td><td class="num">#${k2[2]}</td>
     <td class="num"><span class="chip ${k2[3]>0?'g':k2[3]<0?'r':'n'}">${k2[3]>0?'+'+k2[3]:k2[3]<0?k2[3]:'—'}</span></td></tr>`).join('');
@@ -2597,7 +2596,7 @@ function renderCampaigns(){
   document.getElementById('campKpis').innerHTML=k.map(x=>`<div class="card"><div class="lab">${x[0]}</div><div class="val">${x[1]}</div><div class="delta ${x[3]}">${x[2]}</div></div>`).join('');
   document.getElementById('campBody').innerHTML=CAMPS.map((c,i)=>`<tr><td><b>${c.name}</b><div style="font-size:11px;color:var(--muted)">${c.status==='paused'?'paused':'running'}</div></td><td style="font-size:11.5px">${c.trig}</td>
     <td class="num">${c.steps}</td><td class="num">${c.enrolled}</td><td class="num">${c.sent}</td>
-    <td class="num">${Math.round(c.reply/c.enrolled*100)}%</td><td class="num">${c.bound}</td>
+    <td class="num">${(c.enrolled?Math.round(c.reply/c.enrolled*100):0)}%</td><td class="num">${c.bound}</td>
     <td style="white-space:nowrap"><button class="btn sm ghost" onclick="showCamp(${i})">View</button>
     <button class="btn sm ghost" onclick="toggleCamp(${i})">${c.status==='paused'?'Resume':'Pause'}</button></td></tr>`).join('');
   showCamp(SELECTED_CAMP,false);
@@ -2618,7 +2617,7 @@ function showCamp(i,fromUser){
     `<div class="kpi"><div class="k">Trigger</div><div class="v" style="font-size:13px">${c.trig}</div><div class="s">Runs whether or not anyone remembers it</div></div>
      <div class="tl" style="margin-top:12px">${c.detail.map((s,j)=>`<div class="ev"><b>${s}</b><div class="w">step ${j+1} of ${c.detail.length}</div></div>`).join('')}</div>
      <div class="acts"><button onclick="editStep(${i})">Edit steps</button><button onclick="enrollTest(${i})">Send test to myself</button></div>
-     <div class="note">${c.enrolled} enrolled, ${c.sent} touches sent in 30 days, ${Math.round(c.reply/c.enrolled*100)}% replied, ${c.bound} bound. Replies route to the assigned producer as a task, not into a dead inbox.</div>`;
+     <div class="note">${c.enrolled} enrolled, ${c.sent} touches sent in 30 days, ${(c.enrolled?Math.round(c.reply/c.enrolled*100):0)}% replied, ${c.bound} bound. Replies route to the assigned producer as a task, not into a dead inbox.</div>`;
   document.getElementById('msgLib').innerHTML=MSG_LIB.map((m,ti)=>`<div class="pol"><div class="r1"><span class="car">${m[0]}</span></div><div class="meta">${m[1]}</div>
       <div class="acts"><button onclick="copyTemplate(${ti})">Copy</button><button onclick="editTemplate(${ti})">Edit</button></div></div>`).join('');
 }
@@ -2684,9 +2683,10 @@ function renderGrowth(){ if(typeof CHANNELS!=='undefined'&&!CHANNELS.length){bla
     return `<tr><td><b>${c.ch}</b></td><td class="num">${money(sp)}</td><td class="num">${ld}</td>
     <td class="num">${money(sp/ld)}</td><td class="num">${qt}</td><td class="num">${bd}</td>
     <td class="num">${money(sp/bd)}</td><td class="num"><span class="chip ${bd*c.prem/sp>4?'g':'a'}">${(bd*c.prem/sp).toFixed(1)}x</span></td></tr>`}).join('');
-  const funnel=[['Leads',129*mult],['Contacted',111*mult],['Quoted',69*mult],['Bound',32*mult]];
-  document.getElementById('funnelBars').innerHTML=funnel.map(f=>`<div class="bar"><span>${f[0]}</span><div class="track"><div class="fill" style="width:${Math.round(f[1]/(129*mult)*100)}%"></div></div><span class="n">${f[1]}</span></div>`).join('');
-  document.getElementById('speedNote').innerHTML='Median speed to first contact is <b>4 minutes 20 seconds</b>. Anything over 5 minutes alerts the producer and the owner. Lead to bound takes 11 days on average.';
+  const fLeads=CHANNELS.reduce((s2,c)=>s2+(c.leads||0),0)*mult, fCont=CHANNELS.reduce((s2,c)=>s2+(c.contacted||c.leads||0),0)*mult, fQuote=CHANNELS.reduce((s2,c)=>s2+(c.quotes||0),0)*mult, fBound=CHANNELS.reduce((s2,c)=>s2+(c.bound||0),0)*mult;
+  const funnel=[['Leads',fLeads],['Contacted',fCont],['Quoted',fQuote],['Bound',fBound]];
+  document.getElementById('funnelBars').innerHTML=funnel.map(f=>`<div class="bar"><span>${f[0]}</span><div class="track"><div class="fill" style="width:${Math.round(f[1]/(fLeads||1)*100)}%"></div></div><span class="n">${f[1]}</span></div>`).join('');
+  document.getElementById('speedNote').innerHTML='First-response times come from the lead records once a campaign is connected. Nothing is estimated here.';
   document.getElementById('zipBody').innerHTML=ZIPS.map(z=>`<tr><td class="mono">${z[0]}</td><td>${z[1]}</td><td class="num">${z[2]*mult}</td><td class="num">${z[3]*mult}</td><td class="num">${Math.round(z[3]/z[2]*100)}%</td></tr>`).join('');
   document.getElementById('kwBody').innerHTML=KEYWORDS.map(k2=>`<tr><td>${k2[0]}</td><td class="num">${(k2[1]*mult).toLocaleString()}</td><td class="num">#${k2[2]}</td>
     <td class="num"><span class="chip ${k2[3]>0?'g':k2[3]<0?'r':'n'}">${k2[3]>0?'+'+k2[3]:k2[3]<0?k2[3]:'—'}</span></td></tr>`).join('');
