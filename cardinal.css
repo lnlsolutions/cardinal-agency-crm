@@ -154,3 +154,38 @@ h2{font-size:clamp(26px,4.4vw,38px);line-height:1.1;letter-spacing:-.03em;font-w
   .sheet .top{padding:22px 20px 0}
   .sheet form{padding:16px 20px 22px}
 }
+
+/* ---------- warm media ---------- */
+.hero-in{display:grid;gap:34px}
+@media(min-width:900px){.hero-in{grid-template-columns:1.05fr .95fr;align-items:center;gap:48px}}
+.hero-photo{position:relative;border-radius:22px;overflow:hidden;background:#E7EEF8;
+  box-shadow:0 26px 60px rgba(11,27,51,.18);border:1px solid rgba(11,27,51,.06)}
+.hero-photo img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover}
+.photo-tag{position:absolute;left:16px;bottom:16px;background:rgba(255,255,255,.94);color:var(--ink);
+  font-size:12.5px;font-weight:700;letter-spacing:.02em;padding:8px 13px;border-radius:999px;
+  box-shadow:0 6px 18px rgba(11,27,51,.18);backdrop-filter:blur(6px)}
+
+.warm{display:grid;gap:28px;align-items:center}
+@media(min-width:860px){.warm{grid-template-columns:.95fr 1.05fr;gap:46px}}
+.warm-photo{border-radius:20px;overflow:hidden;background:#E7EEF8;border:1px solid var(--line);
+  box-shadow:0 18px 44px rgba(11,27,51,.12)}
+.warm-photo img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover}
+.warm-copy h2{max-width:20ch}
+.warm-copy p{color:var(--ink2);margin-top:14px;font-size:16.5px;max-width:52ch}
+.warm-note{font-weight:650;color:var(--ink)!important;border-left:2px solid var(--blue);padding-left:14px}
+.warm-copy .btn{display:inline-block;margin-top:22px}
+
+.band-photo{border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 18px 40px rgba(0,0,0,.35)}
+.band-photo img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover}
+.band .addr{margin-top:24px}
+
+.final-photo{max-width:760px;margin:0 auto 34px;border-radius:20px;overflow:hidden;
+  border:1px solid var(--line);box-shadow:0 18px 44px rgba(11,27,51,.12)}
+.final-photo img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;object-position:center 35%}
+
+@media(max-width:520px){
+  .hero-photo{border-radius:16px}
+  .warm-photo,.final-photo{border-radius:16px}
+  .final-photo img{aspect-ratio:4/3}
+}
