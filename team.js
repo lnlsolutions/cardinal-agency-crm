@@ -13,6 +13,8 @@
 
   var S = {
     chat: [], tasks: [], unread: 0, mine: 0, approvals: 0,
+    channels: [], alerts: [], roster: [],
+    chan: 'team',
     lastChatId: '', lastTaskTs: '', booted: false, timer: null,
     open: false, busy: false
   };
@@ -99,6 +101,15 @@
       + '.tm-grid .wide{grid-column:1/-1}'
       + '@media(max-width:820px){.tm-grid{grid-template-columns:1fr 1fr}}'
       + '#tmBell{position:relative;display:inline-flex;align-items:center;gap:6px}'
+      + '.tm-chan{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;border-bottom:1px solid #E4E9F1;background:#F8FAFD}'
+      + '.tm-chan button{flex:0 0 auto;border:1px solid #DCE3EE;background:#fff;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:600;color:#3B4A61;cursor:pointer;white-space:nowrap}'
+      + '.tm-chan button.on{background:#0F2B46;border-color:#0F2B46;color:#fff}'
+      + '.tm-chan button .u{display:inline-block;margin-left:5px;background:#F0685F;color:#fff;border-radius:9px;padding:0 5px;font-size:10px;font-weight:800}'
+      + '.tm-al{padding:9px 12px;border-bottom:1px solid #EEF1F6;cursor:pointer}'
+      + '.tm-al:hover{background:#F7F9FC}'
+      + '.tm-al .t{display:flex;gap:7px;align-items:center;font-size:12.5px;font-weight:700;color:#0F2B46}'
+      + '.tm-al .t .n{margin-left:auto;background:#F0685F;color:#fff;border-radius:9px;padding:0 6px;font-size:10.5px;font-weight:800}'
+      + '.tm-al .i{font-size:11.5px;color:#6B7A90;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
       + '#tmBellBadge{position:absolute;top:-6px;right:-7px;background:#F0685F;color:#fff;font-size:10px;font-weight:800;border-radius:9px;padding:1px 5px;min-width:16px;text-align:center}'
       + '#tmPanel{position:fixed;top:62px;right:16px;width:340px;max-width:92vw;background:#fff;border:1px solid #E2E8F1;border-radius:12px;box-shadow:0 18px 40px rgba(16,24,38,.18);z-index:120;display:none;overflow:hidden}'
       + '#tmPanel.on{display:block}'
@@ -150,6 +161,7 @@
       + '    <div class="head"><h2>Team chat</h2><div class="spacer"></div><span class="chip n">' + esc(who) + '</span>'
       + '      <button class="btn sm ghost" type="button" id="tmRefresh">Refresh</button></div>'
       + '    <div class="body" style="padding:0">'
+      + '      <div class="tm-chan" id="tmChans"></div>'
       + '      <div class="tm-msgs" id="tmMsgs"></div>'
       + '      <div class="tm-compose">'
       + '        <textarea id="tmInput" placeholder="Message the team. Enter sends, Shift+Enter starts a new line." rows="2"></textarea>'
@@ -207,17 +219,14 @@
     var p = document.createElement('div');
     p.id = 'tmPanel';
     p.innerHTML = '<div class="ph">Notifications <span style="margin-left:auto;font-weight:700;color:#6B7A90;font-size:11px" id="tmPanelTs"></span></div>'
-      + '<div class="pr" data-go="chat"><span>\u25C9</span><span>New team messages</span><span class="n" id="tmPNChat">0</span></div>'
-      + '<div class="pr" data-go="tasks"><span>\u2713</span><span>Tasks waiting on me</span><span class="n" id="tmPNTask">0</span></div>'
-      + '<div class="pr" data-go="tasks"><span>\u2691</span><span>Approvals waiting on me</span><span class="n" id="tmPNAppr">0</span></div>'
-      + '<div class="pr" data-go="leads"><span>\u25C8</span><span>New leads in the queue</span><span class="n" id="tmPNLead">0</span></div>';
+      + '<div id="tmAlerts"></div>';
     document.body.appendChild(p);
-    p.querySelectorAll('.pr').forEach(function (r) {
-      r.addEventListener('click', function () {
-        var v = r.getAttribute('data-go');
-        p.classList.remove('on');
-        if (v === 'chat') goChat(); else try { window.go(v); } catch (e) { }
-      });
+    p.addEventListener('click', function (e) {
+      var r = e.target && e.target.closest ? e.target.closest('[data-view]') : null;
+      if (!r) return;
+      var v = r.getAttribute('data-view');
+      p.classList.remove('on');
+      if (v === 'chat') goChat(); else try { window.go(v); } catch (e) { }
     });
     document.addEventListener('click', function (e) {
       if (!p.contains(e.target) && e.target !== b && !b.contains(e.target)) p.classList.remove('on');
@@ -314,19 +323,77 @@
       try { var dr = el('drawer'); if (dr) dr.classList.remove('open'); } catch (e) { }
     }
     S.open = true;
-    renderChat(); markRead(); fillClients();
-    var box = el('tmInput'); if (box) box.focus();
+    renderChans(); renderChat(); renderAlerts(); markRead(); fillClients();
+    var box = el('tmInput');
+    if (box) {
+      box.placeholder = S.chan === 'team'
+        ? 'Message the team. Enter sends, Shift+Enter starts a new line.'
+        : 'Private message to ' + chanLabel(S.chan) + '. Only the two of you can see it.';
+      box.focus();
+    }
+  }
+
+  function chanLabel(ref) {
+    var c = (S.channels || []).filter(function (x) { return x.ref === ref; })[0];
+    return c ? (c.kind === 'team' ? 'Team chat' : c.label) : 'Team chat';
+  }
+
+  function renderChans() {
+    var rail = el('tmChans'); if (!rail) return;
+    var list = (S.channels && S.channels.length) ? S.channels : [{ ref: 'team', label: 'Team chat', kind: 'team', unread: 0 }];
+    rail.innerHTML = list.map(function (c) {
+      var on = c.ref === S.chan ? ' on' : '';
+      var badge = c.unread ? '<span class="u">' + c.unread + '</span>' : '';
+      var icon = c.kind === 'team' ? '\u25C9 ' : '\u2709 ';
+      return '<button type="button" class="' + on.trim() + '" data-chan="' + esc(c.ref) + '">' + icon + esc(c.label) + badge + '</button>';
+    }).join('');
+    rail.querySelectorAll('[data-chan]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        S.chan = b.getAttribute('data-chan');
+        renderChans(); renderChat(); markRead();
+        var box = el('tmInput');
+        if (box) {
+          box.placeholder = S.chan === 'team'
+            ? 'Message the team. Enter sends, Shift+Enter starts a new line.'
+            : 'Private message to ' + chanLabel(S.chan) + '. Only the two of you can see it.';
+          box.focus();
+        }
+      });
+    });
+  }
+
+  function renderAlerts() {
+    var host = el('tmAlerts'); if (!host) return;
+    var list = (S.alerts || []).filter(function (a) { return a && (a.count > 0); });
+    if (!list.length) {
+      host.innerHTML = '<div style="padding:14px 12px;font-size:12.5px;color:#6B7A90">Nothing needs you right now.</div>';
+      return;
+    }
+    var icon = { dm: '\u2709', chat: '\u25C9', task: '\u2713', approval: '\u2691', lead: '\u25C8', renewal: '\u21BB', lapse: '\u26A0', email: '\u2709', birthday: '\u2605' };
+    host.innerHTML = list.map(function (a) {
+      var first = (a.items && a.items[0]) ? (a.items[0].name + (a.items[0].when ? ' \u00b7 ' + a.items[0].when : '')) : '';
+      var more = a.count > 1 ? ' (+' + (a.count - 1) + ' more)' : '';
+      return '<div class="tm-al" data-view="' + esc(a.view || 'dash') + '">'
+        + '<div class="t"><span>' + (icon[a.kind] || '\u25C9') + '</span><span>' + esc(a.label) + '</span><span class="n">' + a.count + '</span></div>'
+        + (first ? '<div class="i">' + esc(first + more) + '</div>' : '')
+        + '</div>';
+    }).join('');
   }
 
   function renderChat() {
     var box = el('tmMsgs'); if (!box) return;
-    if (!S.chat.length) {
-      box.innerHTML = '<div style="color:#6B7A90;font-size:12.5px;padding:8px 2px">No messages yet. Say something to John and Andrew and it shows up here with a pop-up for them.</div>';
+    var inRoom = S.chat.filter(function (m) { return String(m.chan || 'team') === S.chan; });
+    if (!inRoom.length) {
+      box.innerHTML = '<div style="color:#6B7A90;font-size:12.5px;padding:8px 2px">'
+        + (S.chan === 'team'
+          ? 'No messages yet. Say something and John and Andrew get a pop-up.'
+          : 'No private messages with ' + esc(chanLabel(S.chan)) + ' yet. Anything here stays between the two of you.')
+        + '</div>';
       return;
     }
     var mine = myEmail();
     var atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
-    box.innerHTML = S.chat.map(function (m) {
+    box.innerHTML = inRoom.map(function (m) {
       var isMe = String(m.sender_email || '') === mine;
       return '<div class="tm-msg' + (isMe ? ' me' : '') + '">'
         + '<div class="tm-av">' + esc(initials(m.sender_name || m.sender_email)) + '</div>'
@@ -341,7 +408,9 @@
     var text = (box.value || '').trim();
     if (!text || S.busy) return;
     S.busy = true;
-    api('chat_send', { body: text }, function (d) {
+    var chan = (S.channels || []).filter(function (c) { return c.ref === S.chan; })[0];
+    var to = (chan && chan.kind === 'dm') ? chan.with_email : '';
+    api('chat_send', to ? { body: text, to: to } : { body: text }, function (d) {
       S.busy = false;
       if (!d.ok) { toast('<b>Team chat</b><br>' + esc(d.error || 'Could not send that')); return; }
       box.value = '';
@@ -351,7 +420,7 @@
 
   function markRead() {
     if (!tok()) return;
-    api('chat_read', {}, function () { poll(true); });
+    api('chat_read', { ref: S.chan }, function () { poll(true); });
   }
 
   /* ---------- tasks ---------- */
@@ -478,16 +547,19 @@
     return 0;
   }
 
+  function alertTotal() {
+    if (!S.alerts || !S.alerts.length) return S.unread + S.mine + S.approvals;
+    return S.alerts.reduce(function (n, a) { return n + (a.count || 0); }, 0);
+  }
+
   function paint() {
-    var total = S.unread + S.mine + S.approvals;
+    var total = alertTotal();
     var nb = el('teamBadge');
     if (nb) { nb.textContent = String(S.unread); nb.style.display = S.unread ? 'inline-block' : 'none'; }
     var bb = el('tmBellBadge');
     if (bb) { bb.textContent = String(total); bb.style.display = total ? 'inline-block' : 'none'; }
-    var c1 = el('tmPNChat'); if (c1) c1.textContent = String(S.unread);
-    var c2 = el('tmPNTask'); if (c2) c2.textContent = String(S.mine);
-    var c3 = el('tmPNAppr'); if (c3) c3.textContent = String(S.approvals);
-    var c4 = el('tmPNLead'); if (c4) c4.textContent = String(newLeadCount());
+    renderAlerts();
+    if (S.open) renderChans();
     var ts = el('tmPanelTs'); if (ts) ts.textContent = S.unread + S.mine + S.approvals ? 'live' : '';
     renderChat(); renderMine();
     var tv = el('v-tasks');
@@ -524,6 +596,10 @@
       S.unread = d.unread || 0;
       S.mine = d.mine || 0;
       S.approvals = d.approvals || 0;
+      S.channels = d.channels || [];
+      S.alerts = d.alerts || [];
+      S.roster = d.roster || [];
+      if (!S.channels.some(function (c) { return c.ref === S.chan; })) S.chan = 'team';
 
       var last = S.chat[S.chat.length - 1];
       var lastTask = S.tasks[0];
@@ -539,8 +615,9 @@
         fresh.forEach(function (m) {
           if (String(m.sender_email || '') === mineNow) return;
           if (S.open) return;
-          toast('<b>' + esc(m.sender_name || 'Team') + '</b> in Team chat<br>' + esc(String(m.body || '').slice(0, 120)),
-            function () { goChat(); });
+          var priv = String(m.chan || 'team') !== 'team';
+          toast('<b>' + esc(m.sender_name || 'Team') + '</b> ' + (priv ? 'sent you a private message' : 'in Team chat') + '<br>' + esc(String(m.body || '').slice(0, 120)),
+            function () { if (priv) { S.chan = m.chan; } goChat(); });
         });
         if (last) S.lastChatId = last.id;
 

@@ -53,6 +53,41 @@ const stamp = (v: any) => {
   return isNaN(t) ? 0 : t;
 };
 
+
+/* ---------- channels: one team thread plus a private thread per pair of people ---------- */
+const dmKey = (a: any, b: any) => 'dm:' + [String(a || '').toLowerCase(), String(b || '').toLowerCase()].sort().join('|');
+const chanOf = (ref: any) => {
+  const r = String(ref || '').trim();
+  return r ? r : 'team';
+};
+const canSee = (ref: any, me: string) => {
+  const r = chanOf(ref);
+  if (r === 'team') return true;
+  if (r.indexOf('dm:') === 0) return r.slice(3).split('|').includes(me);
+  return true;
+};
+const dayMs = 86400000;
+const daysTo = (iso: any) => {
+  const t = Date.parse(String(iso || ''));
+  if (isNaN(t)) return null;
+  const a = new Date(t); a.setHours(0, 0, 0, 0);
+  const b = new Date(); b.setHours(0, 0, 0, 0);
+  return Math.round((a.getTime() - b.getTime()) / dayMs);
+};
+/* birthday arrives as YYYY-MM-DD or MM-DD; work out how many days until the next one */
+const daysToBirthday = (raw: any) => {
+  const v = String(raw || '').trim();
+  if (!v) return null;
+  const m = v.match(/(?:\d{4}-)?(\d{2})-(\d{2})/);
+  if (!m) return null;
+  const mm = Number(m[1]), dd = Number(m[2]);
+  if (!mm || !dd) return null;
+  const now = new Date(); now.setHours(0, 0, 0, 0);
+  let next = new Date(now.getFullYear(), mm - 1, dd);
+  if (next.getTime() < now.getTime()) next = new Date(now.getFullYear() + 1, mm - 1, dd);
+  return Math.round((next.getTime() - now.getTime()) / dayMs);
+};
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
 
@@ -67,26 +102,76 @@ Deno.serve(async (req) => {
   const base44 = createClientFromRequest(req);
   const Chat = base44.asServiceRole.entities.IgniteChat;
   const Tasks = base44.asServiceRole.entities.IgniteTask;
+  const Access = base44.asServiceRole.entities.IgniteAccess;
+  const Policies = base44.asServiceRole.entities.IgnitePolicy;
+  const Mail = base44.asServiceRole.entities.CardinalMail;
+  const Leads = base44.asServiceRole.entities.CardinalLead;
+  const Clients = base44.asServiceRole.entities.IgniteClient;
 
   try {
     if (action === 'inbox' || action === 'chat' || action === 'task_list') {
-      const [rawChat, rawTasks] = await Promise.all([Chat.list(), Tasks.list()]);
+      const [rawChat, rawTasks, rawAccess, rawPolicies, rawMail, rawLeads, rawClients] = await Promise.all([
+        Chat.list(), Tasks.list(), Access.list(), Policies.list(), Mail.list(), Leads.list(), Clients.list()
+      ]);
 
-      const chat = asArray(rawChat)
+      /* who is on the team: the real access records, never a made-up list */
+      const roster = asArray(rawAccess)
+        .filter((a: any) => a && a.email && a.active !== false)
+        .map((a: any) => ({
+          email: String(a.email || '').toLowerCase(),
+          name: String(a.name || a.email || ''),
+          role: String(a.role || '')
+        }));
+      if (!roster.some(r => r.email === meEmail)) roster.push({ email: meEmail, name: meName, role: String((user as any).role || '') });
+
+      const rows = asArray(rawChat);
+      const mine = (m: any) => String(m.sender_email || '').toLowerCase() === meEmail;
+      const isRead = (m: any) => readList(m.read_by).includes(meEmail);
+
+      const visible = rows.filter((m: any) => canSee(m.ref, meEmail));
+      const chat = visible
         .sort((a, b2) => stamp(a.sent_at) - stamp(b2.sent_at))
-        .slice(-120)
+        .slice(-300)
         .map((m: any) => ({
           id: m.id,
           body: String(m.body || ''),
           sender_email: String(m.sender_email || '').toLowerCase(),
           sender_name: String(m.sender_name || ''),
           sent_at: String(m.sent_at || ''),
-          kind: String(m.kind || 'chat')
+          kind: String(m.kind || 'chat'),
+          chan: chanOf(m.ref),
+          to_email: String(m.to_email || '').toLowerCase()
         }));
+
+      /* one entry per channel: the team room, then a private room with each teammate */
+      const channels: any[] = [{
+        ref: 'team', label: 'Team chat', kind: 'team', with_email: '', with_name: '',
+        last: '', last_at: '', unread: 0
+      }];
+      for (const r of roster) {
+        if (r.email === meEmail) continue;
+        const ref = dmKey(meEmail, r.email);
+        const inRoom = visible.filter((m: any) => chanOf(m.ref) === ref);
+        const lastMsg = inRoom.sort((a: any, b2: any) => stamp(a.sent_at) - stamp(b2.sent_at)).slice(-1)[0];
+        channels.push({
+          ref, label: r.name, kind: 'dm', with_email: r.email, with_name: r.name,
+          last: lastMsg ? String(lastMsg.body || '') : '',
+          last_at: lastMsg ? String(lastMsg.sent_at || '') : '',
+          unread: inRoom.filter((m: any) => !mine(m) && !isRead(m)).length
+        });
+      }
+      for (const c of channels) {
+        if (c.kind !== 'team') continue;
+        const inRoom = visible.filter((m: any) => chanOf(m.ref) === 'team');
+        const lastMsg = inRoom.sort((a: any, b2: any) => stamp(a.sent_at) - stamp(b2.sent_at)).slice(-1)[0];
+        c.last = lastMsg ? String(lastMsg.body || '') : '';
+        c.last_at = lastMsg ? String(lastMsg.sent_at || '') : '';
+        c.unread = inRoom.filter((m: any) => !mine(m) && !isRead(m)).length;
+      }
 
       const tasks = asArray(rawTasks)
         .sort((a, b2) => stamp(b2.created_date) - stamp(a.created_date))
-        .slice(0, 200)
+        .slice(0, 300)
         .map((t: any) => ({
           id: t.id,
           title: String(t.title || ''),
@@ -106,22 +191,68 @@ Deno.serve(async (req) => {
           created_date: String(t.created_date || '')
         }));
 
-      let unread = 0;
-      for (const m of asArray(rawChat)) {
-        if (String(m.sender_email || '').toLowerCase() === meEmail) continue;
-        if (readList(m.read_by).includes(meEmail)) continue;
-        unread += 1;
-      }
-
-      const mine = tasks.filter(t => t.assignee_email === meEmail && t.status !== 'Done');
-      const awaitingMe = tasks.filter(t => t.kind === 'Approval' && t.assignee_email === meEmail && t.status !== 'Done');
+      const unread = channels.reduce((n, c) => n + c.unread, 0);
+      const onMe = tasks.filter(t => t.assignee_email === meEmail && t.status !== 'Done');
+      const awaitingMe = onMe.filter(t => t.kind === 'Approval');
       const openAll = tasks.filter(t => t.status !== 'Done');
+
+      /* ---------- the alert feed behind the bell ---------- */
+      const pols = asArray(rawPolicies);
+      const renewing = pols
+        .filter((p: any) => String(p.status || '') !== 'Expired')
+        .map((p: any) => ({ p, d: daysTo(p.expiration_date) }))
+        .filter((x: any) => x.d !== null && x.d >= 0 && x.d <= 30)
+        .sort((a: any, b2: any) => a.d - b2.d);
+      const lapsing = pols
+        .filter((p: any) => String(p.status || '') === 'Expired')
+        .map((p: any) => ({ p, d: daysTo(p.expiration_date) }))
+        .filter((x: any) => x.d !== null && x.d >= -30 && x.d <= 0)
+        .sort((a: any, b2: any) => b2.d - a.d);
+
+      const newLeads = asArray(rawLeads).filter((l: any) => {
+        const t = stamp(l.created_date);
+        return t && Date.now() - t < 7 * dayMs && !['Contacted', 'Quoted', 'Bound', 'Lost', 'Closed'].includes(String(l.status || ''));
+      });
+
+      const mailMine = asArray(rawMail).filter((m: any) => String(m.owner_email || '').toLowerCase() === meEmail);
+      const unreadMail = mailMine.filter((m: any) => m.unread === true || String(m.unread) === 'true');
+
+      const birthdays = asArray(rawClients)
+        .map((c: any) => ({ c, d: daysToBirthday(c.birthday) }))
+        .filter((x: any) => x.d !== null && x.d >= 0 && x.d <= 30)
+        .sort((a: any, b2: any) => a.d - b2.d);
+
+      const list = (arr: any[], nameOf: (x: any) => string, when: (x: any) => string) =>
+        arr.slice(0, 6).map((x: any) => ({ name: nameOf(x), when: when(x) }));
+
+      const alerts = [
+        { kind: 'dm', label: 'Private messages', count: channels.filter(c => c.kind === 'dm').reduce((n, c) => n + c.unread, 0), view: 'chat',
+          items: list(visible.filter((m: any) => chanOf(m.ref) !== 'team' && !mine(m) && !isRead(m)), (m: any) => String(m.sender_name || m.sender_email || ''), (m: any) => String(m.sent_at || '')) },
+        { kind: 'chat', label: 'Team messages', count: channels[0].unread, view: 'chat',
+          items: list(visible.filter((m: any) => chanOf(m.ref) === 'team' && !mine(m) && !isRead(m)), (m: any) => String(m.sender_name || m.sender_email || ''), (m: any) => String(m.sent_at || '')) },
+        { kind: 'task', label: 'Tasks waiting on me', count: onMe.length, view: 'tasks',
+          items: list(onMe, (t: any) => String(t.title || ''), (t: any) => String(t.due_at || '')) },
+        { kind: 'approval', label: 'Approvals waiting on me', count: awaitingMe.length, view: 'tasks',
+          items: list(awaitingMe, (t: any) => String(t.title || ''), (t: any) => String(t.due_at || '')) },
+        { kind: 'lead', label: 'New leads in the queue', count: newLeads.length, view: 'leads',
+          items: list(newLeads, (l: any) => String(l.name || l.email || ''), (l: any) => String(l.city || l.zip || '')) },
+        { kind: 'renewal', label: 'Renewals in the next 30 days', count: renewing.length, view: 'policies',
+          items: list(renewing, (x: any) => String(x.p.client_name || ''), (x: any) => (x.d === 0 ? 'today' : 'in ' + x.d + ' days')) },
+        { kind: 'lapse', label: 'Lapsed in the last 30 days', count: lapsing.length, view: 'policies',
+          items: list(lapsing, (x: any) => String(x.p.client_name || ''), (x: any) => (x.d === 0 ? 'today' : Math.abs(x.d) + ' days ago')) },
+        { kind: 'email', label: 'Unread client email', count: unreadMail.length, view: 'email',
+          items: list(unreadMail, (m: any) => String(m.from_name || m.from_address || ''), (m: any) => String(m.subject || '')) },
+        { kind: 'birthday', label: 'Client birthdays coming up', count: birthdays.length, view: 'clients',
+          items: list(birthdays, (x: any) => String(x.c.name || ''), (x: any) => (x.d === 0 ? 'today' : 'in ' + x.d + ' days')) }
+      ];
 
       return j({
         ok: true, me: { email: meEmail, name: meName },
         chat: action === 'task_list' ? [] : chat,
-        tasks,
-        unread, mine: mine.length, approvals: awaitingMe.length, open: openAll.length,
+        channels, roster,
+        tasks, alerts,
+        unread, mine: onMe.length, approvals: awaitingMe.length, open: openAll.length,
+        counts: { renewals: renewing.length, lapses: lapsing.length, leads: newLeads.length, email: unreadMail.length, birthdays: birthdays.length },
         ts: new Date().toISOString()
       });
     }
@@ -129,23 +260,28 @@ Deno.serve(async (req) => {
     if (action === 'chat_send') {
       const body = String(b.body || '').trim().slice(0, 4000);
       if (!body) return j({ ok: false, error: 'Nothing to send' });
+      const to = String(b.to || '').trim().toLowerCase();
+      const chan = to && to !== meEmail ? dmKey(meEmail, to) : 'team';
       const row = await Chat.create({
         body,
         sender_email: meEmail,
         sender_name: meName,
         sent_at: new Date().toISOString(),
-        kind: String(b.kind || 'chat'),
-        ref: String(b.ref || ''),
+        kind: to && to !== meEmail ? 'dm' : String(b.kind || 'chat'),
+        ref: chan,
         read_by: JSON.stringify([meEmail])
       });
-      return j({ ok: true, id: (row as any)?.id || '', sent_at: (row as any)?.sent_at || '' });
+      return j({ ok: true, id: (row as any)?.id || '', sent_at: (row as any)?.sent_at || '', chan, to });
     }
 
     if (action === 'chat_read') {
+      const only = String(b.ref || '').trim();
       const rows = asArray(await Chat.list());
       let marked = 0;
       for (const m of rows) {
         if (String(m.sender_email || '').toLowerCase() === meEmail) continue;
+        if (!canSee(m.ref, meEmail)) continue;
+        if (only && chanOf(m.ref) !== chanOf(only)) continue;
         const rb = readList(m.read_by);
         if (rb.includes(meEmail)) continue;
         rb.push(meEmail);
