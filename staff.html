@@ -2178,7 +2178,7 @@ function renderSync(){
   document.getElementById('formBody').innerHTML=FORMS.map(f=>`<tr><td><b>${f[0]}</b></td><td>${f[1]}</td><td style="font-size:11.5px">${f[2]}</td>
     <td style="font-size:11.5px">${f[3]}</td><td><span class="chip g">live</span></td></tr>`).join('');
 }
-function syncNow(){
+function syncNow(){ if(window.__epicPullNow) return window.__epicPullNow();
   SYNCLOG.unshift([new Date().toTimeString().slice(0,5),'Manual Epic pull requested']);
   log('Manual Epic book sync requested');
   toast('Epic pull requested');
@@ -2255,6 +2255,7 @@ let PROJ_RANGE='m';
 const now=()=>new Date().toTimeString().slice(0,5);
 function act(clientId,kind,text){
   const stamp=now();
+  try{ if(window.__actSave) window.__actSave(clientId,kind,text); }catch(e){}
   if(clientId){CLIENT_ACT[clientId]=CLIENT_ACT[clientId]||[];CLIENT_ACT[clientId].unshift({t:stamp,kind,text});}
   ACTLOG.unshift([stamp,text]);
   const tasksView=document.getElementById('v-tasks');
@@ -2719,7 +2720,7 @@ function saveMapping(i){
   act(null,'sync','Mapping updated: '+MAPPING[i][0]);
   toast('Mapping saved');
 }
-function syncNow(){
+function syncNow(){ if(window.__epicPullNow) return window.__epicPullNow();
   SYNCLOG.unshift([now(),'Manual Epic pull requested']);
   act(null,'sync','Manual Epic book sync requested');
   renderSync();
@@ -3077,7 +3078,7 @@ function mailAction(kind){
     const c=CLIENTS.find(c=>c.name===m.client);
     if(c){openClient(c.id);toast('Opened '+c.name);} else toast('No client record matches that sender');
   }
-  if(kind==='note'){ act(null,'email','Logged to activity: '+m.subject); toast('Added to the client activity feed'); }
+  if(kind==='note'){ const cc=CLIENTS.find(x=>x.name===m.client); act(cc?cc.id:null,'email','Logged email: '+m.subject+(m.from?' from '+m.from:'')); toast(cc?'Saved to '+cc.name+' activity':'Added to the activity feed'); }
 }
 function composeMail(){
   document.getElementById('sheet').innerHTML=`
@@ -5739,4 +5740,124 @@ else{setTimeout(function(){if(window.paintUser)window.paintUser();},300);}
 })();
 </script>
 <script src="team.js?v=3" defer></script>
+
+<script>
+/* ---- saved tasks, saved activity, and a real Epic pull ---- */
+(function(){
+  var TEAM='https://superagent-c4c9cb88.base44.app/functions/cardinalTeam';
+  var ACT='https://superagent-c4c9cb88.base44.app/functions/cardinalActivity';
+  var EPIC='https://superagent-c4c9cb88.base44.app/functions/igniteEpic';
+  var sent={}, loaded=false, actLoaded=false, tries=0;
+
+  function post(url,body){
+    return fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(body)}).then(function(r){return r.json()});
+  }
+  function token(){ try{ return igTok(); }catch(e){ return ''; } }
+  function nameOf(id){ var c=(CLIENTS||[]).filter(function(x){return x.id===id})[0]; return c?c.name:''; }
+  function idOf(name){ var n=String(name||'').toLowerCase().trim(); var c=(CLIENTS||[]).filter(function(x){return String(x.name||'').toLowerCase().trim()===n})[0]; return c?c.id:''; }
+
+  function payload(t){
+    return {key:t.id,title:t.reason,detail:t.reason,assignee_name:t.owner||'',due_at:t.due||'',
+      priority:t.pri||'Normal',kind:t.type||'manual',status:t.done?'Done':'Open',client_name:nameOf(t.clientId)};
+  }
+
+  window.__taskPersist=function(){
+    var tk=token(); if(!tk) return;
+    var out=[];
+    (TASKS||[]).slice(0,300).forEach(function(t){
+      if(!t||!t.id) return;
+      var p=payload(t), h=JSON.stringify(p);
+      if(sent[t.id]===h) return;
+      sent[t.id]=h; out.push(p);
+    });
+    if(!out.length) return;
+    post(TEAM,{action:'task_bulk',token:tk,tasks:out}).catch(function(){});
+  };
+
+  window.__taskLoad=function(){
+    var tk=token(); if(!tk) return Promise.resolve();
+    return post(TEAM,{action:'task_list',token:tk}).then(function(d){
+      if(!d||!d.ok||!Array.isArray(d.tasks)) return;
+      d.tasks.forEach(function(r){
+        if(String(r.lead_ref||'').indexOf('ign:')!==0) return;
+        var id=String(r.lead_ref).slice(4);
+        if((TASKS||[]).some(function(t){return t.id===id})) return;
+        var row={id:id,clientId:idOf(r.client_name),reason:r.title,due:r.due_at||'today',
+          owner:r.assignee_name||'',type:r.kind||'manual',pri:r.priority||'Normal',done:r.status==='Done'};
+        TASKS.push(row);
+        sent[id]=JSON.stringify(payload(row));
+      });
+      try{ if(window.renderTasks) window.renderTasks(); }catch(e){}
+    }).catch(function(){});
+  };
+
+  window.__actSave=function(cid,kind,text){
+    var tk=token(); if(!tk) return;
+    var body=String(text||'').trim(); if(!body) return;
+    post(ACT,{action:'add',token:tk,client_key:'',client_name:nameOf(cid),kind:kind||'note',
+      body:body,at:new Date().toISOString()}).catch(function(){});
+  };
+
+  window.__actLoad=function(){
+    var tk=token(); if(!tk) return Promise.resolve();
+    return post(ACT,{action:'list',token:tk,limit:200}).then(function(d){
+      if(!d||!d.ok||!Array.isArray(d.activity)) return;
+      d.activity.forEach(function(r){
+        var cid=idOf(r.client_name), at=String(r.at||'').slice(11,16);
+        if(cid){
+          try{ CLIENT_ACT[cid]=CLIENT_ACT[cid]||[]; }catch(e){}
+          try{
+            if(!CLIENT_ACT[cid].some(function(a){return a.text===r.body&&a.t===at}))
+              CLIENT_ACT[cid].push({t:at,kind:r.kind||'note',text:r.body});
+          }catch(e){}
+        }
+        try{
+          if(!ACTLOG.some(function(a){return a[1]===r.body&&a[0]===at})) ACTLOG.push([at,r.body]);
+        }catch(e){}
+      });
+      try{ ACTLOG.sort(function(a,b){return String(b[0]).localeCompare(String(a[0]))}); }catch(e){}
+    }).catch(function(){});
+  };
+
+  window.__epicPullNow=async function(){
+    var tk=token(); if(!tk){ toast('Sign in first'); return; }
+    if(window.__EPIC_PULLING){ toast('A pull is already running'); return; }
+    window.__EPIC_PULLING=true;
+    var page=1, guard=0, book=0, last=0;
+    toast('Pulling the Epic book now');
+    try{
+      while(guard++<200){
+        var d=await post(EPIC,{action:'sync',token:tk,fromPage:page,maxPages:40});
+        if(!d||!d.ok){ toast((d&&d.error)||'Epic pull stopped'); break; }
+        book=d.book_size||book; last=d.last_page||last; page=d.next_page||0;
+        try{ SYNCLOG.unshift([new Date().toTimeString().slice(0,5),'Epic pull to page '+last+', '+book+' records']); renderSync(); }catch(e){}
+        toast('Epic pull: page '+last+', '+book+' records saved');
+        if(d.done||!page) break;
+      }
+      toast('Epic book updated: '+book+' records');
+      try{ if(window.igLoadEpic) await window.igLoadEpic(); }catch(e){}
+    }catch(e){ toast('Epic pull failed: '+e.message); }
+    window.__EPIC_PULLING=false;
+  };
+
+  (function wrapTasks(){
+    var rt=window.renderTasks;
+    if(!rt||rt.__wrapped) return;
+    window.renderTasks=function(){
+      var r=rt.apply(this,arguments);
+      try{ window.__taskPersist(); }catch(e){}
+      return r;
+    };
+    window.renderTasks.__wrapped=1;
+  })();
+
+  function ensure(){
+    if(!loaded && token() && (CLIENTS||[]).length){ loaded=true; try{window.__taskLoad()}catch(e){} }
+    if(!actLoaded && token()){ actLoaded=true; try{window.__actLoad()}catch(e){} }
+    if((!loaded||!actLoaded) && tries++<40) setTimeout(ensure,3000);
+  }
+  setTimeout(ensure,1200);
+})();
+</script>
+
 </body></html>

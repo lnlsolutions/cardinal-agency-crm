@@ -261,6 +261,8 @@ Deno.serve(async (req) => {
 
       let totalPages = 0;
       let lastPage = fromPage - 1;
+      let endReached = false;
+      const firstSeen = new Set<string>();
       for (let page = fromPage; page <= toPage; page++) {
         const r = await epicGet(c.base, c.key, `clients?page=${page}&pageSize=10`);
         if (!r.ok) { failed++; errors.push(`page ${page}: ${r.status} ${r.text}`.slice(0, 160)); break; }
@@ -295,7 +297,7 @@ Deno.serve(async (req) => {
 
       const mirror = await base44.asServiceRole.entities.IgniteClient.list('epic_id', 5000, 0).catch(() => []);
       const totalClients = (mirror || []).length;
-      const done = totalPages ? lastPage >= totalPages : pages === 0;
+      const done = endReached || (totalPages ? lastPage >= totalPages : pages === 0);
       await base44.asServiceRole.entities.IgnitePull.update(log.id, {
         finished_at: new Date().toISOString(),
         status: errors.length ? 'partial' : (done ? 'ok' : 'running'),
@@ -308,6 +310,10 @@ Deno.serve(async (req) => {
       return j({
         ok: true, pages, seen, created, updated, failed,
         book_size: totalClients,
+        last_page: lastPage,
+        total_pages: totalPages,
+        done,
+        next_page: done ? 0 : lastPage + 1,
         errors: errors.slice(0, 5),
         note: 'Read-only pull. Epic was not written to. Policies are left untouched because this API does not expose a policy route yet.'
       });

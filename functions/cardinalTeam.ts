@@ -1,7 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.68';
 
 /* Cardinal internal team layer: team chat, task assignment, call-backs and the notification inbox.
-   Actions: inbox | chat | chat_send | chat_read | task_list | task_create | task_update
+   Actions: inbox | chat | chat_send | chat_read | task_list | task_create | task_update | task_bulk
    Everyone signed into a Cardinal dashboard shares one store, so John, Andrew and Kelsey see the same
    chat thread and the same task board, while each person only counts their own unread and own work. */
 
@@ -155,6 +155,57 @@ Deno.serve(async (req) => {
         } catch (_) { /* keep going */ }
       }
       return j({ ok: true, marked });
+    }
+
+    /* the dashboard keeps its own task list on screen; this saves it for real, so a task
+       made from an email, a call, a quote follow-up or a manual follow-up survives reload.
+       Each saved task carries lead_ref 'ign:<key>' so the same row is updated, never duplicated. */
+    if (action === 'task_bulk') {
+      const incoming = Array.isArray(b.tasks) ? b.tasks.slice(0, 400) : [];
+      const rows = asArray(await Tasks.list()).filter((t: any) => String(t.lead_ref || '').startsWith('ign:'));
+      const byKey = new Map<string, any>();
+      for (const t of rows) byKey.set(String(t.lead_ref), t);
+      let created = 0, updated = 0;
+      const out: any[] = [];
+      for (const t of incoming) {
+        const key = String(t && t.key || '').slice(0, 60);
+        if (!key) continue;
+        const ref = 'ign:' + key;
+        const status = String(t.status || 'Open');
+        const data: any = {
+          title: String(t.title || '').slice(0, 200),
+          detail: String(t.detail || '').slice(0, 2000),
+          assignee_name: String(t.assignee_name || '').slice(0, 120),
+          assignee_email: String(t.assignee_email || '').trim().toLowerCase(),
+          priority: String(t.priority || 'Normal'),
+          kind: String(t.kind || 'Task'),
+          status,
+          done_at: status === 'Done' ? new Date().toISOString() : '',
+          client_name: String(t.client_name || '').slice(0, 160),
+          phone: String(t.phone || '').slice(0, 40),
+          due_at: String(t.due_at || ''),
+          lead_ref: ref
+        };
+        const had = byKey.get(ref);
+        try {
+          if (had) {
+            await Tasks.update(had.id, data);
+            updated++;
+            out.push({ ...had, ...data, id: had.id });
+          } else {
+            const row = await Tasks.create({
+              ...data,
+              created_by_email: meEmail,
+              created_by_name: meName,
+              note: ''
+            });
+            created++;
+            out.push({ ...data, id: (row as any)?.id || '' });
+            byKey.set(ref, { ...data, id: (row as any)?.id || '' });
+          }
+        } catch (_) {}
+      }
+      return j({ ok: true, created, updated, tasks: out });
     }
 
     if (action === 'task_create') {
