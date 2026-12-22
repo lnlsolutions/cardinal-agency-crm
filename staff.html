@@ -5730,10 +5730,20 @@ else{setTimeout(function(){if(window.paintUser)window.paintUser();},300);}
   window.staffLoadEpic=async function(){
     var t=tk(); if(!t) return false;
     try{
-      var r=await fetch(FN,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'snapshot',token:t})});
-      var d=await r.json();
+      /* real clients only, with prospects counted separately, exactly like the admin book */
+      var d=null;
+      try{
+        var rb=await fetch('https://superagent-c4c9cb88.base44.app/functions/cardinalBook',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({token:t})});
+        var db=await rb.json();
+        if(db&&db.ok&&db.counts) d={ok:true,clients:db.clients||[],policies:db.policies||[],counts:db.counts};
+      }catch(e){}
+      if(!d){
+        var r=await fetch(FN,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'snapshot',token:t})});
+        d=await r.json();
+      }
       if(!d||!d.ok) return false;
-      var cl=d.clients||[], po=d.policies||[];
+      var cl=(d.clients||[]).filter(function(c){return !c.status||String(c.status)==='Client'});
+      var po=d.policies||[];
       try{
         CLIENTS.length=0;
         cl.forEach(function(c){
@@ -5753,6 +5763,7 @@ else{setTimeout(function(){if(window.paintUser)window.paintUser();},300);}
         });
         window.IG_BOOK={clients:cl.length,policies:po.length,
           premium:POLICIES.filter(function(p){return p.status==='active'}).reduce(function(t,p){return t+p.premium},0)};
+      window.IG_COUNTS=(d.counts&&typeof d.counts==='object')?d.counts:{clients:cl.length,prospects:0,policies:po.length};
         try{ if(window.paintNavBook) window.paintNavBook(); }catch(e){}
         try{ renderAll(); }catch(e){}
         var sub=document.getElementById('sub');
