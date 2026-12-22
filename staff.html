@@ -3420,49 +3420,7 @@ function ignAcord(name){
   + row('COVERAGES', (gl.line || 'General Liability') + (gl.premium ? ' &middot; premium $' + Number(gl.premium).toLocaleString() : ''))
   + row('LIMITS', 'Per policy declarations. This certificate does not amend, extend or alter coverage.')
   + row('CERTIFICATE HOLDER', 'To be completed by the requesting party')
-  + '</table><div class="f">Issued as a matter of information only and confers no rights upon the certificate holder. Nothing here creates coverage, alters policy terms or issues coverage the policy does not carry.</div>\n<script>
-/* ---- live Epic book on the employee dashboard, read-only ---- */
-(function(){
-  var FN='https://superagent-c4c9cb88.base44.app/functions/igniteApi';
-  function tk(){ try{ return localStorage.getItem('ig_token')||''; }catch(e){ return ''; } }
-  window.staffLoadEpic=async function(){
-    var t=tk(); if(!t) return false;
-    try{
-      var r=await fetch(FN,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'snapshot',token:t})});
-      var d=await r.json();
-      if(!d||!d.ok) return false;
-      var cl=d.clients||[], po=d.policies||[];
-      try{
-        CLIENTS.length=0;
-        cl.forEach(function(c){
-          CLIENTS.push({id:c.client_key||c.epic_id,name:c.name||'Unnamed',type:'household',
-            city:c.city||'',state:c.state||'',zip:c.zip||'',street:c.address||'',since:'',owner:'John C.',
-            touch:0,tag:'',email:c.email||'',phone:c.phone||'',dob:'',
-            epic:c.epic_id||'',premTotal:c.premium_total||0,polCount:c.policy_count||0});
-        });
-        POLICIES.length=0;
-        po.forEach(function(p){
-          if(p.client_name&&p.client_key) CLIENT_STUB[p.client_key]=p.client_name;
-          POLICIES.push({id:p.policy_key,clientId:p.client_key,carrier:p.carrier||'\u2014',policy:p.policy_number||'',
-            line:p.line||'Other',eff:p.effective_date||'',renewal:p.expiration_date||'',
-            daysOut:daysTo(p.expiration_date),premium:p.premium||0,
-            status:(p.status==='Expired'?'expired':'active'),payDue:false,commRate:0.15,
-            docs:['Declarations page','Policy jacket']});
-        });
-        window.IG_BOOK={clients:cl.length,policies:po.length,
-          premium:POLICIES.filter(function(p){return p.status==='active'}).reduce(function(t,p){return t+p.premium},0)};
-        try{ if(window.paintNavBook) window.paintNavBook(); }catch(e){}
-        try{ renderAll(); }catch(e){}
-        var sub=document.getElementById('sub');
-        if(sub) sub.textContent=cl.length+' clients \u00b7 '+po.length+' policies \u00b7 live from Epic, read-only';
-      }catch(e){}
-      return true;
-    }catch(e){ return false; }
-  };
-  setTimeout(function(){ if(tk()) window.staffLoadEpic(); }, 700);
-})();
-</script>
-</body></html>');
+  + '</table><div class="f">Issued as a matter of information only and confers no rights upon the certificate holder. Nothing here creates coverage, alters policy terms or issues coverage the policy does not carry.</div>\n</body></html>');
   w.document.close();
 }
 </script>
@@ -5674,6 +5632,48 @@ else{setTimeout(function(){if(window.paintUser)window.paintUser();},300);}
   setTimeout(apply,1500); setTimeout(apply,4000);
   var _p=window.paintUser;
   window.paintUser=function(){ try{ _p&&_p(); }catch(e){} try{ apply(); }catch(e){} };
+})();
+</script>
+<script>
+/* ---- live Epic book on the employee dashboard, read-only ---- */
+(function(){
+  var FN='https://superagent-c4c9cb88.base44.app/functions/igniteApi';
+  function tk(){ try{ return localStorage.getItem('ig_token')||''; }catch(e){ return ''; } }
+  window.staffLoadEpic=async function(){
+    var t=tk(); if(!t) return false;
+    try{
+      var r=await fetch(FN,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'snapshot',token:t})});
+      var d=await r.json();
+      if(!d||!d.ok) return false;
+      var cl=d.clients||[], po=d.policies||[];
+      try{
+        CLIENTS.length=0;
+        cl.forEach(function(c){
+          CLIENTS.push({id:c.client_key||c.epic_id,name:c.name||'Unnamed',type:'household',
+            city:c.city||'',state:c.state||'',zip:c.zip||'',street:c.address||'',since:'',owner:'John C.',
+            touch:0,tag:'',email:c.email||'',phone:c.phone||'',dob:'',
+            epic:c.epic_id||'',premTotal:c.premium_total||0,polCount:c.policy_count||0});
+        });
+        POLICIES.length=0;
+        po.forEach(function(p){
+          if(p.client_name&&p.client_key) CLIENT_STUB[p.client_key]=p.client_name;
+          POLICIES.push({id:p.policy_key,clientId:p.client_key,carrier:p.carrier||'-',policy:p.policy_number||'',
+            line:p.line||'Other',eff:p.effective_date||'',renewal:p.expiration_date||'',
+            daysOut:daysTo(p.expiration_date),premium:p.premium||0,
+            status:(p.status==='Expired'?'expired':'active'),payDue:false,commRate:0.15,
+            docs:['Declarations page','Policy jacket']});
+        });
+        window.IG_BOOK={clients:cl.length,policies:po.length,
+          premium:POLICIES.filter(function(p){return p.status==='active'}).reduce(function(t,p){return t+p.premium},0)};
+        try{ if(window.paintNavBook) window.paintNavBook(); }catch(e){}
+        try{ renderAll(); }catch(e){}
+        var sub=document.getElementById('sub');
+        if(sub) sub.textContent=cl.length+' clients, '+po.length+' policies, live from Epic read-only';
+      }catch(e){}
+      return true;
+    }catch(e){ return false; }
+  };
+  setTimeout(function(){ if(tk()) window.staffLoadEpic(); }, 700);
 })();
 </script>
 </body></html>
