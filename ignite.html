@@ -3005,15 +3005,7 @@ function voiceRender(){
       +'<button onclick="voiceStop()" style="'+btn+';background:#B42318;color:#fff">&#9632; Stop</button>'
       +'<button onclick="voiceCancel()" style="'+btn+';background:#F2F5F9;color:#3D4C63">Cancel</button></div>';
   } else if(VOICE_STATE==='busy'){
-    bar.innerHTML='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b>Listening back&hellip;</b><span style="color:#6B7A90">turning your voice into text</span></div>';
-  } else if(VOICE_STATE==='ready'){
-    var t=(VOICE_TEXT||'').trim();
-    bar.innerHTML='<div style="font-weight:700;margin-bottom:5px">Here is what I heard</div>'
-      +'<div style="color:#3D4C63;line-height:1.45;margin-bottom:9px;max-height:92px;overflow:auto">'+(t?t.replace(/</g,'&lt;'):'(nothing heard, try again)')+'</div>'
-      +'<div style="display:flex;gap:8px;flex-wrap:wrap">'
-      +'<button onclick="voiceSendNow()" style="'+btn+';background:#1E63F5;color:#fff">Send to chat &#10148;</button>'
-      +'<button onclick="voiceStartAgain()" style="'+btn+';background:#F2F5F9;color:#3D4C63">Record again</button>'
-      +'<button onclick="voiceCancel()" style="'+btn+';background:#fff;color:#6B7A90;border:1px solid #E2E8F1">Dismiss</button></div>';
+    bar.innerHTML='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b>Transcribing&hellip;</b><span style="color:#6B7A90">it goes straight into chat</span></div>';
   } else if(VOICE_STATE==='err'){
     bar.innerHTML='<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="color:#B42318;font-weight:600;flex:1">'+VOICE_ERR+'</span>'
       +'<button onclick="voiceStartAgain()" style="'+btn+';background:#1E63F5;color:#fff">Try again</button>'
@@ -3067,8 +3059,12 @@ function voiceTranscribe(blob,secs){
       .then(function(j){
         if(!j || !j.ok){ VOICE_STATE='err'; VOICE_ERR=(j&&j.error)||'Could not hear that. Try again.'; voiceRender(); return; }
         VOICE_TEXT=(j.text||'').trim();
-        VOICE_STATE='ready'; voiceRender();
+        if(!VOICE_TEXT){ VOICE_STATE='err'; VOICE_ERR='Nothing was picked up. Try again and speak a little closer to the mic.'; voiceRender(); return; }
+        /* straight to chat: no review step */
         var inp=document.getElementById(VOICE_CTX.inputId); if(inp){ inp.value=VOICE_TEXT; }
+        VOICE_STATE='idle'; voiceRender();
+        var fn=window[VOICE_CTX.sendName];
+        if(typeof fn==='function'){ fn(); }
       })
       .catch(function(){ VOICE_STATE='err'; VOICE_ERR='Could not reach the voice service.'; voiceRender(); });
   };
