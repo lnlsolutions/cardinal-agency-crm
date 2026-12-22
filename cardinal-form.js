@@ -139,3 +139,19 @@
     }
   });
 })();
+  // phone lead bar: appears after the hero, hides while the popup is open
+  (function () {
+    var bar = document.getElementById('leadbar');
+    if (!bar) return;
+    var modal = document.getElementById('leadModal');
+    function sync() {
+      var open = modal && modal.classList.contains('on');
+      var show = window.scrollY > 620 && !open;
+      bar.classList.toggle('on', show);
+      bar.setAttribute('aria-hidden', show ? 'false' : 'true');
+    }
+    window.addEventListener('scroll', sync, { passive: true });
+    window.addEventListener('resize', sync);
+    document.addEventListener('click', function () { setTimeout(sync, 60); });
+    sync();
+  })();
