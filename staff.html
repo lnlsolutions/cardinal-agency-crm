@@ -3331,7 +3331,17 @@ function ignSend(preset){
   }).then(function(r){ return r.json(); }).then(function(d){
     IGN_TYPING = false;
     if (!d || !d.ok) {
-      IGN_CHAT.push({ r: 'a', t: (d && d.error) || 'I could not reach the model.' });
+      var _em = String((d && d.error) || 'I could not reach the model.');
+      if (/rate limit|429|tokens per minute|too many requests/i.test(_em) && !window._ignRetry) {
+        window._ignRetry = true; IGN_TYPING = true;
+        try { if (IGN_CHAT.length && IGN_CHAT[IGN_CHAT.length-1].r === 'u') IGN_CHAT.pop(); } catch(e){}
+        renderIgnite();
+        setTimeout(function(){ window._ignRetry = false; ignSend(q); }, 6000);
+        return;
+      }
+      IGN_CHAT.push({ r: 'a', t: /rate limit|429|tokens per minute|too many requests/i.test(_em)
+        ? 'Groq hit its free per-minute limit. Ask me again in about a minute and it will go through.'
+        : _em });
       renderIgnite(); return;
     }
     var say = d.say || 'Done.';

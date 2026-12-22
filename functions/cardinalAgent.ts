@@ -144,7 +144,7 @@ function systemPrompt(dash: any, team: any, roster: any[], me: any) {
     '- "done": when they say a task is finished. Put the task title in task_ref.',
     '- "none": everything else, including all questions.',
     '',
-    'Tab ids: ' + Object.keys(dash && dash.tabs ? dash.tabs : {}).join(', ') + '.',
+    'Tab ids you can open: dash, ignite, chat, leads, clients, quotes, policies, claims, payments, commissions, tasks, email, messages, calls, campaigns, growth, sync, security, access, team, capture, health, req, arch, brand. Team chat is chat. Tasks is tasks. Alerts is the bell in the top bar, not a tab.',
     'Team: ' + roster.map(p => p.name + ' <' + p.email + '>, ' + p.role).join('; ') + '.',
     'Open tasks (title, assignee, kind, status, priority, due, client, phone, id): ' + JSON.stringify(team.tasks).slice(0, 3000),
     'Recent Team chat (who, message, time): ' + JSON.stringify(team.chat).slice(0, 3000)
