@@ -61,10 +61,9 @@ async function rowsFor(base44: any) {
 async function credential(base44: any, email: string) {
   const rows = await rowsFor(base44);
   const key = str(email).trim().toLowerCase();
-  const mine = rows.find((r) => str(r.saved_by).trim().toLowerCase() === key)
-    || rows.find((r) => !!parseFields(r && r.fields).refresh_token)
-    || rows[0];
-  return { row: mine || null, fields: parseFields(mine && mine.fields) };
+  /* only the signed-in person's own mailbox, never a colleague's */
+  const mine = rows.find((r) => str(r.saved_by).trim().toLowerCase() === key) || null;
+  return { row: mine, fields: parseFields(mine && mine.fields) };
 }
 
 async function tokenFromRefresh(f: Fields) {
@@ -192,6 +191,72 @@ Deno.serve(async (req) => {
         ok: true, connected: !!fields.refresh_token, mailbox: fields.mailbox || '',
         signed_in_as: email
       });
+    }
+
+    /* opening a message in the dashboard marks it read in Outlook too, so the next pull
+       cannot flip it back to unread */
+    if (action === 'read') {
+      const id = str(b.id);
+      if (!id) return j({ ok: false, error: 'No message id' });
+      if (fields.refresh_token) {
+        try {
+          const t = await tokenFromRefresh(fields);
+          await fetch(`${GRAPH}/me/messages/${encodeURIComponent(id)}`, {
+            method: 'PATCH',
+            headers: { Authorization: `Bearer ${t.access_token}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ isRead: true })
+          });
+        } catch (_) {}
+      }
+      const rows = await base44.asServiceRole.entities.CardinalMail.filter({ owner_email: email, msg_id: id }).catch(() => []);
+      for (const r of (Array.isArray(rows) ? rows : [])) {
+        try { await base44.asServiceRole.entities.CardinalMail.update(r.id, { unread: false }); } catch (_) {}
+      }
+      return j({ ok: true, id });
+    }
+
+    /* saving a draft writes a real Outlook draft, so it is still there tomorrow */
+    if (action === 'draft') {
+      if (!fields.refresh_token) return j({ ok: false, error: 'Outlook is not connected yet', needs_connect: true });
+      const to = str(b.to).trim();
+      const subject = str(b.subject).slice(0, 300) || '(no subject)';
+      const body = str(b.body);
+      if (!body.trim()) return j({ ok: false, error: 'Nothing to save' });
+      const t = await tokenFromRefresh(fields);
+      const msg: any = {
+        subject,
+        body: { contentType: 'Text', content: body },
+        toRecipients: to.split(/[,;]/).map((x) => x.trim()).filter(Boolean).map((a) => ({ emailAddress: { address: a } }))
+      };
+      const r = await fetch(`${GRAPH}/me/messages`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${t.access_token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(msg)
+      });
+      const d = await r.json().catch(() => ({} as any));
+      if (!r.ok) return j({ ok: false, error: str((d && d.error && d.error.message) || 'Microsoft would not save the draft') });
+      const saved = mapStoredMsg({ ...d, subject, bodyPreview: body.slice(0, 400), receivedDateTime: new Date().toISOString(), isRead: true }, 'Drafts', fields.mailbox || email, email);
+      try { await base44.asServiceRole.entities.CardinalMail.bulkCreate([saved]); } catch (_) {}
+      return j({ ok: true, draft_id: str(d.id), to, subject });
+    }
+
+    /* throw away a draft that should never be sent */
+    if (action === 'discard') {
+      const id = str(b.id);
+      if (!id) return j({ ok: false, error: 'No message id' });
+      if (fields.refresh_token) {
+        try {
+          const t = await tokenFromRefresh(fields);
+          await fetch(`${GRAPH}/me/messages/${encodeURIComponent(id)}`, {
+            method: 'DELETE', headers: { Authorization: `Bearer ${t.access_token}` }
+          });
+        } catch (_) {}
+      }
+      const rows = await base44.asServiceRole.entities.CardinalMail.filter({ owner_email: email, msg_id: id }).catch(() => []);
+      for (const r of (Array.isArray(rows) ? rows : [])) {
+        try { await base44.asServiceRole.entities.CardinalMail.delete(r.id); } catch (_) {}
+      }
+      return j({ ok: true, discarded: id });
     }
 
     if (action !== 'sync') return j({ ok: false, error: 'Unknown action' });

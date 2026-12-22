@@ -4199,8 +4199,15 @@ function saveDraft(){
   const t=document.getElementById('replyText'); const body=(t.value||'').trim();
   if(!body){toast('Nothing to save yet');return;}
   const m=MAIL_SEED[MAIL_SELECTED];
-  MAILDRAFTS.unshift({to:m.from,subject:'Re: '+m.subject,body,time:'Just now'});
-  t.value=''; toast('Draft saved, unsent');
+  const to=(m&&m.email)||'';
+  MAILDRAFTS.unshift({to:(m&&m.from)||to,subject:'Re: '+((m&&m.subject)||''),body,time:'Just now'});
+  t.value=''; renderEmail();
+  toast('Saving draft...');
+  mailMirror({action:'draft',to:to,subject:'Re: '+((m&&m.subject)||''),body:body}).then(function(d){
+    if(!d||!d.ok){ toast((d&&d.error)||'Draft kept here only'); return; }
+    toast('Draft saved to your Outlook drafts');
+    mailMirror({action:'stored'}).then(function(s){ if(s&&s.ok) mailApplyStored(s); }).catch(function(){});
+  }).catch(function(){ toast('Draft kept here only'); });
 }
 const TPL={
   'Welcome to Cardinal':{ch:'email',tag:'Welcome',s:'Welcome to Cardinal: here is what happens next',b:'Hi {{first}},\n\nWelcome aboard, and thank you for trusting us with your insurance. Here is what happens next:\n\n1. Your policy documents are on file and your ID cards are ready whenever you need them.\n2. If you have a loan or lease, send the lienholder details and we will note them on the policy.\n3. Payments can be made by card or by phone, and we will remind you before anything is due.\n\nAnything you need, reply to this email and it comes straight to us.\n\n{{agent}}\nCardinal Insurance Group'},
@@ -4373,7 +4380,7 @@ async function syncMail(){
 }
 function openMail(i){
   MAIL_SELECTED=i; const m=MAIL_SEED[i]; m.unread=0;
-  if(m.id){ try{ fetch(MAIL_STORE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'markRead',token:igTok(),id:m.id})}).catch(function(){}); }catch(e){} }
+  if(m.id){ try{ mailMirror({action:'read',id:m.id}).catch(function(){}); }catch(e){} }
   document.getElementById('mailRead').innerHTML=`
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
       <span class="chip n">${m.tag}</span><span style="font-size:11.5px;color:var(--muted)">${m.box} · received ${m.time}</span>

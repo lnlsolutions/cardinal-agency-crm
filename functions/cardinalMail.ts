@@ -60,10 +60,9 @@ async function rowsFor(base44: any) {
 async function credential(base44: any, email: string) {
   const rows = await rowsFor(base44);
   const key = String(email || '').trim().toLowerCase();
-  const mine = rows.find((r) => String(r.saved_by || '').trim().toLowerCase() === key)
-    || rows.find((r) => !!parseFields(r && r.fields).refresh_token)
-    || rows[0];
-  return { row: mine || null, fields: parseFields(mine && mine.fields) };
+  /* only the signed-in person's own mailbox, never a colleague's */
+  const mine = rows.find((r) => String(r.saved_by || '').trim().toLowerCase() === key) || null;
+  return { row: mine, fields: parseFields(mine && mine.fields) };
 }
 
 async function writeFields(base44: any, row: any, email: string, fields: Fields, status: string) {
