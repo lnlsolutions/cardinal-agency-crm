@@ -3561,54 +3561,98 @@ function ignAcord(name){
 </script>
 <script>
 
-/* ================= Voice commands: speak to the office manager ================= */
+/* ================= Voice commands: record, stop, review, send ================= */
 var VOICE_API='https://superagent-c4c9cb88.base44.app/functions/cardinalVoice';
-var VOICE_REC=null, VOICE_CHUNKS=[], VOICE_BTN=null, VOICE_T0=0;
+var VOICE_REC=null, VOICE_CHUNKS=[], VOICE_T0=0, VOICE_CTX=null, VOICE_TICK=null, VOICE_STATE='idle', VOICE_TEXT='', VOICE_ERR='';
 function voiceMime(){
   if(!window.MediaRecorder) return '';
   var c=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'];
   for(var i=0;i<c.length;i++){ if(MediaRecorder.isTypeSupported(c[i])) return c[i]; }
   return '';
 }
-function voiceLabel(btn,txt,busy){
-  if(!btn) return;
-  if(!btn.getAttribute('data-lbl')) btn.setAttribute('data-lbl',btn.innerHTML);
-  btn.innerHTML=txt;
-  btn.style.background=busy?'#FEE4E2':'';
-  btn.style.borderColor=busy?'#F97066':'';
+function voiceBar(){
+  if(!VOICE_CTX) return null;
+  var inp=document.getElementById(VOICE_CTX.inputId); if(!inp) return null;
+  var row=inp.parentNode, bar=document.getElementById('voiceBar');
+  if(!bar){
+    bar=document.createElement('div'); bar.id='voiceBar';
+    bar.style.cssText='position:absolute;left:0;right:0;bottom:calc(100% + 8px);background:#fff;border:1px solid #E2E8F1;border-radius:12px;box-shadow:0 12px 30px rgba(16,24,38,.16);padding:11px 12px;font:12.5px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;color:#101826;z-index:70;display:none';
+    if(getComputedStyle(row).position==='static') row.style.position='relative';
+    row.appendChild(bar);
+  }
+  return bar;
+}
+function voiceRender(){
+  if(!VOICE_CTX) return;
+  var mb=document.getElementById(VOICE_CTX.btnId);
+  if(mb){
+    if(VOICE_STATE==='rec'){ mb.innerHTML='&#9632;'; mb.title='Stop recording'; mb.style.background='#FEE4E2'; mb.style.borderColor='#F97066'; }
+    else { mb.innerHTML='&#127908;'; mb.title='Speak your command'; mb.style.background=''; mb.style.borderColor=''; }
+  }
+  var bar=voiceBar(); if(!bar) return;
+  var btn='border:0;border-radius:8px;padding:7px 12px;font:600 12.5px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;cursor:pointer';
+  if(VOICE_STATE==='idle'){ bar.style.display='none'; bar.innerHTML=''; return; }
+  bar.style.display='block';
+  var secs=Math.max(0,Math.round((Date.now()-VOICE_T0)/1000));
+  if(VOICE_STATE==='rec'){
+    bar.innerHTML='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">'
+      +'<span style="display:inline-flex;align-items:center;gap:7px;font-weight:700;color:#B42318"><span style="width:9px;height:9px;border-radius:50%;background:#E04F3A;display:inline-block"></span>Recording '+secs+'s</span>'
+      +'<span style="color:#6B7A90;flex:1;min-width:110px">Speak, then press Stop.</span>'
+      +'<button onclick="voiceStop()" style="'+btn+';background:#B42318;color:#fff">&#9632; Stop</button>'
+      +'<button onclick="voiceCancel()" style="'+btn+';background:#F2F5F9;color:#3D4C63">Cancel</button></div>';
+  } else if(VOICE_STATE==='busy'){
+    bar.innerHTML='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b>Listening back&hellip;</b><span style="color:#6B7A90">turning your voice into text</span></div>';
+  } else if(VOICE_STATE==='ready'){
+    var t=(VOICE_TEXT||'').trim();
+    bar.innerHTML='<div style="font-weight:700;margin-bottom:5px">Here is what I heard</div>'
+      +'<div style="color:#3D4C63;line-height:1.45;margin-bottom:9px;max-height:92px;overflow:auto">'+(t?t.replace(/</g,'&lt;'):'(nothing heard, try again)')+'</div>'
+      +'<div style="display:flex;gap:8px;flex-wrap:wrap">'
+      +'<button onclick="voiceSendNow()" style="'+btn+';background:#1E63F5;color:#fff">Send to chat &#10148;</button>'
+      +'<button onclick="voiceStartAgain()" style="'+btn+';background:#F2F5F9;color:#3D4C63">Record again</button>'
+      +'<button onclick="voiceCancel()" style="'+btn+';background:#fff;color:#6B7A90;border:1px solid #E2E8F1">Dismiss</button></div>';
+  } else if(VOICE_STATE==='err'){
+    bar.innerHTML='<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="color:#B42318;font-weight:600;flex:1">'+VOICE_ERR+'</span>'
+      +'<button onclick="voiceStartAgain()" style="'+btn+';background:#1E63F5;color:#fff">Try again</button>'
+      +'<button onclick="voiceCancel()" style="'+btn+';background:#F2F5F9;color:#3D4C63">Dismiss</button></div>';
+  }
 }
 function voiceToggle(btnId,inputId,sendName){
-  var btn=document.getElementById(btnId);
-  if(VOICE_REC && VOICE_REC.state==='recording'){ VOICE_REC.stop(); return; }
+  VOICE_CTX={btnId:btnId,inputId:inputId,sendName:sendName};
+  if(VOICE_STATE==='rec'){ voiceStop(); return; }
+  voiceStart();
+}
+function voiceStart(){
+  if(!VOICE_CTX) return;
   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-    alert('This browser cannot record. Open the dashboard in Safari or Chrome on a phone or computer.'); return;
-  }
-  if(location.protocol!=='https:' && location.hostname!=='localhost'){
-    alert('Voice needs the secure page. Open it at https://lnlsolutions.github.io/cardinal-agency-crm/'); return;
+    VOICE_STATE='err'; VOICE_ERR='This browser cannot record audio. Open the dashboard in Chrome or Safari.'; voiceRender(); return;
   }
   var mime=voiceMime();
   navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}).then(function(stream){
-    VOICE_CHUNKS=[]; VOICE_BTN=btn;
+    VOICE_CHUNKS=[];
     var opts=mime?{mimeType:mime}:undefined;
     try{ VOICE_REC=new MediaRecorder(stream,opts); }catch(e){ VOICE_REC=new MediaRecorder(stream); }
-    VOICE_T0=Date.now();
+    VOICE_T0=Date.now(); VOICE_STATE='rec'; VOICE_TEXT=''; VOICE_ERR='';
     VOICE_REC.ondataavailable=function(e){ if(e.data && e.data.size) VOICE_CHUNKS.push(e.data); };
     VOICE_REC.onstop=function(){
       stream.getTracks().forEach(function(t){ t.stop(); });
+      clearInterval(VOICE_TICK);
       var ms=Date.now()-VOICE_T0;
       var blob=new Blob(VOICE_CHUNKS,{type:(VOICE_REC.mimeType||mime||'audio/webm')});
-      voiceLabel(VOICE_BTN,'Sending…',true);
-      voiceSend(blob,inputId,sendName,Math.round(ms/1000));
+      VOICE_STATE='busy'; voiceRender();
+      voiceTranscribe(blob,Math.round(ms/1000));
     };
-    VOICE_REC.start();
-    voiceLabel(btn,'Stop',true);
-    if(ms=0){}
+    VOICE_REC.start(); voiceRender();
+    clearInterval(VOICE_TICK); VOICE_TICK=setInterval(voiceRender,500);
   }).catch(function(e){
-    var why=(e&&e.name==='NotAllowedError')?'The mic is blocked. Allow microphone access for this page, then tap again.':('Could not start the mic: '+((e&&e.message)||e));
-    alert(why);
+    VOICE_STATE='err';
+    VOICE_ERR=(e&&e.name==='NotAllowedError')?'The mic is blocked. Allow microphone access for this page, then try again.':('Could not start the mic: '+((e&&e.message)||e));
+    voiceRender();
   });
 }
-function voiceSend(blob,inputId,sendName,secs){
+function voiceStop(){ try{ if(VOICE_REC && VOICE_REC.state==='recording') VOICE_REC.stop(); }catch(e){} }
+function voiceCancel(){ try{ if(VOICE_REC && VOICE_REC.state==='recording') VOICE_REC.stop(); }catch(e){} clearInterval(VOICE_TICK); VOICE_STATE='idle'; VOICE_TEXT=''; voiceRender(); }
+function voiceStartAgain(){ voiceCancel(); setTimeout(voiceStart,120); }
+function voiceTranscribe(blob,secs){
   var fr=new FileReader();
   fr.onload=function(){
     var b64=String(fr.result||'').split(',')[1]||'';
@@ -3617,83 +3661,24 @@ function voiceSend(blob,inputId,sendName,secs){
       body:JSON.stringify({action:'transcribe',token:tok,audio:b64,mime:blob.type||'audio/webm',seconds:secs})})
       .then(function(r){ return r.json(); })
       .then(function(j){
-        voiceLabel(VOICE_BTN,null,false);
-        if(!j || !j.ok){ alert((j&&j.error)||'Could not hear that. Try again.'); return; }
-        var inp=document.getElementById(inputId);
-        if(inp){ inp.value=j.text; }
-        var fn=window[sendName];
-        if(typeof fn==='function'){ fn(); }
+        if(!j || !j.ok){ VOICE_STATE='err'; VOICE_ERR=(j&&j.error)||'Could not hear that. Try again.'; voiceRender(); return; }
+        VOICE_TEXT=(j.text||'').trim();
+        VOICE_STATE='ready'; voiceRender();
+        var inp=document.getElementById(VOICE_CTX.inputId); if(inp){ inp.value=VOICE_TEXT; }
       })
-      .catch(function(){ voiceLabel(VOICE_BTN,null,false); alert('Could not reach the voice service.'); });
+      .catch(function(){ VOICE_STATE='err'; VOICE_ERR='Could not reach the voice service.'; voiceRender(); });
   };
   fr.readAsDataURL(blob);
 }
-
-function renderIgnite(){
-  const el = document.getElementById('ignShell'); if (!el) return;
-  const pend = IGN_PROPOSALS.filter(p => p.status === 'pending');
-  const cards = [
-    ['Waiting on you', pend.length, 'approvals before anything sends', ''],
-    ['Actions logged today', IGN_AUDIT.length, 'every one attributable', 'up'],
-    ['Records in reach', CLIENTS.length + ' / ' + POLICIES.length, 'accounts / policies', ''],
-    ['Admin minutes saved', IGN_SAVED, 'today, and climbing', 'up']
-  ].map(c => '<div class="card"><div class="lab">' + c[0] + '</div><div class="val">' + c[1] + '</div><div class="delta ' + c[3] + '">' + c[2] + '</div></div>').join('');
-
-  const thread = IGN_CHAT.map(m => {
-    if (m.r === 'u') return '<div style="display:flex;justify-content:flex-end;margin:0 0 14px"><div style="max-width:78%;background:#1f2430;color:#fff;border-radius:14px 14px 4px 14px;padding:10px 14px;font-size:12.8px;line-height:1.5;white-space:pre-wrap">' + m.t.replace(/</g,'&lt;') + '</div></div>';
-    return '<div style="display:flex;gap:10px;margin:0 0 16px"><div style="flex:none;width:26px;height:26px;border-radius:50%;background:#E0A33A;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px">&#10022;</div>'
-      + '<div style="max-width:82%;font-size:12.9px;line-height:1.6;white-space:pre-wrap;color:#101826">' + m.t.replace(/</g,'&lt;') + '</div></div>';
-  }).join('');
-
-  const typing = IGN_TYPING ? '<div style="display:flex;gap:10px;margin:0 0 16px"><div style="flex:none;width:26px;height:26px;border-radius:50%;background:#E0A33A;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px">&#10022;</div><div style="color:#9aa6b8;font-size:12.5px;padding-top:4px">Reading the book&hellip;</div></div>' : '';
-
-  const chips = ['What renewals are coming up?','Who is behind on payment?','Open claims','Any cross-sell gaps?','Commission by carrier','What is leaking in campaigns?','How is the book doing?']
-    .map(c => '<button class="btn ghost sm" style="font-size:11px" onclick="ignSend(' + JSON.stringify(c).replace(/"/g,'&quot;') + ')">' + c + '</button>').join('');
-
-  const props = IGN_PROPOSALS.map(p => {
-    const done = p.status !== 'pending';
-    return '<div style="border:1px solid ' + (done ? '#D8E1EE' : '#D8E1EE') + ';border-radius:10px;padding:9px 11px;margin-bottom:8px;background:' + (done ? '#FFFFFF' : '#FFFFFF') + '">'
-      + '<div style="display:flex;justify-content:space-between;gap:6px;align-items:flex-start"><b style="font-size:11.8px;line-height:1.3">' + p.title + '</b><span class="chip ' + (p.status === 'pending' ? 'n' : 'g') + '" style="font-size:9px;flex:none">' + p.status + '</span></div>'
-      + '<div style="font-size:10px;color:#9aa6b8;margin:3px 0 5px">' + p.type + ' &middot; ' + p.ts + '</div>'
-      + '<div style="font-size:11px;line-height:1.4;color:#C6D2E3">' + p.detail + '</div>'
-      + (done ? '' : '<div style="display:flex;gap:6px;margin-top:7px"><button class="btn blue sm" style="font-size:11px" onclick="ignApprove(\'' + p.id + '\')">Approve</button><button class="btn ghost sm" style="font-size:11px" onclick="ignReject(\'' + p.id + '\')">Reject</button></div>')
-      + '</div>';
-  }).join('') || '<div style="font-size:11.5px;color:#9aa6b8">Nothing waiting on you.</div>';
-
-  const audit = IGN_AUDIT.slice(0,7).map(a => '<div style="display:flex;gap:8px;padding:5px 0;border-bottom:1px solid #FFFFFF;font-size:11px">'
-    + '<span style="color:#9a9498;flex:none">' + a.ts + '</span><span style="flex:1;color:#3A4A61">' + a.what + '</span>'
-    + '<span class="chip ' + (/awaiting/.test(a.result) ? 'n' : 'g') + '" style="font-size:8.5px;flex:none">' + a.result + '</span></div>').join('');
-
-  const sops = IGN_SOPS.map(s => '<div style="padding:5px 0;border-bottom:1px solid #FFFFFF"><b style="font-size:11px">' + s[0] + '</b><div style="font-size:10.5px;color:#9aa6b8;line-height:1.4">' + s[1] + '</div></div>').join('');
-
-  el.innerHTML = '<div class="cards">' + cards + '</div>'
-    + '<div style="display:grid;grid-template-columns:1.72fr 1fr;gap:14px;align-items:start">'
-    + '<div class="panel" style="display:flex;flex-direction:column;min-height:560px">'
-      + '<div class="head"><h2>Ignite AI</h2><div class="spacer"></div><span class="chip g">connected to Cardinal\u2019s book</span></div>'
-      + '<div class="body" style="flex:1;display:flex;flex-direction:column;padding:16px 18px">'
-        + '<div id="ignThread" style="flex:1;overflow:auto;max-height:430px;padding-right:6px">' + thread + typing + '</div>'
-        + '<div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap">' + chips + '</div>'
-        + '<div style="margin-top:10px;display:flex;gap:8px;align-items:center;border:1.5px solid #D8E1EE;border-radius:14px;padding:7px 8px 7px 14px;background:#FFFFFF">'
-          + '<input id="ignInput" placeholder="Ask Ignite anything about the book" style="flex:1;border:0;outline:0;font-size:13px;background:transparent" onkeydown="if(event.key===\'Enter\')ignSend()">'
-          + '<button class="btn ghost sm" id="ignMic" title="Speak your command" onclick="voiceToggle(\'ignMic\',\'ignInput\',\'ignSend\')" style="border-radius:10px;font-size:15px;line-height:1">&#127908;</button>'
-          + '<button class="btn blue" style="border-radius:10px" onclick="ignSend()">Send</button>'
-        + '</div>'
-        + '<div style="font-size:10px;color:#9a9498;margin-top:6px">Anything touching a client, a carrier or money waits for your approval. Nothing sends on its own.</div>'
-      + '</div>'
-    + '</div>'
-    + '<div style="display:flex;flex-direction:column;gap:12px">'
-      + '<div class="panel"><div class="head"><h2>Approval queue</h2><div class="spacer"></div><span class="chip n">' + pend.length + '</span></div><div class="body">' + props + '</div></div>'
-      + '<div class="panel"><div class="head"><h2>Activity log</h2><div class="spacer"></div><span class="chip n">who, what, result</span></div><div class="body">' + audit + '</div></div>'
-      + '<div class="panel"><div class="head"><h2>Cardinal SOPs</h2><div class="spacer"></div><span class="chip n">private</span></div><div class="body">' + sops + '</div></div>'
-    + '</div>'
-    + '</div>';
-  const box = document.getElementById('ignThread');
-  if (box) box.scrollTop = box.scrollHeight;
+function voiceSendNow(){
+  if(!VOICE_CTX) return;
+  var inp=document.getElementById(VOICE_CTX.inputId);
+  if(inp) inp.value=VOICE_TEXT;
+  VOICE_STATE='idle'; voiceRender();
+  var fn=window[VOICE_CTX.sendName];
+  if(typeof fn==='function'){ fn(); }
 }
 
-let IGW_SEEN={}, IGW_TIP_T=null;
-const IGW_CTX={dash:'Dashboard',clients:'Clients',policies:'Policies',leads:'Leads',quotes:'Quotes',claims:'Claims',tasks:'Tasks',campaigns:'Campaigns',growth:'Growth',capture:'Capture',ignite:'Ignite AI',arch:'Architecture',email:'Email',messages:'Messages',team:'Team',security:'Security',access:'Users',brand:'Projections',sync:'Data sync'};
-const IGW_SUG={dash:['What needs me today?','Book summary'],clients:['Who is behind on payment?','Coverage gaps'],policies:['Renewals coming up','Commission by carrier'],leads:['Which leads are stale?','Draft a follow-up'],quotes:['Quotes waiting on a decision','Market results'],claims:['Open claims','Claims by adjuster'],tasks:["What's due today?",'Missing documents'],campaigns:['Campaign leaks','Cost per booked'],capture:['Where did leads come from?','Reviews this month'],arch:['Mirror status','Epic certification stage']};
 function igwView(){const el=document.querySelector('.view.on');return el?el.id.replace('v-',''):'dash';}
 function igwBuild(){
   if(document.getElementById('igw'))return;
@@ -3703,7 +3688,7 @@ function igwBuild(){
   btn.innerHTML='<span class="mk">\u2726</span><span>Ignite AI</span><span id="igwBadge" style="display:none">0</span>';
   btn.onclick=igwOpen;document.body.appendChild(btn);
   const w=document.createElement('div');w.id='igw';
-  w.innerHTML='<div class="hd"><span class="mk">\u2726</span><b>Ignite AI</b><span class="ctx" id="igwCtx">Dashboard</span><button class="x" onclick="igwClose()">\u00d7</button></div><div class="th" id="igwTh"></div><div class="chips" id="igwChips"></div><div class="ft"><input id="igwIn" placeholder="Ask about a client, a renewal, a claim..." onkeydown="if(event.key===\'Enter\')igwSend()"><button onclick="igwSend()">Send</button></div><div class="bar" id="igwBar"></div>';
+  w.innerHTML='<div class="hd"><span class="mk">\u2726</span><b>Ignite AI</b><span class="ctx" id="igwCtx">Dashboard</span><button class="x" onclick="igwClose()">\u00d7</button></div><div class="th" id="igwTh"></div><div class="chips" id="igwChips"></div><div class="ft"><input id="igwIn" placeholder="Ask about a client, a renewal, a claim..." onkeydown="if(event.key===\'Enter\')igwSend()"><button id="igwMic" title="Speak your command" onclick="voiceToggle(\'igwMic\',\'igwIn\',\'igwSend\')" style="font-size:15px;line-height:1">&#127908;</button><button onclick="igwSend()">Send</button></div><div class="bar" id="igwBar"></div>';
   document.body.appendChild(w);
   renderIgw();
 }
@@ -4513,7 +4498,9 @@ function perfRow(p){
     twelve:twelve,pol12:p.mon.reduce((s,v)=>s+polCount(v),0),comm:comm,paid:paid,pending:comm-paid,rate:p.rate};
 }
 function prodModal(n){
-  const p=perfOf(n),r=perfRow(p);
+  const p=perfOf(n);
+  if(!p||!p.mon||!p.mon.length){ shellModal(n+' production and commission','No producer results on file yet','<div style="font-size:13px;color:var(--muted)">Commission and production records arrive from Epic. Nothing is stored for this producer yet.</div>'); return; }
+  const r=perfRow(p);
   const rows=p.mon.map((v,i)=>'<tr><td>'+MONTHS[i]+' 2026</td><td class="num">'+polCount(v)+'</td><td class="num">'+money(v)+'</td><td class="num">'+money(Math.round(v*p.rate))+'</td></tr>').join('');
   shellModal(n+' production and commission',r.role+' · goal '+money(r.goal)+' a month in new premium',
     '<div class="grid2">'
@@ -4554,9 +4541,13 @@ function renderTeam(){
   renderTeamCalls();
 }
 function renderMyProd(){
-  const p=perfOf('Andrew W.'),r=perfRow(p);
+  const p=perfOf('Andrew W.'),r=(p&&p.mon&&p.mon.length)?perfRow(p):null;
   const el=document.getElementById('myProdKpis');
   if(!el) return;
+  if(!r){ el.innerHTML='<div class="card"><div class="lab">My production</div><div class="val">&mdash;</div><div class="meta">No producer results on file yet. They appear once Epic returns commission records.</div></div>';
+    const b0=document.getElementById('myProdBar'); if(b0) b0.innerHTML='';
+    const r0=document.getElementById('myProdMonths'); if(r0) r0.innerHTML='';
+    return; }
   el.innerHTML=[
     ['My monthly goal',money(r.goal),r.pct+'% attained',''],
     ['Written this month',money(r.mtd),r.polMTD+' policies','up'],

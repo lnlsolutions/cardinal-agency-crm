@@ -2965,54 +2965,98 @@ function aiSaveGroq(){
   }).catch(function(){ say('Could not reach the server.','#B42318'); });
 }
 
-/* ================= Voice commands: speak to the office manager ================= */
+/* ================= Voice commands: record, stop, review, send ================= */
 var VOICE_API='https://superagent-c4c9cb88.base44.app/functions/cardinalVoice';
-var VOICE_REC=null, VOICE_CHUNKS=[], VOICE_BTN=null, VOICE_T0=0;
+var VOICE_REC=null, VOICE_CHUNKS=[], VOICE_T0=0, VOICE_CTX=null, VOICE_TICK=null, VOICE_STATE='idle', VOICE_TEXT='', VOICE_ERR='';
 function voiceMime(){
   if(!window.MediaRecorder) return '';
   var c=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'];
   for(var i=0;i<c.length;i++){ if(MediaRecorder.isTypeSupported(c[i])) return c[i]; }
   return '';
 }
-function voiceLabel(btn,txt,busy){
-  if(!btn) return;
-  if(!btn.getAttribute('data-lbl')) btn.setAttribute('data-lbl',btn.innerHTML);
-  btn.innerHTML=txt;
-  btn.style.background=busy?'#FEE4E2':'';
-  btn.style.borderColor=busy?'#F97066':'';
+function voiceBar(){
+  if(!VOICE_CTX) return null;
+  var inp=document.getElementById(VOICE_CTX.inputId); if(!inp) return null;
+  var row=inp.parentNode, bar=document.getElementById('voiceBar');
+  if(!bar){
+    bar=document.createElement('div'); bar.id='voiceBar';
+    bar.style.cssText='position:absolute;left:0;right:0;bottom:calc(100% + 8px);background:#fff;border:1px solid #E2E8F1;border-radius:12px;box-shadow:0 12px 30px rgba(16,24,38,.16);padding:11px 12px;font:12.5px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;color:#101826;z-index:70;display:none';
+    if(getComputedStyle(row).position==='static') row.style.position='relative';
+    row.appendChild(bar);
+  }
+  return bar;
+}
+function voiceRender(){
+  if(!VOICE_CTX) return;
+  var mb=document.getElementById(VOICE_CTX.btnId);
+  if(mb){
+    if(VOICE_STATE==='rec'){ mb.innerHTML='&#9632;'; mb.title='Stop recording'; mb.style.background='#FEE4E2'; mb.style.borderColor='#F97066'; }
+    else { mb.innerHTML='&#127908;'; mb.title='Speak your command'; mb.style.background=''; mb.style.borderColor=''; }
+  }
+  var bar=voiceBar(); if(!bar) return;
+  var btn='border:0;border-radius:8px;padding:7px 12px;font:600 12.5px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;cursor:pointer';
+  if(VOICE_STATE==='idle'){ bar.style.display='none'; bar.innerHTML=''; return; }
+  bar.style.display='block';
+  var secs=Math.max(0,Math.round((Date.now()-VOICE_T0)/1000));
+  if(VOICE_STATE==='rec'){
+    bar.innerHTML='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">'
+      +'<span style="display:inline-flex;align-items:center;gap:7px;font-weight:700;color:#B42318"><span style="width:9px;height:9px;border-radius:50%;background:#E04F3A;display:inline-block"></span>Recording '+secs+'s</span>'
+      +'<span style="color:#6B7A90;flex:1;min-width:110px">Speak, then press Stop.</span>'
+      +'<button onclick="voiceStop()" style="'+btn+';background:#B42318;color:#fff">&#9632; Stop</button>'
+      +'<button onclick="voiceCancel()" style="'+btn+';background:#F2F5F9;color:#3D4C63">Cancel</button></div>';
+  } else if(VOICE_STATE==='busy'){
+    bar.innerHTML='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b>Listening back&hellip;</b><span style="color:#6B7A90">turning your voice into text</span></div>';
+  } else if(VOICE_STATE==='ready'){
+    var t=(VOICE_TEXT||'').trim();
+    bar.innerHTML='<div style="font-weight:700;margin-bottom:5px">Here is what I heard</div>'
+      +'<div style="color:#3D4C63;line-height:1.45;margin-bottom:9px;max-height:92px;overflow:auto">'+(t?t.replace(/</g,'&lt;'):'(nothing heard, try again)')+'</div>'
+      +'<div style="display:flex;gap:8px;flex-wrap:wrap">'
+      +'<button onclick="voiceSendNow()" style="'+btn+';background:#1E63F5;color:#fff">Send to chat &#10148;</button>'
+      +'<button onclick="voiceStartAgain()" style="'+btn+';background:#F2F5F9;color:#3D4C63">Record again</button>'
+      +'<button onclick="voiceCancel()" style="'+btn+';background:#fff;color:#6B7A90;border:1px solid #E2E8F1">Dismiss</button></div>';
+  } else if(VOICE_STATE==='err'){
+    bar.innerHTML='<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="color:#B42318;font-weight:600;flex:1">'+VOICE_ERR+'</span>'
+      +'<button onclick="voiceStartAgain()" style="'+btn+';background:#1E63F5;color:#fff">Try again</button>'
+      +'<button onclick="voiceCancel()" style="'+btn+';background:#F2F5F9;color:#3D4C63">Dismiss</button></div>';
+  }
 }
 function voiceToggle(btnId,inputId,sendName){
-  var btn=document.getElementById(btnId);
-  if(VOICE_REC && VOICE_REC.state==='recording'){ VOICE_REC.stop(); return; }
+  VOICE_CTX={btnId:btnId,inputId:inputId,sendName:sendName};
+  if(VOICE_STATE==='rec'){ voiceStop(); return; }
+  voiceStart();
+}
+function voiceStart(){
+  if(!VOICE_CTX) return;
   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-    alert('This browser cannot record. Open the dashboard in Safari or Chrome on a phone or computer.'); return;
-  }
-  if(location.protocol!=='https:' && location.hostname!=='localhost'){
-    alert('Voice needs the secure page. Open it at https://lnlsolutions.github.io/cardinal-agency-crm/'); return;
+    VOICE_STATE='err'; VOICE_ERR='This browser cannot record audio. Open the dashboard in Chrome or Safari.'; voiceRender(); return;
   }
   var mime=voiceMime();
   navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}).then(function(stream){
-    VOICE_CHUNKS=[]; VOICE_BTN=btn;
+    VOICE_CHUNKS=[];
     var opts=mime?{mimeType:mime}:undefined;
     try{ VOICE_REC=new MediaRecorder(stream,opts); }catch(e){ VOICE_REC=new MediaRecorder(stream); }
-    VOICE_T0=Date.now();
+    VOICE_T0=Date.now(); VOICE_STATE='rec'; VOICE_TEXT=''; VOICE_ERR='';
     VOICE_REC.ondataavailable=function(e){ if(e.data && e.data.size) VOICE_CHUNKS.push(e.data); };
     VOICE_REC.onstop=function(){
       stream.getTracks().forEach(function(t){ t.stop(); });
+      clearInterval(VOICE_TICK);
       var ms=Date.now()-VOICE_T0;
       var blob=new Blob(VOICE_CHUNKS,{type:(VOICE_REC.mimeType||mime||'audio/webm')});
-      voiceLabel(VOICE_BTN,'Sending…',true);
-      voiceSend(blob,inputId,sendName,Math.round(ms/1000));
+      VOICE_STATE='busy'; voiceRender();
+      voiceTranscribe(blob,Math.round(ms/1000));
     };
-    VOICE_REC.start();
-    voiceLabel(btn,'Stop',true);
-    if(ms=0){}
+    VOICE_REC.start(); voiceRender();
+    clearInterval(VOICE_TICK); VOICE_TICK=setInterval(voiceRender,500);
   }).catch(function(e){
-    var why=(e&&e.name==='NotAllowedError')?'The mic is blocked. Allow microphone access for this page, then tap again.':('Could not start the mic: '+((e&&e.message)||e));
-    alert(why);
+    VOICE_STATE='err';
+    VOICE_ERR=(e&&e.name==='NotAllowedError')?'The mic is blocked. Allow microphone access for this page, then try again.':('Could not start the mic: '+((e&&e.message)||e));
+    voiceRender();
   });
 }
-function voiceSend(blob,inputId,sendName,secs){
+function voiceStop(){ try{ if(VOICE_REC && VOICE_REC.state==='recording') VOICE_REC.stop(); }catch(e){} }
+function voiceCancel(){ try{ if(VOICE_REC && VOICE_REC.state==='recording') VOICE_REC.stop(); }catch(e){} clearInterval(VOICE_TICK); VOICE_STATE='idle'; VOICE_TEXT=''; voiceRender(); }
+function voiceStartAgain(){ voiceCancel(); setTimeout(voiceStart,120); }
+function voiceTranscribe(blob,secs){
   var fr=new FileReader();
   fr.onload=function(){
     var b64=String(fr.result||'').split(',')[1]||'';
@@ -3021,16 +3065,22 @@ function voiceSend(blob,inputId,sendName,secs){
       body:JSON.stringify({action:'transcribe',token:tok,audio:b64,mime:blob.type||'audio/webm',seconds:secs})})
       .then(function(r){ return r.json(); })
       .then(function(j){
-        voiceLabel(VOICE_BTN,null,false);
-        if(!j || !j.ok){ alert((j&&j.error)||'Could not hear that. Try again.'); return; }
-        var inp=document.getElementById(inputId);
-        if(inp){ inp.value=j.text; }
-        var fn=window[sendName];
-        if(typeof fn==='function'){ fn(); }
+        if(!j || !j.ok){ VOICE_STATE='err'; VOICE_ERR=(j&&j.error)||'Could not hear that. Try again.'; voiceRender(); return; }
+        VOICE_TEXT=(j.text||'').trim();
+        VOICE_STATE='ready'; voiceRender();
+        var inp=document.getElementById(VOICE_CTX.inputId); if(inp){ inp.value=VOICE_TEXT; }
       })
-      .catch(function(){ voiceLabel(VOICE_BTN,null,false); alert('Could not reach the voice service.'); });
+      .catch(function(){ VOICE_STATE='err'; VOICE_ERR='Could not reach the voice service.'; voiceRender(); });
   };
   fr.readAsDataURL(blob);
+}
+function voiceSendNow(){
+  if(!VOICE_CTX) return;
+  var inp=document.getElementById(VOICE_CTX.inputId);
+  if(inp) inp.value=VOICE_TEXT;
+  VOICE_STATE='idle'; voiceRender();
+  var fn=window[VOICE_CTX.sendName];
+  if(typeof fn==='function'){ fn(); }
 }
 
 function renderIgnite(){
