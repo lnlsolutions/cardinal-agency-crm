@@ -5254,7 +5254,7 @@ function renderTeam(){
   const tPrem=rows.reduce((s,r)=>s+r.mtd,0),tGoal=rows.reduce((s,r)=>s+r.goal,0);
   const tPol=rows.reduce((s,r)=>s+r.polMTD,0),tComm=rows.reduce((s,r)=>s+r.comm,0),t12=rows.reduce((s,r)=>s+r.twelve,0);
   document.getElementById('teamKpis').innerHTML=[
-    ['Team written, this month',money(tPrem),Math.round(tPrem/tGoal*100)+'% of '+money(tGoal)+' goal',''],
+    ['Team written, this month',money(tPrem),(tGoal?Math.round(tPrem/tGoal*100)+'% of '+money(tGoal)+' goal':'no goal set yet'),''],
     ['Policies written, this month',tPol,'across '+rows.length+' people',''],
     ['Generated, 12 months',money(t12),'written premium','up'],
     ['Commission earned, 12 months',money(tComm),'paid and pending','up']
@@ -5941,11 +5941,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       throw new Error(d.error||'Could not load the Epic book');
     }
     var cl=d.clients||[], po=d.policies||[];
+function _str(v){
+  if(v===null||v===undefined)return '';
+  if(typeof v==='string')return v;
+  if(typeof v==='number'||typeof v==='boolean')return String(v);
+  if(Array.isArray(v))return v.map(_str).filter(Boolean).join(', ');
+  if(typeof v==='object'){ for(const k of ['address','email','value','name','text','displayName']) if(typeof v[k]==='string'&&v[k]) return v[k]; return ''; }
+  return '';
+}
     CLIENTS.length=0;
     cl.forEach(function(c){
-      CLIENTS.push({id:c.client_key||c.epic_id,name:c.name||'Unnamed',type:'household',
-        city:c.city||'',state:c.state||'',zip:c.zip||'',street:c.address||'',since:'',owner:'John C.',
-        touch:0,tag:'',email:c.email||'',phone:c.phone||'',dob:'',
+      CLIENTS.push({id:c.client_key||c.epic_id,name:_str(c.name)||'Unnamed',type:'household',
+        city:_str(c.city),state:_str(c.state),zip:_str(c.zip),street:_str(c.address),since:'',owner:'John C.',
+        touch:0,tag:'',email:_str(c.email),phone:_str(c.phone),dob:'',
         epic:c.epic_id||'',premTotal:c.premium_total||0,polCount:c.policy_count||0});
     });
     POLICIES.length=0;
