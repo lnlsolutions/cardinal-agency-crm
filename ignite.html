@@ -5283,7 +5283,7 @@ function renderTeamCalls(){
 function renderMyCalls(){
   const el=document.getElementById('myCallKpis'); if(!el) return;
   const p=perfOf('Andrew W.'),pct=(p&&(p.out+p.inn))?Math.round(p.conn/(p.out+p.inn)*100):0;
-  el.innerHTML=[['Calls out',p.out,'this month',''],['Calls in',p.inn,'direct to my line',''],['Connected',pct+'%',p.conn+' of '+(p.out+p.inn),'up'],['Open follow-ups',p.fu,'after calls','']]
+  el.innerHTML=[['Calls out',p?p.out:'-','this month',''],['Calls in',p?p.inn:'-','direct to my line',''],['Connected',pct+'%',p?p.conn+' of '+(p.out+p.inn):'no dials on file','up'],['Open follow-ups',p?p.fu:'-','after calls','']]
     .map(k=>'<div class="card"><div class="lab">'+k[0]+'</div><div class="val">'+k[1]+'</div><div class="meta">'+k[2]+'</div></div>').join('');
   const rows=document.getElementById('myCallBody');
   if(rows) rows.innerHTML=(CALL_LOG['Andrew W.']||[]).map(c=>'<tr><td>'+c[0]+'</td><td><span class="chip '+(c[1]==='In'?'n':'g')+'">'+c[1]+'</span></td><td>'+c[2]+'</td><td>'+c[3]+'</td><td class="num">'+c[4]+'</td><td>'+c[5]+'</td></tr>').join('');
