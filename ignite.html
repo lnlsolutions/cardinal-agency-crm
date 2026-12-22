@@ -2670,7 +2670,7 @@ var IGN_TABS={
  claims:'Claims: open, under review, closed. Buttons: All, Open, Under review, Closed, New claim',
  payments:'Payments: who owes what, from the real book. Buttons: All, Due 30 days, Renewal 90, Lapsed, Active, Send secure payment link',
  commissions:'Commissions: carrier statements. Buttons: All, Variance, Reconciled, Paid',
- tasks:'Tasks: follow-ups and owners. Button: New task',
+ tasks:'Tasks: the team task board. Top panel Assign work (title, assign to John/Andrew/Kelsey, type Task or Call back or Approval or Reminder, priority, client, phone, due date, Assign it). Below it Team work with Done, Note and Reopen on every task, then Recently done',
  email:'Email: the signed-in person\'s Outlook. Buttons: Sync, AI queue, Compose, Templates',
  messages:'Messages: internal team chat',
  calls:'Calls and texts: Lightspeed. Buttons: Sync now, Template, Send',
@@ -2678,6 +2678,7 @@ var IGN_TABS={
  growth:'Growth: ad spend, cost per lead, bound, close rate. Needs Meta or Google connected',
  sync:'Data sync: Epic pull status. Buttons: Pull now, Field mapping, Export book',
  security:'Security: controls and counts from the real book. Button: Export CSV',
+ chat:'Team chat: the internal message thread shared by John, Andrew and Kelsey. Type a message and press Send, quick chips for Call back needed and Needs your approval, the Assigned to me list with Done, and the Assign work form',
  access:'Users: John, Andrew, Kelsey and the Connections and keys panel (Kelsey only)',
  team:'Team performance: calls and who can see what',
  capture:'Capture and reputation: reviews and referral requests',
@@ -2710,6 +2711,7 @@ function ignDashFeed(){
     mail:{ inbox:(typeof MAIL_SEED!=='undefined'?MAIL_SEED:[]).slice(0,25).map(function(m){ return [m.from,m.email||'',m.subject,m.time||'',m.unread?'unread':'']; }),
            sent:(typeof MAILSENT!=='undefined'?MAILSENT:[]).slice(0,15).map(function(m){ return [m.to,m.subject,m.time||'']; }) },
     connections_live:(LIVE_FACTS&&LIVE_FACTS.conns||[]).map(function(c){ return c.provider; }),
+    team:(function(){ try{ return (window.igTeam&&window.igTeam.snapshot)?window.igTeam.snapshot():null; }catch(e){ return null; } })(),
     tabs:IGN_TABS
   };
   return feed;
@@ -2745,6 +2747,18 @@ function ignSend(preset){
     } else if (d.action === 'open') {
       IGN_CHAT.push({ r: 'a', t: say });
       try{ if(d.view && typeof go==='function') go(d.view); }catch(e){}
+    } else if (d.action === 'chat') {
+      IGN_CHAT.push({ r: 'a', t: say });
+      toast('Posted to Team chat');
+      try{ if(window.igTeam && window.igTeam.refresh) window.igTeam.refresh(); }catch(e){}
+    } else if (d.action === 'task') {
+      IGN_CHAT.push({ r: 'a', t: say });
+      toast('Task assigned');
+      try{ if(window.igTeam && window.igTeam.refresh) window.igTeam.refresh(); }catch(e){}
+    } else if (d.action === 'done') {
+      IGN_CHAT.push({ r: 'a', t: say });
+      toast('Task closed');
+      try{ if(window.igTeam && window.igTeam.refresh) window.igTeam.refresh(); }catch(e){}
     } else if (d.action === 'text') {
       if (d.pending) ignPendingSet(d.pending);
       IGN_CHAT.push({ r: 'a', t: say + (d.text_body ? '\n\n' + d.text_body : '') });
@@ -6673,5 +6687,5 @@ else{setTimeout(function(){if(window.paintUser)window.paintUser();},300);}
   window.paintUser=function(){ try{ _p&&_p(); }catch(e){} try{ apply(); }catch(e){} };
 })();
 </script>
-<script src="team.js?v=2" defer></script>
+<script src="team.js?v=3" defer></script>
 </body></html>

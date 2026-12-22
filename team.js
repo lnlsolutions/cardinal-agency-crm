@@ -592,6 +592,41 @@
         el('cfTitle').focus();
       }, 250);
     },
-    refresh: function () { poll(true); }
+    refresh: function () { poll(true); },
+    post: function (text, cb) {
+      var body = String(text || '').trim(); if (!body) { if (cb) cb({ ok: false }); return; }
+      api('chat_send', { body: body }, function (d) { poll(true); if (cb) cb(d || {}); });
+    },
+    assignNow: function (pre, cb) {
+      var who = pre && pre.who ? pre.who : '';
+      var person = teamList().filter(function (p) {
+        return p.e.toLowerCase() === String(who).toLowerCase()
+          || p.n.toLowerCase() === String(who).toLowerCase()
+          || p.n.toLowerCase().split(' ')[0] === String(who).toLowerCase();
+      })[0];
+      api('task_create', {
+        title: (pre && pre.title) || '',
+        detail: (pre && pre.detail) || '',
+        assignee_email: person ? person.e : (pre && pre.assignee_email) || myEmail(),
+        assignee_name: person ? person.n : (pre && pre.assignee_name) || '',
+        kind: (pre && pre.kind) || 'Task',
+        priority: (pre && pre.priority) || 'Normal',
+        client_name: (pre && pre.client) || '',
+        phone: (pre && pre.phone) || '',
+        due_at: (pre && pre.due) || ''
+      }, function (d) { poll(true); if (cb) cb(d || {}); });
+    },
+    done: function (id, cb) {
+      if (!id) { if (cb) cb({ ok: false }); return; }
+      api('task_update', { id: id, status: 'Done' }, function (d) { poll(true); if (cb) cb(d || {}); });
+    },
+    snapshot: function () {
+      return {
+        me: { email: myEmail(), name: (me().name || '') },
+        unread: S.unread,
+        chat: S.chat.slice(-15).map(function (m) { return [m.sender_name || m.sender_email, String(m.body || '').slice(0, 200), String(m.sent_at || '').slice(0, 16)]; }),
+        tasks: S.tasks.slice(0, 40).map(function (t) { return [t.title, t.assignee_name || t.assignee_email, t.kind, t.status, t.priority, t.due_at, t.client_name, t.phone, t.id]; })
+      };
+    }
   };
 })();
