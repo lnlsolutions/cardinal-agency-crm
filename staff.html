@@ -3679,6 +3679,71 @@ function voiceSendNow(){
   if(typeof fn==='function'){ fn(); }
 }
 
+function renderIgnite(){
+  const el = document.getElementById('ignShell'); if (!el) return;
+  const pend = IGN_PROPOSALS.filter(p => p.status === 'pending');
+  const cards = [
+    ['Waiting on you', pend.length, 'approvals before anything sends', ''],
+    ['Actions logged today', IGN_AUDIT.length, 'every one attributable', 'up'],
+    ['Records in reach', CLIENTS.length + ' / ' + POLICIES.length, 'accounts / policies', ''],
+    ['Admin minutes saved', IGN_SAVED, 'today, and climbing', 'up']
+  ].map(c => '<div class="card"><div class="lab">' + c[0] + '</div><div class="val">' + c[1] + '</div><div class="delta ' + c[3] + '">' + c[2] + '</div></div>').join('');
+
+  const thread = IGN_CHAT.map(m => {
+    if (m.r === 'u') return '<div style="display:flex;justify-content:flex-end;margin:0 0 14px"><div style="max-width:78%;background:#1f2430;color:#fff;border-radius:14px 14px 4px 14px;padding:10px 14px;font-size:12.8px;line-height:1.5;white-space:pre-wrap">' + m.t.replace(/</g,'&lt;') + '</div></div>';
+    return '<div style="display:flex;gap:10px;margin:0 0 16px"><div style="flex:none;width:26px;height:26px;border-radius:50%;background:#E0A33A;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px">&#10022;</div>'
+      + '<div style="max-width:82%;font-size:12.9px;line-height:1.6;white-space:pre-wrap;color:#101826">' + m.t.replace(/</g,'&lt;') + '</div></div>';
+  }).join('');
+
+  const typing = IGN_TYPING ? '<div style="display:flex;gap:10px;margin:0 0 16px"><div style="flex:none;width:26px;height:26px;border-radius:50%;background:#E0A33A;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px">&#10022;</div><div style="color:#9aa6b8;font-size:12.5px;padding-top:4px">Reading the book&hellip;</div></div>' : '';
+
+  const chips = ['What renewals are coming up?','Who is behind on payment?','Open claims','Any cross-sell gaps?','Commission by carrier','What is leaking in campaigns?','How is the book doing?']
+    .map(c => '<button class="btn ghost sm" style="font-size:11px" onclick="ignSend(' + JSON.stringify(c).replace(/"/g,'&quot;') + ')">' + c + '</button>').join('');
+
+  const props = IGN_PROPOSALS.map(p => {
+    const done = p.status !== 'pending';
+    return '<div style="border:1px solid ' + (done ? '#D8E1EE' : '#D8E1EE') + ';border-radius:10px;padding:9px 11px;margin-bottom:8px;background:' + (done ? '#FFFFFF' : '#FFFFFF') + '">'
+      + '<div style="display:flex;justify-content:space-between;gap:6px;align-items:flex-start"><b style="font-size:11.8px;line-height:1.3">' + p.title + '</b><span class="chip ' + (p.status === 'pending' ? 'n' : 'g') + '" style="font-size:9px;flex:none">' + p.status + '</span></div>'
+      + '<div style="font-size:10px;color:#9aa6b8;margin:3px 0 5px">' + p.type + ' &middot; ' + p.ts + '</div>'
+      + '<div style="font-size:11px;line-height:1.4;color:#C6D2E3">' + p.detail + '</div>'
+      + (done ? '' : '<div style="display:flex;gap:6px;margin-top:7px"><button class="btn blue sm" style="font-size:11px" onclick="ignApprove(\'' + p.id + '\')">Approve</button><button class="btn ghost sm" style="font-size:11px" onclick="ignReject(\'' + p.id + '\')">Reject</button></div>')
+      + '</div>';
+  }).join('') || '<div style="font-size:11.5px;color:#9aa6b8">Nothing waiting on you.</div>';
+
+  const audit = IGN_AUDIT.slice(0,7).map(a => '<div style="display:flex;gap:8px;padding:5px 0;border-bottom:1px solid #FFFFFF;font-size:11px">'
+    + '<span style="color:#9a9498;flex:none">' + a.ts + '</span><span style="flex:1;color:#3A4A61">' + a.what + '</span>'
+    + '<span class="chip ' + (/awaiting/.test(a.result) ? 'n' : 'g') + '" style="font-size:8.5px;flex:none">' + a.result + '</span></div>').join('');
+
+  const sops = IGN_SOPS.map(s => '<div style="padding:5px 0;border-bottom:1px solid #FFFFFF"><b style="font-size:11px">' + s[0] + '</b><div style="font-size:10.5px;color:#9aa6b8;line-height:1.4">' + s[1] + '</div></div>').join('');
+
+  el.innerHTML = '<div class="cards">' + cards + '</div>'
+    + '<div style="display:grid;grid-template-columns:1.72fr 1fr;gap:14px;align-items:start">'
+    + '<div class="panel" style="display:flex;flex-direction:column;min-height:560px">'
+      + '<div class="head"><h2>Ignite AI</h2><div class="spacer"></div><span class="chip g">connected to Cardinal\u2019s book</span></div>'
+      + '<div class="body" style="flex:1;display:flex;flex-direction:column;padding:16px 18px">'
+        + '<div id="ignThread" style="flex:1;overflow:auto;max-height:430px;padding-right:6px">' + thread + typing + '</div>'
+        + '<div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap">' + chips + '</div>'
+        + '<div style="margin-top:10px;display:flex;gap:8px;align-items:center;border:1.5px solid #D8E1EE;border-radius:14px;padding:7px 8px 7px 14px;background:#FFFFFF">'
+          + '<input id="ignInput" placeholder="Ask Ignite anything about the book" style="flex:1;border:0;outline:0;font-size:13px;background:transparent" onkeydown="if(event.key===\'Enter\')ignSend()">'
+          + '<button class="btn ghost sm" id="ignMic" title="Speak your command" onclick="voiceToggle(\'ignMic\',\'ignInput\',\'ignSend\')" style="border-radius:10px;font-size:15px;line-height:1">&#127908;</button>'
+          + '<button class="btn blue" style="border-radius:10px" onclick="ignSend()">Send</button>'
+        + '</div>'
+        + '<div style="font-size:10px;color:#9a9498;margin-top:6px">Anything touching a client, a carrier or money waits for your approval. Nothing sends on its own.</div>'
+      + '</div>'
+    + '</div>'
+    + '<div style="display:flex;flex-direction:column;gap:12px">'
+      + '<div class="panel"><div class="head"><h2>Approval queue</h2><div class="spacer"></div><span class="chip n">' + pend.length + '</span></div><div class="body">' + props + '</div></div>'
+      + '<div class="panel"><div class="head"><h2>Activity log</h2><div class="spacer"></div><span class="chip n">who, what, result</span></div><div class="body">' + audit + '</div></div>'
+      + '<div class="panel"><div class="head"><h2>Cardinal SOPs</h2><div class="spacer"></div><span class="chip n">private</span></div><div class="body">' + sops + '</div></div>'
+    + '</div>'
+    + '</div>';
+  const box = document.getElementById('ignThread');
+  if (box) box.scrollTop = box.scrollHeight;
+}
+
+let IGW_SEEN={}, IGW_TIP_T=null;
+const IGW_CTX={dash:'Dashboard',clients:'Clients',policies:'Policies',leads:'Leads',quotes:'Quotes',claims:'Claims',tasks:'Tasks',campaigns:'Campaigns',growth:'Growth',capture:'Capture',ignite:'Ignite AI',arch:'Architecture',email:'Email',messages:'Messages',team:'Team',security:'Security',access:'Users',brand:'Projections',sync:'Data sync'};
+const IGW_SUG={dash:['What needs me today?','Book summary'],clients:['Who is behind on payment?','Coverage gaps'],policies:['Renewals coming up','Commission by carrier'],leads:['Which leads are stale?','Draft a follow-up'],quotes:['Quotes waiting on a decision','Market results'],claims:['Open claims','Claims by adjuster'],tasks:["What's due today?",'Missing documents'],campaigns:['Campaign leaks','Cost per booked'],capture:['Where did leads come from?','Reviews this month'],arch:['Mirror status','Epic certification stage']};
 function igwView(){const el=document.querySelector('.view.on');return el?el.id.replace('v-',''):'dash';}
 function igwBuild(){
   if(document.getElementById('igw'))return;
