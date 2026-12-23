@@ -6843,4 +6843,56 @@ html.gm #nav button[data-it="1"]{display:flex !important}
   .app{padding-left:206px}
 }
 </style>
+<style>
+/* icon rail: real icons, bright enough to read on the navy rail */
+#nav button .ic{color:#E4EDF9 !important;display:flex;align-items:center;justify-content:center}
+#nav button .ic svg{width:23px;height:23px;display:block}
+#nav button:hover .ic{color:#FFFFFF !important}
+#nav button.on .ic{color:#FFFFFF !important}
+#nav button.on{background:rgba(44,123,255,.30) !important}
+#nav button[data-v="ignite"] .ic{color:#FFD37A !important}
+@media (min-width:1180px){
+  #nav button .ic svg{width:19px;height:19px}
+  #nav button .ic{color:#CBD9EC !important}
+}
+</style>
+<script>
+/* ---------- real, recognisable icons for the side rail (Dec 22) ---------- */
+(function(){
+  var S='fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"';
+  var I={
+    dash:'<rect x="3" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6"/>',
+    leads:'<path d="M3 4.5h18l-7 8.2v6.3l-4 2.5v-8.8z"/>',
+    clients:'<circle cx="9" cy="8" r="3.2"/><path d="M2.8 20c0-3.3 2.8-5.6 6.2-5.6s6.2 2.3 6.2 5.6"/><circle cx="17.6" cy="9.2" r="2.3"/><path d="M16.2 14.7c2.9.3 5 2.3 5 5.3"/>',
+    quotes:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M8.5 12.5h7M8.5 16.5h4.5"/>',
+    policies:'<path d="M12 3l7.5 3v5.6c0 4.5-3.1 8.4-7.5 9.4-4.4-1-7.5-4.9-7.5-9.4V6z"/><path d="M9 11.8l2.2 2.2 4-4.2"/>',
+    claims:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11.5v4.2"/><path d="M12 18.6h.01"/>',
+    payments:'<rect x="2.5" y="6" width="19" height="12" rx="2.2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.6v4.8M18 9.6v4.8"/>',
+    commissions:'<path d="M6.5 17.5l11-11"/><circle cx="8.2" cy="8.2" r="2.5"/><circle cx="15.8" cy="15.8" r="2.5"/>',
+    tasks:'<path d="M9.5 6h10.5M9.5 12h10.5M9.5 18h10.5"/><path d="M3.4 6.4l1.6 1.6L7.6 5.3"/><path d="M3.4 12.4l1.6 1.6L7.6 11.3"/><path d="M3.4 18.4l1.6 1.6L7.6 17.3"/>',
+    email:'<rect x="2.5" y="5" width="19" height="14" rx="2.2"/><path d="M3.2 7.2L12 13l8.8-5.8"/>',
+    messages:'<path d="M21 11.8c0 4.3-4 7.8-9 7.8-1.2 0-2.3-.2-3.4-.6L4 20.8l1.4-3.7C4.1 15.8 3 14 3 11.8 3 7.5 7 4 12 4s9 3.5 9 7.8z"/><path d="M8.5 11.8h.01M12 11.8h.01M15.5 11.8h.01"/>',
+    calls:'<path d="M6.4 3.6h3l1.6 4.1-2 1.4c.9 2.3 2.7 4.1 5 5l1.4-2 4.1 1.6v3c0 1.1-.9 2-2 2C10.6 18.7 5.3 13.4 4.4 5.6c-.1-1.1.8-2 2-2z"/>',
+    campaigns:'<path d="M3 10.8v2.4a1 1 0 0 0 1 1h2.2l6.3 4V5.8l-6.3 4H4a1 1 0 0 0-1 1z"/><path d="M16.2 8.4a5 5 0 0 1 0 7.2"/><path d="M18.8 5.8a8.6 8.6 0 0 1 0 12.4"/>',
+    growth:'<path d="M3 20h18"/><path d="M5.5 16.5l4.2-4.6 3.4 2.6 5.4-6.4"/><path d="M14.2 8.1h4.3v4.2"/>',
+    sync:'<path d="M20 12a8 8 0 0 1-13.6 5.7"/><path d="M4 12a8 8 0 0 1 13.6-5.7"/><path d="M17.8 2.8v4h-4"/><path d="M6.2 21.2v-4h4"/>',
+    security:'<rect x="4.6" y="10" width="14.8" height="10.2" rx="2.2"/><path d="M8.2 10V7.6a3.8 3.8 0 0 1 7.6 0V10"/><path d="M12 14v2.4"/>',
+    access:'<path d="M9.6 14.4l4.8-4.8"/><path d="M11.2 6.6l1.7-1.7a4 4 0 1 1 5.6 5.6l-1.7 1.7"/><path d="M12.8 17.4l-1.7 1.7a4 4 0 1 1-5.6-5.6l1.7-1.7"/>',
+    team:'<circle cx="8" cy="7.2" r="2.7"/><path d="M3 18.2c0-2.8 2.2-4.7 5-4.7s5 1.9 5 4.7"/><path d="M16.5 20V9.6"/><path d="M20.5 20v-6.2"/>',
+    capture:'<path d="M12 3.4l2.7 5.4 6 .9-4.4 4.2 1.1 5.9L12 17l-5.4 2.8 1.1-5.9-4.4-4.2 6-.9z"/>',
+    brand:'<path d="M3 3.5v17h17.5"/><path d="M6.6 15.4l4.1-4.6 3.5 2.6 4.6-6"/><path d="M15.4 7.1h4.4v4.4"/>',
+    health:'<path d="M2.5 12.2h4.1l2.5-6.2 4 12.4 2.5-6.2h6"/>',
+    ignite:'<path d="M11.5 3.2l1.8 4.9 4.9 1.8-4.9 1.8-1.8 4.9-1.8-4.9L4.8 9.9l4.9-1.8z"/><path d="M18.4 15.2l.8 2.1 2.1.8-2.1.8-.8 2.1-.8-2.1-2.1-.8 2.1-.8z"/>',
+    req:'<rect x="5" y="4.4" width="14" height="16.2" rx="2.2"/><path d="M9.2 4.4V3.2h5.6v1.2"/><path d="M8.6 11.4l1.8 1.8 3.6-3.6"/><path d="M8.6 17h6.8"/>',
+    arch:'<rect x="3" y="3.4" width="7" height="6" rx="1.4"/><rect x="14" y="3.4" width="7" height="6" rx="1.4"/><rect x="8.5" y="14.6" width="7" height="6" rx="1.4"/><path d="M6.5 9.4v2.6h11V9.4"/><path d="M12 12v2.6"/>'
+  };
+  document.querySelectorAll('#nav button[data-v]').forEach(function(b){
+    var key=b.getAttribute('data-v'), svg=I[key]; if(!svg) return;
+    var ic=b.querySelector('.ic'); if(!ic) return;
+    ic.innerHTML='<svg viewBox="0 0 24 24" '+S+' aria-hidden="true">'+svg+'</svg>';
+    var lbl=b.querySelector('span:not(.ic)');
+    if(lbl && !b.getAttribute('title')) b.setAttribute('title', lbl.textContent.trim());
+  });
+})();
+</script>
 </body></html>
