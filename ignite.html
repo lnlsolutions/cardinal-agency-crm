@@ -6800,8 +6800,9 @@ setTimeout(function(){ try{window.loadCardinalRoster()}catch(e){} }, 1800);
 </script>
 <style>
 /* ---------- John, Dec 22: every tab is an icon down the left side, on every screen size ---------- */
-.side{display:flex !important;position:fixed;left:0;top:0;bottom:0;width:62px;z-index:830;
-      background:#0F1729;padding:8px 0 14px;overflow-y:auto;overflow-x:hidden;
+aside.side{display:flex !important;position:fixed !important;left:0 !important;top:0 !important;bottom:0 !important;
+      width:62px !important;height:auto !important;z-index:830 !important;
+      background:#0F1729 !important;padding:8px 0 14px !important;overflow-y:auto !important;overflow-x:hidden !important;
       border-right:1px solid rgba(255,255,255,.08);align-items:center;
       -webkit-overflow-scrolling:touch;scrollbar-width:none}
 .side::-webkit-scrollbar{display:none}
@@ -6830,7 +6831,7 @@ html.gm #nav button[data-it="1"]{display:flex !important}
 
 /* wide screens keep the labels beside the icons, narrow screens are icons only */
 @media (min-width:1180px){
-  .side{width:206px;align-items:stretch;padding:10px 0 16px}
+  aside.side{width:206px !important;align-items:stretch;padding:10px 0 16px !important}
   .side .logo{justify-content:flex-start;padding:2px 14px 12px}
   .side .logo b,.side .logo span{display:block !important}
   .side .sidefoot{display:block !important}
