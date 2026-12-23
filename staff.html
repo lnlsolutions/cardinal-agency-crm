@@ -620,6 +620,34 @@ th{background:#FBFCFE;padding:9px 10px 8px}
   .menuBtn{color:#101826 !important;font-weight:800 !important;border-color:#D8E1EE !important}
 }
 </style></head><body>
+<script>
+/* Dec 22: if the link carries a sign-in token, the login card must never sit on top of the dashboard */
+(function(){
+  var q=null;
+  try{ q=new URLSearchParams(location.search).get('k'); }catch(e){}
+  function kill(){
+    var g=document.getElementById('gate');
+    if(g){ g.style.display='none'; g.setAttribute('aria-hidden','true'); }
+    document.documentElement.setAttribute('data-authed','1');
+  }
+  try{
+    if(q){
+      try{ localStorage.setItem('ig_token',q); }catch(e){ window.__IGTOK=q; }
+      try{ history.replaceState(null,'',location.pathname); }catch(e){}
+    }
+    var has=false;
+    try{ has=!!localStorage.getItem('ig_token'); }catch(e){}
+    if(has||window.__IGTOK){
+      document.documentElement.setAttribute('data-authed','1');
+      kill();
+      document.addEventListener('DOMContentLoaded',kill);
+      window.addEventListener('load',kill);
+      setTimeout(kill,400); setTimeout(kill,1500); setTimeout(kill,3500);
+    }
+  }catch(e){}
+})();
+</script>
+
 <div class="gate" id="gate"><div class="box">
   <div class="mark" style="margin-bottom:12px">C</div>
   <h2>Agency Ignite 360</h2><div class="sub">Cardinal Insurance Group</div>
@@ -6055,4 +6083,5 @@ html.gm #nav button[data-it="1"]{display:flex !important}
   });
 })();
 </script>
+<style>html[data-authed="1"] .gate{display:none !important;visibility:hidden !important;pointer-events:none !important}</style>
 </body></html>
