@@ -647,6 +647,16 @@ th{background:#FBFCFE;padding:9px 10px 8px}
       setTimeout(kill,400); setTimeout(kill,1500); setTimeout(kill,3500);
     }
   }catch(e){}
+  try{
+    var hasTok=false; try{ hasTok=!!localStorage.getItem('ig_token'); }catch(e){}
+    if(!hasTok && !window.__IGTOK){
+      document.documentElement.classList.add('need-auth');
+      var obs=new MutationObserver(function(){
+        if(!document.getElementById('gate')){ document.documentElement.classList.remove('need-auth'); obs.disconnect(); }
+      });
+      document.addEventListener('DOMContentLoaded',function(){ obs.observe(document.body,{childList:true,subtree:true}); });
+    }
+  }catch(e){}
 })();
 </script>
 
@@ -6092,7 +6102,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
   if(tok()){
     var g=document.getElementById('gate'); if(g)g.remove();
-    loadEpic().catch(function(){ try{localStorage.removeItem(KEY)}catch(e){} location.reload() });
+    loadEpic().catch(function(err){ var m=String((err&&err.message)||''); if(/invalid|expired|no access|unauthor|401|403/i.test(m)){ try{localStorage.removeItem(KEY)}catch(e){} location.reload(); } else { var g2=document.getElementById('igErr'); if(g2)g2.textContent='Could not reach the server. Tap Sign in to try again.'; } });
   }
 })();
 </script>
@@ -6923,5 +6933,11 @@ html.gm #nav button[data-it="1"]{display:flex !important}
   });
 })();
 </script>
-<style>html[data-authed="1"] .gate{display:none !important;visibility:hidden !important;pointer-events:none !important}</style>
+<style>
+html[data-authed="1"] .gate{display:none !important;visibility:hidden !important;pointer-events:none !important}
+/* nobody signed in yet: no rail, no chrome, no app behind the login card */
+.gate{z-index:3000 !important}
+html.need-auth aside.side,html.need-auth .navDrawer,html.need-auth .appbar{display:none !important}
+html:has(#gate) aside.side{display:none !important}
+</style>
 </body></html>

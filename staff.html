@@ -645,6 +645,16 @@ th{background:#FBFCFE;padding:9px 10px 8px}
       setTimeout(kill,400); setTimeout(kill,1500); setTimeout(kill,3500);
     }
   }catch(e){}
+  try{
+    var hasTok=false; try{ hasTok=!!localStorage.getItem('ig_token'); }catch(e){}
+    if(!hasTok && !window.__IGTOK){
+      document.documentElement.classList.add('need-auth');
+      var obs=new MutationObserver(function(){
+        if(!document.getElementById('gate')){ document.documentElement.classList.remove('need-auth'); obs.disconnect(); }
+      });
+      document.addEventListener('DOMContentLoaded',function(){ obs.observe(document.body,{childList:true,subtree:true}); });
+    }
+  }catch(e){}
 })();
 </script>
 
@@ -6083,5 +6093,11 @@ html.gm #nav button[data-it="1"]{display:flex !important}
   });
 })();
 </script>
-<style>html[data-authed="1"] .gate{display:none !important;visibility:hidden !important;pointer-events:none !important}</style>
+<style>
+html[data-authed="1"] .gate{display:none !important;visibility:hidden !important;pointer-events:none !important}
+/* nobody signed in yet: no rail, no chrome, no app behind the login card */
+.gate{z-index:3000 !important}
+html.need-auth aside.side,html.need-auth .navDrawer,html.need-auth .appbar{display:none !important}
+html:has(#gate) aside.side{display:none !important}
+</style>
 </body></html>
