@@ -80,7 +80,7 @@ button{background:var(--blue);color:#fff;border:0;border-radius:10px;padding:12p
     }).then(function(r){ return r.json(); }).then(function(d){
       if (d && d.ok) {
         show('good', 'CONNECTED', 'Mailbox connected',
-          (d.mailbox || 'Your mailbox') + ' is now linked. Inbox only: junk, spam and deleted items are never read.');
+          (d.mailbox || 'Your mailbox') + ' is now linked. Inbox, Sent, Drafts and Spam are read and saved; Deleted Items is never touched.');
         out.hidden = false;
         out.textContent = 'mailbox: ' + (d.mailbox || '') + '\nrefresh token: stored on the server\n\nYou can close this page and press Sync in Email.';
         copy.hidden = true;
