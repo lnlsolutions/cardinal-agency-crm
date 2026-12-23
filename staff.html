@@ -5570,25 +5570,31 @@ function connEsc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){
 function connCard(key,def,row){
   var scope=document.getElementById('connPanel').getAttribute('data-scope')||'all';
   if(scope==='mailbox' && ['meta_ads','google_ads','lightspeed','ai_model'].indexOf(key)>-1) return '';
+  /* an employee only connects their own mailbox: press Connect, sign in, done. No app registration to type. */
+  var simple=(key==='outlook');
   var f=(row&&row.fields)||{};
+  /* prefill their own address so there is nothing to type */
+  if(simple && !f.mailbox){ try{ var _u=JSON.parse(localStorage.getItem('ig_user')||'{}'); if(_u&&_u.email){ f={mailbox:_u.email}; } }catch(e){} }
   var st=(row&&row.status)||'empty';
   var cls=st==='connected'?'ok':(st==='error'?'bad':'n');
   var label=st==='connected'?'Connected':(st==='error'?'Error':(st==='saved'?'Saved, not tested':'Not connected'));
   var detail=(row&&row.detail)?'<div class="s" style="color:'+(st==='error'?'#B42318':'#5A6A82')+';margin-top:4px">'+connEsc(row.detail)+'</div>':'';
-  var inputs=def.fields.map(function(fd){
+  var inputs=def.fields.filter(function(fd){ return !simple || fd.k==='mailbox'; }).map(function(fd){
     var val=f[fd.k]||'';
     return '<div class="fld" style="margin-bottom:8px"><label style="font-size:11px;font-weight:700;color:#5A6A82;text-transform:uppercase;letter-spacing:.05em">'+fd.label+'</label>'+
       '<div style="display:flex;gap:6px"><input data-conn="'+key+'" data-k="'+fd.k+'" '+(fd.secret?'type="password"':'')+
       ' placeholder="'+connEsc(fd.ph||'')+'" value="'+connEsc(val)+'" style="flex:1;padding:9px 10px;border:1px solid #E2E8F1;border-radius:8px;font-size:13px">'+
       (fd.secret?'<button type="button" class="btn sm" onclick="connEye(this)" title="Show or hide">show</button>':'')+'</div></div>';
   }).join('');
+  var hint=simple?'Press Connect, sign in with your Cardinal Microsoft 365 account, and your mail comes back here on its own. Nothing else to fill in.':def.hint;
   return '<div class="panel" style="margin-bottom:10px"><div class="head"><h2 style="font-size:13.5px">'+def.title+'</h2>'+
     '<div class="spacer"></div><span class="chip '+cls+'">'+label+'</span></div>'+
-    '<div class="body"><div class="s" style="margin-bottom:10px">'+def.hint+'</div>'+inputs+detail+
+    '<div class="body"><div class="s" style="margin-bottom:10px">'+hint+'</div>'+inputs+detail+
     '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'+
-    '<button class="btn blue sm" onclick="connSave(\''+key+'\')">Save</button>'+
-    '<button class="btn sm" onclick="connTest(\''+key+'\')">Test</button>'+
-    (row?'<button class="btn sm" onclick="connRemove(\''+key+'\')">Remove</button>':'')+
+    (simple?'':'<button class="btn blue sm" onclick="connSave(\''+key+'\')">Save</button>')+
+    (key==='outlook'?'<button class="btn blue sm" onclick="connConnectOutlook()">'+(simple?'Connect my Outlook':'Connect Outlook')+'</button>':'')+
+    (simple?'':'<button class="btn sm" onclick="connTest(\''+key+'\')">Test</button>')+
+    (row?'<button class="btn sm" onclick="connRemove(\''+key+'\')">'+(simple?'Disconnect':'Remove')+'</button>':'')+
     '</div></div></div>';
 }
 
@@ -5649,6 +5655,28 @@ function connAskBusiness(provider){
   ok.onchange=function(){ yes.style.opacity=ok.checked?'1':'.45'; yes.style.pointerEvents=ok.checked?'auto':'none'; };
   document.getElementById('bizGateNo').onclick=function(){ wrap.remove(); };
   yes.onclick=function(){ if(!ok.checked) return; CONN_ACK[provider]=true; wrap.remove(); connSave(provider); };
+}
+
+function connConnectOutlook(){
+  CONN_INTENT['outlook']='connect';
+  if(!CONN_ACK['outlook']){ connAskBusiness('outlook'); return; }
+  var v=connGather('outlook');
+  v.ack_business_only='yes';
+  v.exclude_folders='Deleted Items';
+  var t=connTok(); if(!t){ alert('Sign in again first.'); return; }
+  connPost({action:'save',provider:'outlook',values:v}).then(function(j){
+    if(!j.ok){ alert(j.error||'Could not save your mailbox first.'); return; }
+    return fetch('https://superagent-c4c9cb88.base44.app/functions/cardinalMail',{
+      method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+      body:JSON.stringify({action:'connect',token:t,redirect_uri:'https://lnlsolutions.github.io/cardinal-agency-crm/oauth.html',
+        tenant_id:'',client_id:'',client_secret:'',mailbox:v.mailbox||''})
+    }).then(function(r){return r.json();}).then(function(d){
+      if(!d||!d.ok){ alert((d&&d.error)||'Could not start the Microsoft sign-in.'); return; }
+      CONN_INTENT['outlook']='';
+      try{ if(typeof toast==='function') toast('Opening the Microsoft sign-in...'); }catch(e){}
+      setTimeout(function(){ location.href=d.url; },200);
+    });
+  }).catch(function(){ alert('Could not reach the server.'); });
 }
 
 function connSave(provider){
