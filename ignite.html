@@ -6497,6 +6497,25 @@ function connConnectOutlook(){
   if(!CONN_ACK['outlook']){ connAskBusiness('outlook'); return; }
   var v=connGather('outlook');
   if(!v.client_id){ alert('Enter the Application (client) ID first.'); return; }
+  var GUIDTEST=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  var TIDTEST=/^(organizations|common|consumers|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+  var _cid=String(v.client_id||'').trim();
+  if(!GUIDTEST.test(_cid)){
+    alert('The Client ID is the Application (client) ID from Azure: a code like c3a7f0e2-584d-46d6-b279-31d8b5521769.\n\n"' + _cid + '" is not one, and that is exactly why Microsoft said "application with identifier was not found". Put the app ID in, not a name or an email address.');
+    return;
+  }
+  v.client_id=_cid;
+  var _tid=String(v.tenant_id||'').trim()||'organizations';
+  if(!TIDTEST.test(_tid)){
+    alert('The Directory (tenant) ID should be "organizations", "common", or the tenant ID code from Azure. "' + _tid + '" will not work.');
+    return;
+  }
+  v.tenant_id=_tid;
+  var _sec=String(v.client_secret||'').trim();
+  if(_sec && !/[\u2022*]/.test(_sec) && _sec.length<25){
+    alert('That client secret does not look like an Azure secret. In Azure, Certificates and secrets, copy the Value column (a long code, usually with a ~ in it). A short word or a password will be rejected by Microsoft.');
+    return;
+  }
   if(v.client_secret && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v.client_secret).trim())){
     alert('That is the Secret ID, not the secret. In Azure, Certificates and secrets, copy the Value column (a long code with a ~ in it), not the Secret ID.');
     return;
@@ -6520,6 +6539,25 @@ function connConnectOutlook(){
 }
 
 function connSaveOutlook(v){
+  var GUIDTEST=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  var TIDTEST=/^(organizations|common|consumers|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+  var _cid=String(v.client_id||'').trim();
+  if(!GUIDTEST.test(_cid)){
+    alert('The Client ID is the Application (client) ID from Azure: a code like c3a7f0e2-584d-46d6-b279-31d8b5521769.\n\n"' + _cid + '" is not one, and that is exactly why Microsoft said "application with identifier was not found". Put the app ID in, not a name or an email address.');
+    return;
+  }
+  v.client_id=_cid;
+  var _tid=String(v.tenant_id||'').trim()||'organizations';
+  if(!TIDTEST.test(_tid)){
+    alert('The Directory (tenant) ID should be "organizations", "common", or the tenant ID code from Azure. "' + _tid + '" will not work.');
+    return;
+  }
+  v.tenant_id=_tid;
+  var _sec=String(v.client_secret||'').trim();
+  if(_sec && !/[\u2022*]/.test(_sec) && _sec.length<25){
+    alert('That client secret does not look like an Azure secret. In Azure, Certificates and secrets, copy the Value column (a long code, usually with a ~ in it). A short word or a password will be rejected by Microsoft.');
+    return;
+  }
   var t=''; try{ t=localStorage.getItem('ig_token')||''; }catch(e){}
   if(!t){ alert('Sign in to the dashboard again first.'); return; }
   fetch('https://superagent-c4c9cb88.base44.app/functions/cardinalMail',{
