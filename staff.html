@@ -6185,4 +6185,44 @@ aside.side #navMoreBtn{display:none !important}
 .navDrawer .navi #nav button .nl{display:block !important;min-width:0}
 .navDrawer .navi #nav button{min-height:46px !important}
 </style>
+<script>
+/* ===== sign-in record and 15 minute idle sign-out ===== */
+(function(){
+  var SAPI='https://superagent-c4c9cb88.base44.app/functions/igniteSignIn';
+  var IDLE_MS=15*60*1000;
+  function tok(){ try{ return localStorage.getItem('ig_token')||''; }catch(e){ return ''; } }
+  function logSession(){
+    var t=tok(); if(!t) return;
+    var last=0; try{ last=Number(localStorage.getItem('ig_session_at')||0); }catch(e){}
+    if(Date.now()-last < 30*60*1000) return;
+    try{ localStorage.setItem('ig_session_at',String(Date.now())); }catch(e){}
+    fetch(SAPI,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+      body:JSON.stringify({action:'session',token:t,method:'open'})}).catch(function(){});
+  }
+  var timer=null, armed=false;
+  function bump(){ if(!armed||!tok()) return; clearTimeout(timer); timer=setTimeout(expire,IDLE_MS); }
+  function arm(){
+    if(!tok()) return;
+    armed=true; bump();
+    ['mousemove','mousedown','keydown','touchstart','scroll','visibilitychange'].forEach(function(ev){
+      document.addEventListener(ev,function(){ if(ev==='visibilitychange'&&document.hidden) return; bump(); },{passive:true});
+    });
+  }
+  function expire(){
+    if(!tok()) return;
+    try{ localStorage.removeItem('ig_token'); localStorage.removeItem('ig_user'); localStorage.removeItem('ig_session_at'); }catch(e){}
+    location.replace(location.pathname+'?idle='+Date.now());
+  }
+  window.igIdleLogout=expire;
+  try{
+    if(location.search.indexOf('idle=')>-1){
+      var e=document.getElementById('igErr');
+      if(e) e.textContent='Signed out after 15 minutes with no activity.';
+      try{ history.replaceState(null,'',location.pathname); }catch(err){}
+    }
+  }catch(e){}
+  function boot(){ logSession(); arm(); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
+})();
+</script>
 </body></html>

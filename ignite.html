@@ -699,6 +699,7 @@ th{background:#FBFCFE;padding:9px 10px 8px}
       <button class="more" data-v="growth"><span class="ic">◈</span><span>Growth</span></button>
       <button class="more" data-v="sync"><span class="ic">⇄</span><span>Data sync</span></button>
       <button class="more" data-v="security"><span class="ic">⛨</span><span>Security</span></button>
+      <button data-v="signins" data-it="1"><span class="ic">⏱</span><span>Sign-ins</span></button>
       <button data-v="access"><span class="ic">☗</span><span>Connections</span></button>
       <button class="more" data-v="team"><span class="ic">◎</span><span>Team performance</span></button>
       <button class="more" data-v="capture"><span class="ic">◎</span><span>Capture &amp; reputation</span></button>
@@ -858,6 +859,10 @@ th{background:#FBFCFE;padding:9px 10px 8px}
       </div>
     </section>
 
+    <section class="view" id="v-signins">
+      <div class="panel"><div class="head"><h2>Who has signed in</h2></div><div class="body" id="signInPeople"></div></div>
+      <div class="panel" style="margin-top:12px"><div class="head"><h2>Recent sign-ins</h2><div class="spacer"></div><span class="s" id="signInCount"></span></div><div class="body" id="signInEvents"></div></div>
+    </section>
     <section class="view" id="v-access">
       <div class="panel" id="connPanel" data-scope="all">
         <div class="head"><h2>Connections and keys</h2><div class="spacer"></div>
@@ -1653,7 +1658,7 @@ function leadById(id){return LEADS.find(l=>l.id===id)}
 function daysTo(d){if(!d)return null;const a=new Date(d),b=new Date(LEAD_TODAY);return Math.round((a-b)/86400000)}
 function xLabel(d){if(!d)return 'Not set';const n=daysTo(d);if(n<0)return Math.abs(n)+'d overdue';if(n===0)return 'Due today';if(n===1)return 'Tomorrow';return 'In '+n+' days'}
 function xChip(d){if(!d)return '<span class="chip n">Not set</span>';const n=daysTo(d);const c=n<0?'r':n<=2?'a':'n';return '<span class="chip '+c+'">'+xLabel(d)+'</span>'}
-const NAV={health:['Agency health','Written premium, commissions, retention and where the money actually went'],req:['Requirements','John\'s 22 areas, each one classified, phased, costed and signed off'],dash:['Dashboard','Book of business at a glance'],leads:['Leads','Worked by X-Date, moved to prospect on contact'],clients:['Clients','One record per household and business'],quotes:['Quotes','Quoted in each carrier portal, sent from here'],policies:['Policies','Renewals, payments and documents'],claims:['Claims','Losses, reserves and status by carrier'],
+const NAV={signins:['Sign-ins','Who opened Cardinal, when, and from what device'],health:['Agency health','Written premium, commissions, retention and where the money actually went'],req:['Requirements','John\'s 22 areas, each one classified, phased, costed and signed off'],dash:['Dashboard','Book of business at a glance'],leads:['Leads','Worked by X-Date, moved to prospect on contact'],clients:['Clients','One record per household and business'],quotes:['Quotes','Quoted in each carrier portal, sent from here'],policies:['Policies','Renewals, payments and documents'],claims:['Claims','Losses, reserves and status by carrier'],
   payments:['Payments','Who owes what, and how it gets collected'],
   commissions:['Commissions','Carrier statements reconciled against the book'],
   tasks:['Tasks','Who does what, and who covers'],
@@ -1711,7 +1716,7 @@ function go(v){
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   document.getElementById('ttl').textContent=NAV[v][0];
   document.getElementById('sub').textContent=NAV[v][1];
-  const R={health:renderHealth,req:renderReq,dash:renderDash,leads:renderLeads,clients:renderClients,quotes:renderQuotes,policies:renderPolicies,claims:renderClaims,payments:renderPayments,commissions:renderComms,tasks:renderTasks,email:renderEmail,access:renderAccess,team:renderTeam,messages:renderMessages,calls:renderCalls,campaigns:renderCampaigns,growth:renderGrowth,sync:renderSync,arch:renderArch,ignite:renderIgnite,capture:renderCapture,security:renderSecurity,brand:renderProjections};
+  const R={signins:renderSignIns,health:renderHealth,req:renderReq,dash:renderDash,leads:renderLeads,clients:renderClients,quotes:renderQuotes,policies:renderPolicies,claims:renderClaims,payments:renderPayments,commissions:renderComms,tasks:renderTasks,email:renderEmail,access:renderAccess,team:renderTeam,messages:renderMessages,calls:renderCalls,campaigns:renderCampaigns,growth:renderGrowth,sync:renderSync,arch:renderArch,ignite:renderIgnite,capture:renderCapture,security:renderSecurity,brand:renderProjections};
   if(R[v])R[v]();
 }
 function quickSearch(v){
@@ -7052,4 +7057,111 @@ aside.side #navMoreBtn{display:none !important}
 .navDrawer .navi #nav button .nl{display:block !important;min-width:0}
 .navDrawer .navi #nav button{min-height:46px !important}
 </style>
+<script>
+/* ===== sign-in log and 15 minute idle sign-out ===== */
+(function(){
+  var SAPI='https://superagent-c4c9cb88.base44.app/functions/igniteSignIn';
+  var IDLE_MS=15*60*1000;
+  function tok(){ try{ return localStorage.getItem('ig_token')||''; }catch(e){ return ''; } }
+  function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]}); }
+  function when(iso){
+    if(!iso) return 'never';
+    try{
+      var d=new Date(iso), now=Date.now(), diff=now-d.getTime();
+      if(diff<60000) return 'just now';
+      if(diff<3600000) return Math.round(diff/60000)+' min ago';
+      if(diff<86400000) return Math.round(diff/3600000)+' h ago';
+      return d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+    }catch(e){ return iso; }
+  }
+  function device(ua){
+    var u=String(ua||'');
+    if(/iPhone|iPad|iPod/i.test(u)) return 'iPhone';
+    if(/Android/i.test(u)) return 'Android';
+    if(/Macintosh/i.test(u)) return 'Mac';
+    if(/Windows/i.test(u)) return 'Windows PC';
+    return u?'browser':'unknown';
+  }
+
+  /* record the open once per half hour */
+  function logSession(){
+    var t=tok(); if(!t) return;
+    var last=0; try{ last=Number(localStorage.getItem('ig_session_at')||0); }catch(e){}
+    if(Date.now()-last < 30*60*1000) return;
+    try{ localStorage.setItem('ig_session_at',String(Date.now())); }catch(e){}
+    fetch(SAPI,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+      body:JSON.stringify({action:'session',token:t,method:'open'})}).catch(function(){});
+  }
+
+  /* 15 minutes with no touch, key or click and the session closes itself */
+  var timer=null, armed=false;
+  function arm(){
+    if(!tok()) return;
+    armed=true; bump();
+    ['mousemove','mousedown','keydown','touchstart','scroll','visibilitychange'].forEach(function(ev){
+      document.addEventListener(ev,function(){ if(ev==='visibilitychange'&&document.hidden) return; bump(); },{passive:true});
+    });
+  }
+  function bump(){
+    if(!armed||!tok()) return;
+    clearTimeout(timer);
+    timer=setTimeout(expire,IDLE_MS);
+  }
+  function expire(){
+    if(!tok()) return;
+    try{
+      localStorage.removeItem('ig_token');
+      localStorage.removeItem('ig_user');
+      localStorage.removeItem('ig_session_at');
+    }catch(e){}
+    try{ sessionStorage.setItem('ig_idle','1'); }catch(e){}
+    location.replace(location.pathname+'?idle='+Date.now());
+  }
+  window.igIdleLogout=expire;
+
+  /* the master's panel */
+  window.renderSignIns=function(){
+    var people=document.getElementById('signInPeople'), evs=document.getElementById('signInEvents');
+    if(!people||!evs) return;
+    people.innerHTML='<div class="s">Loading the sign-in record...</div>';
+    fetch(SAPI,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+      body:JSON.stringify({action:'logins',token:tok()})})
+      .then(function(r){return r.json();})
+      .then(function(d){
+        if(!d.ok){
+          people.innerHTML='<div class="s" style="color:#B42318">'+esc(d.error||'Could not load the sign-in record')+'</div>';
+          evs.innerHTML=''; return;
+        }
+        var rows=d.people||[];
+        people.innerHTML='<table><thead><tr><th>Person</th><th>Role</th><th>Last signed in</th><th>Status</th></tr></thead><tbody>'+
+          rows.map(function(u){
+            return '<tr><td><b>'+esc(u.name||u.email)+'</b><div class="s">'+esc(u.email)+'</div></td>'+
+              '<td>'+esc(u.role||'')+'</td>'+
+              '<td>'+esc(when(u.last_login))+'</td>'+
+              '<td>'+(u.active?'<span class="chip ok">active</span>':'<span class="chip">off</span>')+'</td></tr>';
+          }).join('')+'</tbody></table>';
+        var list=d.events||[];
+        var cnt=document.getElementById('signInCount'); if(cnt) cnt.textContent=list.length+' recent';
+        evs.innerHTML=list.length?'<table><thead><tr><th>When</th><th>Person</th><th>Device</th><th>How</th></tr></thead><tbody>'+
+          list.map(function(e){
+            return '<tr><td>'+esc(when(e.at))+'</td><td><b>'+esc(e.name||e.email)+'</b></td><td>'+esc(device(e.device))+'</td><td>'+esc(e.method||'')+'</td></tr>';
+          }).join('')+'</tbody></table>':'<div class="s">No sign-ins recorded yet.</div>';
+      }).catch(function(){
+        people.innerHTML='<div class="s" style="color:#B42318">Could not reach the server.</div>';
+      });
+  };
+
+  /* an idle sign-out says so plainly on the way back in */
+  try{
+    if(location.search.indexOf('idle=')>-1){
+      var e=document.getElementById('igErr');
+      if(e) e.textContent='Signed out after 15 minutes with no activity.';
+      try{ history.replaceState(null,'',location.pathname); }catch(err){}
+    }
+  }catch(e){}
+
+  function boot(){ logSession(); arm(); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
+})();
+</script>
 </body></html>
