@@ -7503,13 +7503,12 @@ aside.side #navMoreBtn{display:none !important}
           +'<td class="num">'+m(c.premium_total)+'</td>'
           +'<td class="num">'+m(c.commission)+'</td>'
           +'<td>'+ren+'</td>'
-          +'<td>'+(c.lapsed>0?'<span class="chip r">'+c.lapsed+' lapsed</span>':'<span style="color:var(--muted)">—</span>')+'</td>'
           +'<td><button class="btn sm ghost" onclick="openClient(\''+c.client_key+'\')">Open</button></td></tr>';
-      }).join('') || '<tr><td colspan="8" style="color:var(--muted)">'+(f==='due'
+      }).join('') || '<tr><td colspan="7" style="color:var(--muted)">'+(f==='due'
           ? 'No payment schedule is integrated yet, so nothing can honestly be marked due. Premium and commission are live; invoice dates and balances arrive with the InsuredMine billing export.'
           : 'No clients match that filter.')+'</td></tr>';
       var th=document.querySelector('#v-clients table thead');
-      if(th) th.innerHTML='<tr><th>Client</th><th>Location</th><th class="num">Policies</th><th class="num">Annual premium</th><th class="num">Commission</th><th>Next renewal</th><th>Lapsed</th><th></th></tr>';
+      if(th) th.innerHTML='<tr><th>Client</th><th>Location</th><th class="num">Policies</th><th class="num">Annual premium</th><th class="num">Commission</th><th>Next renewal</th><th></th></tr>';
       labels();
     }
     var gap=document.getElementById('gapBody');

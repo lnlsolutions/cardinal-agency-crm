@@ -1,15 +1,11 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.68';
 
-/* The whole book, uncapped, straight from what is actually integrated.
+/* The book, read cheaply and honestly.
+   Reading all 20,692 client rows on every request tripped the entity rate limit and returned
+   half a list, so every read here is a database-side filter that only returns the rows needed.
    Book of record is InsuredMine: 333 active clients, 630 active policies, premium and commission.
-   Prospects sit in their own pool and are never counted as clients.
-   Actions:
-     summary   totals plus the state list behind the filters
-     clients   every active client with premium, policy count, commission and next renewal
-     prospects paged and filtered prospect pool
-     policies  the policy book by account, plus the policy-level rows that carry real dates
-     payments  premium and commission by account, for the payments view
-   Nothing here invents a date, a payment or a claim: a field with no source comes back empty. */
+   Actions: summary | clients | prospects | policies | payments | recount
+   Nothing is estimated: a date, a payment or a claim with no source comes back empty. */
 
 const IGNITE = 'https://superagent-c4c9cb88.base44.app/functions/igniteApi';
 
@@ -43,10 +39,18 @@ async function authorised(token: string) {
   }
 }
 
-async function all(ent: any, sort: string) {
+/* active clients are one filtered page: 333 rows, no scan */
+async function activeClients(base44: any) {
+  const page = await base44.asServiceRole.entities.IgniteClient
+    .filter({ status: 'Active Client' }, 'name', 500, 0)
+    .catch(() => []);
+  return Array.isArray(page) ? page : [];
+}
+
+async function allPolicies(base44: any) {
   const out: any[] = [];
-  for (let skip = 0; skip < 40000; skip += 500) {
-    const page = await ent.list(sort, 500, skip).catch(() => []);
+  for (let skip = 0; skip < 5000; skip += 500) {
+    const page = await base44.asServiceRole.entities.IgnitePolicy.list('-effective_date', 500, skip).catch(() => []);
     if (!page || !page.length) break;
     for (const row of page) out.push(row);
     if (page.length < 500) break;
@@ -54,7 +58,6 @@ async function all(ent: any, sort: string) {
   return out;
 }
 
-/* commission is carried inside the notes the InsuredMine import wrote: "Commission $3,525.28 · created ..." */
 function commissionOf(row: any) {
   const m = /commission\s*\$?\s*([\d,]+(?:\.\d+)?)/i.exec(str(row.notes));
   if (!m) return 0;
@@ -90,6 +93,30 @@ function shapeClient(c: any) {
   };
 }
 
+function stateListOf(rows: any[]) {
+  const counts: Record<string, number> = {};
+  for (const r of rows) {
+    const k = str(r.state) || 'Unknown';
+    counts[k] = (counts[k] || 0) + 1;
+  }
+  return Object.entries(counts)
+    .map(([state, n]) => ({ state, n }))
+    .sort((a, b) => b.n - a.n);
+}
+
+async function poolStat(base44: any) {
+  const rows = await base44.asServiceRole.entities.CardinalBookStat
+    .filter({ key: 'prospect_pool' })
+    .catch(() => []);
+  const row = (Array.isArray(rows) ? rows : [])[0];
+  if (!row) return null;
+  try {
+    return JSON.parse(str(row.value));
+  } catch (_) {
+    return null;
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
 
@@ -101,50 +128,69 @@ Deno.serve(async (req) => {
   const action = str(b.action || 'clients');
 
   try {
-    const raw = await all(base44.asServiceRole.entities.IgniteClient, 'name');
-    const clients = raw.filter((c) => str(c.status) === 'Active Client');
-    const prospectRows = raw.filter((c) => str(c.status) === 'Prospect');
-
-    const shaped = clients.map(shapeClient);
-    const premium = shaped.reduce((s, c) => s + c.premium_total, 0);
-    const commission = shaped.reduce((s, c) => s + c.commission, 0);
-    const policyCount = shaped.reduce((s, c) => s + c.policy_count, 0);
-
-    const states: Record<string, number> = {};
-    for (const c of shaped) {
-      const k = c.state || 'Unknown';
-      states[k] = (states[k] || 0) + 1;
+    /* one pass over the pool, only when the import changes */
+    if (action === 'recount') {
+      let total = 0;
+      const states: Record<string, number> = {};
+      for (let skip = 0; skip < 40000; skip += 500) {
+        const page = await base44.asServiceRole.entities.IgniteClient
+          .filter({ status: 'Prospect' }, 'name', 500, skip)
+          .catch(() => []);
+        if (!page || !page.length) break;
+        for (const r of page) {
+          total++;
+          const k = str(r.state) || 'Unknown';
+          states[k] = (states[k] || 0) + 1;
+        }
+        if (page.length < 500) break;
+      }
+      const value = JSON.stringify({
+        total,
+        states: Object.entries(states).map(([state, n]) => ({ state, n })).sort((a, b2) => b2.n - a.n)
+      });
+      const existing = await base44.asServiceRole.entities.CardinalBookStat.filter({ key: 'prospect_pool' }).catch(() => []);
+      const row = (Array.isArray(existing) ? existing : [])[0];
+      if (row && row.id) {
+        await base44.asServiceRole.entities.CardinalBookStat.update(row.id, { value, at: new Date().toISOString() });
+      } else {
+        await base44.asServiceRole.entities.CardinalBookStat.create({ key: 'prospect_pool', value, at: new Date().toISOString() });
+      }
+      return j({ ok: true, total, states: JSON.parse(value).states });
     }
-    const stateList = Object.entries(states)
-      .map(([state, n]) => ({ state, n }))
-      .sort((a, b2) => b2.n - a.n);
+
+    const clients = (await activeClients(base44)).map(shapeClient);
+    const premium = clients.reduce((s, c) => s + c.premium_total, 0);
+    const commission = clients.reduce((s, c) => s + c.commission, 0);
+    const policyCount = clients.reduce((s, c) => s + c.policy_count, 0);
+    const stat = await poolStat(base44);
+    const prospects = stat ? num(stat.total) : 0;
 
     if (action === 'summary') {
       return j({
         ok: true,
         totals: {
-          clients: shaped.length,
+          clients: clients.length,
           policies: policyCount,
           premium: Math.round(premium * 100) / 100,
           commission: Math.round(commission * 100) / 100,
-          prospects: prospectRows.length,
-          avg_premium: shaped.length ? Math.round(premium / shaped.length) : 0
+          prospects,
+          avg_premium: clients.length ? Math.round(premium / clients.length) : 0
         },
-        states: stateList,
+        states: stateListOf(clients),
+        prospect_states: stat ? stat.states : [],
         generated_at: new Date().toISOString()
       });
     }
 
     if (action === 'clients') {
-      /* next renewal and lapses come from the policy rows that carry real dates, matched by account name */
-      const policies = await all(base44.asServiceRole.entities.IgnitePolicy, '-effective_date');
+      const policies = await allPolicies(base44);
       const byName: Record<string, any[]> = {};
       for (const p of policies) {
         const k = str(p.client_name).trim().toLowerCase();
         if (!k) continue;
         (byName[k] = byName[k] || []).push(p);
       }
-      const rows = shaped.map((c) => {
+      const rows = clients.map((c) => {
         const ps = byName[c.name.trim().toLowerCase()] || [];
         let renewalDays: number | null = null;
         let renewalDate = '';
@@ -165,15 +211,15 @@ Deno.serve(async (req) => {
           policies: policyCount,
           premium: Math.round(premium * 100) / 100,
           commission: Math.round(commission * 100) / 100,
-          prospects: prospectRows.length
+          prospects
         },
-        states: stateList,
+        states: stateListOf(clients),
         generated_at: new Date().toISOString()
       });
     }
 
     if (action === 'policies') {
-      const rows = shaped
+      const accounts = clients
         .filter((c) => c.policy_count > 0)
         .map((c) => ({
           client_key: c.client_key,
@@ -186,7 +232,7 @@ Deno.serve(async (req) => {
         }))
         .sort((a, b2) => b2.premium - a.premium);
 
-      const policies = await all(base44.asServiceRole.entities.IgnitePolicy, '-effective_date');
+      const policies = await allPolicies(base44);
       const detail = policies.map((p) => ({
         policy_key: str(p.policy_key),
         client_name: str(p.client_name),
@@ -202,10 +248,10 @@ Deno.serve(async (req) => {
 
       return j({
         ok: true,
-        accounts: rows,
+        accounts,
         detail,
         totals: {
-          accounts: rows.length,
+          accounts: accounts.length,
           policies: policyCount,
           premium: Math.round(premium * 100) / 100,
           commission: Math.round(commission * 100) / 100,
@@ -216,7 +262,7 @@ Deno.serve(async (req) => {
     }
 
     if (action === 'payments') {
-      const rows = shaped
+      const accounts = clients
         .map((c) => ({
           client_key: c.client_key,
           client_name: c.name,
@@ -231,9 +277,9 @@ Deno.serve(async (req) => {
 
       return j({
         ok: true,
-        accounts: rows,
+        accounts,
         totals: {
-          clients: shaped.length,
+          clients: clients.length,
           policies: policyCount,
           premium: Math.round(premium * 100) / 100,
           monthly_premium: Math.round((premium / 12) * 100) / 100,
@@ -251,45 +297,67 @@ Deno.serve(async (req) => {
       const state = str(b.state).trim().toUpperCase();
       const letter = str(b.letter).trim().toUpperCase();
       const offset = Math.max(0, num(b.offset));
-      const limit = Math.min(500, Math.max(25, num(b.limit) || 100));
+      const limit = Math.min(200, Math.max(25, num(b.limit) || 100));
 
-      let pool = prospectRows.map((c) => ({
-        client_key: str(c.client_key),
-        name: str(c.name) || 'Unnamed',
-        city: str(c.city),
-        state: str(c.state),
-        zip: str(c.zip),
-        phone: str(c.phone),
-        email: str(c.email),
-        source: str(c.source),
-        lookup_code: str(c.lookup_code),
-        created: str(c.created_date)
-      }));
+      /* the database does the filtering and the paging, so one request returns one page */
+      const query: any = { status: 'Prospect' };
+      if (state) query.state = state;
 
-      if (state) pool = pool.filter((p) => p.state.toUpperCase() === state);
-      if (letter) pool = pool.filter((p) => p.name.trim().toUpperCase().charAt(0) === letter);
-      if (q) {
-        pool = pool.filter((p) =>
-          (p.name + ' ' + p.city + ' ' + p.state + ' ' + p.phone + ' ' + p.email + ' ' + p.zip)
-            .toLowerCase()
-            .includes(q)
-        );
-      }
-
-      const pstates: Record<string, number> = {};
-      for (const p of prospectRows) {
-        const k = str(p.state) || 'Unknown';
-        pstates[k] = (pstates[k] || 0) + 1;
+      let rows: any[] = [];
+      let partial = false;
+      if (letter || q) {
+        /* a letter or a search has to look at the rows themselves, so this walks a bounded number of pages */
+        const seen: any[] = [];
+        let scanned = 0;
+        for (let skip = 0; skip < 20000 && seen.length < offset + limit; skip += 500) {
+          const page = await base44.asServiceRole.entities.IgniteClient
+            .filter(query, 'name', 500, skip)
+            .catch(() => []);
+          if (!page || !page.length) break;
+          scanned += page.length;
+          for (const r of page) {
+            const name = str(r.name) || 'Unnamed';
+            if (letter && name.trim().toUpperCase().charAt(0) !== letter) continue;
+            if (q) {
+              const hay = (name + ' ' + str(r.city) + ' ' + str(r.state) + ' ' + str(r.phone) + ' ' + str(r.email) + ' ' + str(r.zip)).toLowerCase();
+              if (!hay.includes(q)) continue;
+            }
+            seen.push(r);
+            if (seen.length >= offset + limit) break;
+          }
+          if (page.length < 500) break;
+        }
+        partial = scanned < (stat ? num(stat.total) : 0);
+        rows = seen.slice(offset, offset + limit);
+      } else {
+        rows = await base44.asServiceRole.entities.IgniteClient
+          .filter(query, 'name', limit, offset)
+          .catch(() => []);
+        rows = Array.isArray(rows) ? rows : [];
       }
 
       return j({
         ok: true,
-        total: pool.length,
+        rows: rows.map((r) => ({
+          client_key: str(r.client_key),
+          name: str(r.name) || 'Unnamed',
+          city: str(r.city),
+          state: str(r.state),
+          zip: str(r.zip),
+          phone: str(r.phone),
+          email: str(r.email),
+          source: str(r.source),
+          lookup_code: str(r.lookup_code)
+        })),
         offset,
         limit,
-        rows: pool.slice(offset, offset + limit),
-        pool_total: prospectRows.length,
-        states: Object.entries(pstates).map(([state2, n]) => ({ state: state2, n })).sort((a, b2) => b2.n - a.n),
+        returned: rows.length,
+        total: stat ? num(stat.total) : 0,
+        states: stat ? stat.states : [],
+        pool_total: stat ? num(stat.total) : 0,
+        filtered: !!(letter || q || state),
+        partial,
+        note: partial ? 'Searched the pool from the top until the page filled. Add a state or a letter to narrow it.' : '',
         generated_at: new Date().toISOString()
       });
     }
