@@ -719,7 +719,7 @@ th{background:#FBFCFE;padding:9px 10px 8px}
 
     <div class="gsearch">
       <div class="search wide"><span style="color:var(--muted);font-size:15px">&#9906;</span>
-        <input id="q" placeholder="Search anyone or anything: a name, phone, policy, claim, payment, carrier or ZIP" oninput="quickSearch(this.value)" onkeydown="if(event.key==='Enter'){const f=document.querySelector('#qResults .qrow');if(f)f.click();}if(event.key==='Escape'){this.value='';quickSearch('');}">
+        <input id="q" name="site-search" type="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Search anyone or anything: a name, phone, policy, claim, payment, carrier or ZIP" oninput="quickSearch(this.value)" onkeydown="if(event.key==='Enter'){const f=document.querySelector('#qResults .qrow');if(f)f.click();}if(event.key==='Escape'){this.value='';quickSearch('');}">
       </div>
       <div id="qResults"></div>
     </div>
@@ -6516,9 +6516,22 @@ function connConnectOutlook(){
   if(!CONN_ACK['outlook']){ connAskBusiness('outlook'); return; }
   var v=connGather('outlook');
   if(!connIsGM()){
-    v.client_id=''; v.client_secret=''; v.tenant_id='';
+    /* John and the staff never touch an app registration: the agency's one is applied server side */
+    var t0=''; try{ t0=localStorage.getItem('ig_token')||''; }catch(e){}
+    fetch('https://superagent-c4c9cb88.base44.app/functions/cardinalOutlookApp',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'adopt',token:t0})})
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if(!d||!d.ok){ alert((d&&d.error)||'The agency Outlook app is not ready yet.'); return; }
+        v.client_id=d.client_id; v.tenant_id=d.tenant_id||'common'; v.client_secret='';
+        startOutlook(v);
+      })
+      .catch(function(){ alert('Could not reach the server.'); });
+    return;
   }
-  if(!v.client_id && connIsGM()){ alert('Enter the Application (client) ID first.'); return; }
+  startOutlook(v);
+}
+
+function startOutlook(v){
   var GUIDTEST=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   var TIDTEST=/^(organizations|common|consumers|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
   var _cid=String(v.client_id||'').trim();
