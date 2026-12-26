@@ -4411,7 +4411,7 @@ function mailList(){
   if(!MAIL_SEED.length){
     box.innerHTML=`<div class="note">${MAIL_ERR
       ? MAIL_ERR+'. Users tab, then Connections, then Outlook 365 if it needs a fresh sign-in.'
-      : 'Inbox is empty until you press Sync Outlook once. The whole mailbox is saved after that: junk, spam and deleted items never load.'}</div>`;
+      : 'Inbox is empty until you press Sync Outlook once. After that the whole mailbox is saved here: Inbox, Sent, Drafts, Junk and Deleted Items.'}</div>`;
     return;
   }
   box.innerHTML=rows.map(({m,i})=>`<div class="thread ${i===MAIL_SELECTED?'on':''}" onclick="openMail(${i})">
@@ -4486,7 +4486,15 @@ function openMailFrom(list,i){
   if(at<0){ MAIL_SEED=[m].concat(MAIL_SEED); at=0; }
   openMail(at);
 }
-function mailCacheLoad(){ return mailMirror({action:'stored'}).then(function(d){ return mailApplyStored(d); }).catch(function(){ return false; }); }
+function mailStored(retry){
+  return mailMirror({action:'stored'}).then(function(d){
+    if(d&&d.ok) return d;
+    var busy=/rate limit|too many/i.test(String((d&&d.error)||''));
+    if(busy && !retry) return new Promise(function(res){ setTimeout(res,7000); }).then(function(){ return mailStored(1); });
+    return d;
+  }).catch(function(){ return null; });
+}
+function mailCacheLoad(){ return mailStored().then(function(d){ return mailApplyStored(d); }).catch(function(){ return false; }); }
 function mailBoot(){
   if(window.MAIL_BOOTED) return; window.MAIL_BOOTED=true;
   var t=igTok(); if(!t) return;
