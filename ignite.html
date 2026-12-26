@@ -6352,11 +6352,11 @@ var CONN_DEFS={
     {k:'client_id',label:'OAuth client ID',ph:'optional'},
     {k:'client_secret',label:'OAuth client secret',secret:true,ph:'optional'},
     {k:'refresh_token',label:'Refresh token',secret:true,ph:'optional'}]},
-  lightspeed:{title:'Lightspeed texting and calls',hint:'Lightspeed Voice carries Cardinal texting and call recording. Lightspeed does not hand out API keys self-serve, so ask your Lightspeed rep to enable API access on the account; they issue the credentials and the API base URL. Save them here and texts, calls and recordings pull into Calls and Messages.',fields:[
-    {k:'api_key',label:'Lightspeed API key or token',secret:true,ph:'paste when Lightspeed issues it'},
-    {k:'account_id',label:'Lightspeed account or portal ID',ph:'your Cardinal account number'},
+  lightspeed:{title:'Lightspeed texting and calls',hint:'Lightspeed Voice carries Cardinal texting and call recording. The credentials are self-serve: in Lightspeed open Management, Account Settings, Phone and API Information. Copy the account domain and the API Token into these two fields, then Test. The API base is already filled in.',fields:[
+    {k:'account_domain',label:'Account domain',ph:'cardinal.lsvapp.com'},
+    {k:'api_token',label:'API token',secret:true,ph:'paste the API Token'},
     {k:'phone_number',label:'Main texting number',ph:'+14805550100'},
-    {k:'api_base',label:'API base URL',ph:'Lightspeed provides this with the credentials'}]}
+    {k:'api_base',label:'API base URL',ph:'https://pweba.lsv.io/api_v2'}]}
 };
 
 function connEsc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){
