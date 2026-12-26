@@ -1769,10 +1769,10 @@ function go(v){
   document.getElementById('sub').textContent=NAV[v][1];
   const R={signins:renderSignIns,health:renderHealth,req:renderReq,dash:renderDash,leads:renderLeads,clients:renderClients,quotes:renderQuotes,policies:renderPolicies,claims:renderClaims,payments:renderPayments,commissions:renderComms,tasks:renderTasks,email:renderEmail,access:renderAccess,team:renderTeam,messages:renderMessages,calls:renderCalls,campaigns:renderCampaigns,growth:renderGrowth,sync:renderSync,arch:renderArch,ignite:renderIgnite,capture:renderCapture,security:renderSecurity,brand:renderProjections};
   if(R[v])R[v]();
-  /* the email tab paints itself from saved mail the moment it opens, no Microsoft call */
+  /* the email tab paints from the saved copy at once, then refreshes quietly behind it */
   if(v==='email'){
-    if(!window.MAIL_CACHED){ mailCacheLoad().then(function(){ renderEmail(); }); }
-    else { try{ renderEmail(); }catch(e){} }
+    try{ mailCachePaint(); renderEmail(); }catch(e){}
+    mailCacheLoad().then(function(){ try{ renderEmail(); }catch(e){} }).catch(function(){});
   }
 }
 function quickSearch(v){
@@ -4469,6 +4469,19 @@ function mailRowToUi(m){
     id:m.id, link:m.link, to:m.to_address||'', folder:m.folder||'Inbox' };
 }
 /* paint every folder from what is already saved, no Microsoft call */
+function mailCacheSave(d){
+  try{
+    localStorage.setItem('card_mail_cache', JSON.stringify({ok:true, mailbox:d.mailbox||'', counts:d.counts||{},
+      total:d.total||0, messages:(d.messages||[]).slice(0,400)}));
+  }catch(e){}
+}
+function mailCachePaint(){
+  try{
+    var raw=localStorage.getItem('card_mail_cache'); if(!raw) return false;
+    var d=JSON.parse(raw); if(!d||!d.ok) return false;
+    return mailApplyStored(d);
+  }catch(e){ return false; }
+}
 function mailApplyStored(d){
   if(!d||!d.ok) return false;
   var all=(d.messages||[]);
@@ -4481,6 +4494,7 @@ function mailApplyStored(d){
   MAILSENT=all.filter(function(m){ return m.folder==='Sent'; }).map(function(m){ var u=mailRowToUi(m);
     return {to:u.to||'recipient',subject:u.subject,body:u.preview,time:u.time,box:u.box}; });
   MAIL_CACHED=true;
+  mailCacheSave(d);
   if(d.total) MAIL_LAST_SYNC=MAIL_LAST_SYNC||'saved';
   renderEmail();
   return true;
