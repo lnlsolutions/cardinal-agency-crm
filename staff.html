@@ -5661,6 +5661,18 @@ function connConnectOutlook(){
   CONN_INTENT['outlook']='connect';
   if(!CONN_ACK['outlook']){ connAskBusiness('outlook'); return; }
   var v=connGather('outlook');
+  /* the agency's Outlook app is applied server side; nobody here types a Client ID */
+  var _t=connTok();
+  fetch('https://superagent-c4c9cb88.base44.app/functions/cardinalOutlookApp',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'adopt',token:_t})})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(!d||!d.ok){ alert((d&&d.error)||'The agency Outlook app is not ready yet.'); return; }
+      connConnectOutlookNow(v);
+    })
+    .catch(function(){ alert('Could not reach the server.'); });
+}
+
+function connConnectOutlookNow(v){
   v.ack_business_only='yes';
   v.exclude_folders='Deleted Items';
   var t=connTok(); if(!t){ alert('Sign in again first.'); return; }
