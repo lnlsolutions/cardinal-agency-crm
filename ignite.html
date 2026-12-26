@@ -4396,9 +4396,9 @@ function mailList(){
     return;
   }
   if(MAIL_FOLDER==='Sent'){
-    box.innerHTML=MAILSENT.map((m,i)=>`<div class="thread"><div class="t1"><b>To: ${m.to}</b><span style="font-size:11px;color:var(--muted)">${m.time}</span></div>
-      <div class="t2">${m.subject}</div><div class="t3">${m.body.replace(/\n/g,' ').slice(0,90)}</div></div>`).join('')
-      ||`<div class="note">Nothing sent yet in this session. Send a reply or a new message and it lands here.</div>`;
+    box.innerHTML=MAILSENT.map((m,i)=>`<div class="thread" onclick="openSent(${i})"><div class="t1"><b>To: ${esc(m.to||'recipient')}</b><span style="font-size:11px;color:var(--muted)">${esc(m.time||'')}</span></div>
+      <div class="t2">${esc(m.subject||'(no subject)')}</div><div class="t3">${esc(String(m.body||'')).replace(/\n/g,' ').slice(0,90)}</div></div>`).join('')
+      ||`<div class="note">Nothing in Sent yet. Press Sync Outlook and everything you have sent lands here, saved permanently.</div>`;
     return;
   }
   if(MAIL_FOLDER==='Templates'){
@@ -4411,7 +4411,7 @@ function mailList(){
     return;
   }
   if(MAIL_FOLDER==='Drafts'){
-    box.innerHTML=MAILDRAFTS.length?MAILDRAFTS.map(d=>`<div class="thread"><div class="t1"><b>To: ${d.to}</b><span style="font-size:11px;color:var(--muted)">${d.time}</span></div><div class="t2">${d.subject}</div></div>`).join(''):`<div class="note">No drafts. Drafts stay unsent until you press send.</div>`;
+    box.innerHTML=MAILDRAFTS.length?MAILDRAFTS.map((d,i)=>`<div class="thread" onclick="openDraft(${i})"><div class="t1"><b>To: ${d.to}</b><span style="font-size:11px;color:var(--muted)">${d.time}</span></div><div class="t2">${d.subject}</div></div>`).join(''):`<div class="note">No drafts. Drafts stay unsent until you press send.</div>`;
     return;
   }
   if(!MAIL_SEED.length){
@@ -4491,9 +4491,9 @@ function mailApplyStored(d){
   MAILSPAM=all.filter(function(m){ return m.folder==='Spam'; }).map(mailRowToUi);
   MAILDELETED=all.filter(function(m){ return m.folder==='Deleted'; }).map(mailRowToUi);
   MAILDRAFTS=all.filter(function(m){ return m.folder==='Drafts'; }).map(function(m){ var u=mailRowToUi(m);
-    return {to:u.to||u.email,subject:u.subject,body:u.preview,time:u.time}; });
+    return {to:u.to||u.email,subject:u.subject,body:String(m.preview||m.body||''),time:u.time}; });
   MAILSENT=all.filter(function(m){ return m.folder==='Sent'; }).map(function(m){ var u=mailRowToUi(m);
-    return {to:u.to||'recipient',subject:u.subject,body:u.preview,time:u.time,box:u.box}; });
+    return {to:u.to||'recipient',subject:u.subject,body:String(m.preview||m.body||''),time:u.time,box:u.box,id:m.id,link:m.link}; });
   MAIL_CACHED=true;
   mailCacheSave(d);
   if(d.total) MAIL_LAST_SYNC=MAIL_LAST_SYNC||'saved';
@@ -8004,6 +8004,31 @@ aside.side #navMoreBtn{display:none !important}
     }
     var db=document.getElementById('db'); if(db) db.innerHTML=body;
     try{ window.mobLabels&&window.mobLabels(); }catch(e){}
+  };
+})();
+</script>
+
+<script id="bookv5">
+/* Sent and Drafts: a message opens when you tap it, so the folder is not a dead list. */
+(function(){
+  function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]}); }
+  function paint(title,meta,body,link){
+    var rd=document.getElementById('mailRead'); if(!rd) return;
+    rd.innerHTML='<div style="padding:16px">'
+      +'<div style="font-size:11px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase">'+esc(title)+'</div>'
+      +'<div style="font-weight:700;font-size:15px;margin:6px 0 4px">'+esc(meta.subject||'(no subject)')+'</div>'
+      +'<div style="font-size:12px;color:var(--muted);margin-bottom:12px">'+esc(meta.line||'')+'</div>'
+      +'<div style="font-size:13px;line-height:1.55;white-space:pre-wrap;word-break:break-word">'+esc(body||'(no body saved)')+'</div>'
+      +(link?'<div style="margin-top:14px"><a class="btn sm ghost" href="'+esc(link)+'" target="_blank" rel="noopener" style="text-decoration:none">Open in Outlook</a></div>':'')
+      +'</div>';
+  }
+  window.openSent=function(i){
+    var m=(window.MAILSENT||[])[i]; if(!m) return;
+    paint('Sent', {subject:m.subject, line:'To '+String(m.to||'recipient')+(m.time?' · '+m.time:'')}, m.body, m.link);
+  };
+  window.openDraft=function(i){
+    var m=(window.MAILDRAFTS||[])[i]; if(!m) return;
+    paint('Draft', {subject:m.subject, line:'To '+String(m.to||'')+(m.time?' · '+m.time:'')}, m.body, '');
   };
 })();
 </script>
