@@ -6055,6 +6055,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     }
     }
     var cl=d.clients||[], po=d.policies||[];
+    /* the book of record is the real client list, never the Epic prospect rows */
+    try{
+      var _bk=await fetch('https://superagent-c4c9cb88.base44.app/functions/cardinalBook',{method:'POST',
+        headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'clients',token:tok()})});
+      var _bd=await _bk.json();
+      if(_bd&&_bd.ok&&_bd.clients&&_bd.clients.length){ cl=_bd.clients; window.BOOK_TOTALS=_bd.totals||null; }
+    }catch(e){}
     CLIENTS.length=0;
     cl.forEach(function(c){
       CLIENTS.push({id:c.client_key||c.epic_id,name:_str(c.name)||'Unnamed',type:'household',
