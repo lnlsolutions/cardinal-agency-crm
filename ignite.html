@@ -2863,7 +2863,18 @@ function ignSend(preset){
       }).then(function(r){ return r.json(); }).then(function(d){ return (d && d.ok) ? d.matches : null; }).catch(function(){ return null; })
     : Promise.resolve(null);
   _lookupP.then(function(_matches){
-  var _dash = (function(){ try{ var f = ignDashFeed(); if (_matches && _matches.length) f.lookup = { term: _lookupTerm, matches: _matches }; return f; }catch(e){ return null; } })();
+  var _dash = (function(){ try{
+    var f = ignDashFeed();
+    if (_matches && _matches.length) {
+      var extra = _matches.map(function(m){ return [m.name, m.city||'', m.phone||'', m.email||'', m.policies||0, Math.round(m.premium)||0, m.status||'']; });
+      var kept = (f.clients||[]).filter(function(row){
+        return !extra.some(function(e){ return String(e[0]||'').toLowerCase() === String(row[0]||'').toLowerCase(); });
+      });
+      f.clients = extra.concat(kept);
+      f.lookup = { term: _lookupTerm, matches: _matches };
+      f.lookup_note = 'The first rows under clients are the exact records matching "' + _lookupTerm + '". Answer from them.';
+    }
+    return f; }catch(e){ return null; } })();
   return fetch('https://superagent-c4c9cb88.base44.app/functions/cardinalAgent', {
     method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
     body: JSON.stringify({ token: _t, message: q, history: IGN_CHAT.slice(-8), pending: ignPendingGet(), dash: _dash })
