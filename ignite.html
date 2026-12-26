@@ -7406,4 +7406,380 @@ aside.side #navMoreBtn{display:none !important}
   });
 })();
 </script>
+
+<style id="bookv2css">
+.bkv-bar{display:flex;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);align-items:center;flex-wrap:wrap;background:#fff}
+.bkv-bar input{flex:1 1 220px;min-width:0;height:38px;border:1px solid var(--line);border-radius:10px;padding:0 12px}
+.bkv-bar select{max-width:190px;height:38px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:#fff;color:var(--ink)}
+.bkv-az{display:flex;gap:4px;overflow-x:auto;padding:8px 12px;border-bottom:1px solid var(--line);background:#fff;-webkit-overflow-scrolling:touch}
+.bkv-az button{min-width:34px;min-height:34px;border:1px solid var(--line);background:#fff;border-radius:9px;font-weight:800;font-size:12px;color:var(--ink);cursor:pointer;flex:0 0 auto}
+.bkv-az button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.bkv-scroll{max-height:64vh;overflow:auto}
+.bkv-more{display:flex;justify-content:center;align-items:center;gap:10px;padding:12px}
+.bkv-note{padding:10px 12px;font-size:12px;color:var(--muted);border-top:1px solid var(--line)}
+@media(max-width:820px){.bkv-scroll{max-height:none;overflow:visible}.bkv-az button{min-width:44px;min-height:44px}}
+</style>
+
+<script id="bookv2">
+/* Cardinal book views: every list reads the integrated InsuredMine book (333 clients, 630 active
+   policies, $1,192,720 premium, $142,253 commission) and the 20,692-record prospect pool.
+   Nothing is estimated: a date, a payment or a claim with no source stays blank. */
+(function(){
+  var BOOK_URL='https://superagent-c4c9cb88.base44.app/functions/cardinalBook';
+  function tok(){ try{ return (typeof igTok==='function'&&igTok())||localStorage.getItem('ig_token')||''; }catch(e){ return ''; } }
+  function call(p){
+    return fetch(BOOK_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+      body:JSON.stringify(Object.assign({token:tok()},p||{}))})
+      .then(function(r){ return r.json(); }).catch(function(){ return {ok:false,error:'offline'}; });
+  }
+  window.bkCall=call;
+  function m(n){ try{ return money(Number(n)||0); }catch(e){ return '$'+(Number(n)||0).toLocaleString(); } }
+  function esc(v){ return String(v==null?'':v).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]}); }
+  function labels(){ try{ window.mobLabels&&window.mobLabels(); }catch(e){} }
+
+  /* ---------------- clients ---------------- */
+  var C={rows:[],states:[],totals:null,q:'',state:'',letter:'',loaded:false,busy:false};
+  window.BKC=C;
+
+  function azStrip(el){
+    var letters=['All']; for(var i=65;i<=90;i++) letters.push(String.fromCharCode(i));
+    el.innerHTML=letters.map(function(L){
+      var v=(L==='All'?'':L);
+      return '<button class="'+(C.letter===v?'on':'')+'" onclick="bkLetter(\''+v+'\')">'+L+'</button>';
+    }).join('');
+  }
+  window.bkLetter=function(v){ C.letter=v; paintClients(); };
+
+  function clientsToolbar(){
+    var v=document.getElementById('v-clients'); if(!v) return false;
+    var body=v.querySelector('.panel .body'); if(!body) return false;
+    if(!body.querySelector('.bkv-bar')){
+      var bar=document.createElement('div'); bar.className='bkv-bar';
+      bar.innerHTML='<input id="clientSearch" placeholder="Search name, city, phone or email">'
+        +'<select id="clientState"><option value="">All states</option></select>'
+        +'<span class="chip n" id="clientTotals">loading</span>';
+      body.insertBefore(bar, body.firstChild);
+      var az=document.createElement('div'); az.className='bkv-az'; az.id='clientAZ';
+      body.insertBefore(az, bar.nextSibling);
+      var wrap=document.createElement('div'); wrap.className='bkv-scroll'; wrap.id='clientWrap';
+      var tbl=body.querySelector('table');
+      if(tbl){ body.removeChild(tbl); wrap.appendChild(tbl); body.appendChild(wrap); }
+      bar.querySelector('#clientSearch').addEventListener('input',function(e){ C.q=e.target.value; paintClients(); });
+      bar.querySelector('#clientState').addEventListener('change',function(e){ C.state=e.target.value; paintClients(); });
+    }
+    var sel=body.querySelector('#clientState');
+    if(sel&&C.states.length&&sel.options.length<=1){
+      sel.innerHTML='<option value="">All states</option>'+C.states.map(function(s){
+        return '<option value="'+s.state+'">'+s.state+' ('+s.n+')</option>'; }).join('');
+    }
+    azStrip(body.querySelector('#clientAZ'));
+    return true;
+  }
+
+  function paintClients(){
+    if(!clientsToolbar()) return;
+    var list=C.rows.slice();
+    if(C.state) list=list.filter(function(c){ return c.state===C.state; });
+    if(C.letter) list=list.filter(function(c){ return (c.name||'').trim().toUpperCase().charAt(0)===C.letter; });
+    if(C.q){ var q=C.q.toLowerCase(); list=list.filter(function(c){
+      return ((c.name+' '+c.city+' '+c.state+' '+c.zip+' '+c.phone+' '+c.email)+'').toLowerCase().indexOf(q)>=0; }); }
+    var f=(typeof CLIENT_FILTER!=='undefined')?CLIENT_FILTER:'all';
+    if(f==='renew') list=list.filter(function(c){ return c.renewal_days!=null&&c.renewal_days<=60; });
+    if(f==='lapsed') list=list.filter(function(c){ return c.lapsed>0; });
+    if(f==='comm') list=list.filter(function(c){ return (c.policy_count||0)>=2; });
+    if(f==='due') list=[];
+
+    var cnt=document.getElementById('clientCount'); if(cnt) cnt.textContent=list.length+' of '+C.rows.length;
+    var tot=document.getElementById('clientTotals');
+    if(tot&&C.totals) tot.textContent=C.totals.clients+' clients · '+C.totals.policies+' policies · '+m(C.totals.premium);
+
+    var body=document.getElementById('clientBody');
+    if(body){
+      body.innerHTML=list.map(function(c){
+        var ren=c.renewal_days!=null?(c.renewal_days+' days'):'<span style="color:var(--muted)">no date yet</span>';
+        return '<tr><td><b>'+esc(c.name)+'</b><div style="font-size:11px;color:var(--muted)">'+esc(c.email||c.phone||'')+'</div></td>'
+          +'<td>'+esc(c.city)+(c.state?' '+esc(c.state):'')+'</td>'
+          +'<td class="num">'+(c.policy_count||0)+'</td>'
+          +'<td class="num">'+m(c.premium_total)+'</td>'
+          +'<td class="num">'+m(c.commission)+'</td>'
+          +'<td>'+ren+'</td>'
+          +'<td>'+(c.lapsed>0?'<span class="chip r">'+c.lapsed+' lapsed</span>':'<span style="color:var(--muted)">—</span>')+'</td>'
+          +'<td><button class="btn sm ghost" onclick="openClient(\''+c.client_key+'\')">Open</button></td></tr>';
+      }).join('') || '<tr><td colspan="8" style="color:var(--muted)">'+(f==='due'
+          ? 'No payment schedule is integrated yet, so nothing can honestly be marked due. Premium and commission are live; invoice dates and balances arrive with the InsuredMine billing export.'
+          : 'No clients match that filter.')+'</td></tr>';
+      var th=document.querySelector('#v-clients table thead');
+      if(th) th.innerHTML='<tr><th>Client</th><th>Location</th><th class="num">Policies</th><th class="num">Annual premium</th><th class="num">Commission</th><th>Next renewal</th><th>Lapsed</th><th></th></tr>';
+      labels();
+    }
+    var gap=document.getElementById('gapBody');
+    if(gap) gap.innerHTML='<tr><td colspan="5" style="color:var(--muted)">Cross-sell needs a line of business per policy. The InsuredMine account export carries policy counts and premium, not line detail, so nothing is guessed here.</td></tr>';
+  }
+
+  window.renderClients=function(){
+    if(C.loaded){ paintClients(); return; }
+    if(C.busy) return; C.busy=true;
+    call({action:'clients'}).then(function(d){
+      C.busy=false;
+      if(!d||!d.ok){ toast((d&&d.error)||'Could not load the client book'); return; }
+      C.rows=d.clients||[]; C.states=d.states||[]; C.totals=d.totals||null; C.loaded=true;
+      paintClients();
+    });
+  };
+
+  /* the quick filters: relabel commercial, since the export has no entity type */
+  (function(){
+    var f=document.getElementById('clientFilters');
+    if(f){ Array.from(f.querySelectorAll('button')).forEach(function(b){
+      if(b.dataset.f==='comm') b.textContent='2+ policies';
+      if(b.dataset.f==='due') b.textContent='Payment due';
+    }); }
+  })();
+
+  /* ---------------- policies ---------------- */
+  var P={loaded:false,busy:false,accounts:[],detail:[],totals:null};
+  function daysOut(d){ if(!d) return null; var t=Date.parse(d); if(isNaN(t)) return null;
+    var n=new Date(); var m0=new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime();
+    return Math.round((t-m0)/86400000); }
+
+  window.renderPolicies=function(){
+    if(P.loaded){ paintPolicies(); return; }
+    if(P.busy) return; P.busy=true;
+    call({action:'policies'}).then(function(d){
+      P.busy=false;
+      if(!d||!d.ok){ toast((d&&d.error)||'Could not load the policy book'); return; }
+      P.accounts=d.accounts||[]; P.detail=d.detail||[]; P.totals=d.totals||null; P.loaded=true;
+      paintPolicies();
+    });
+  };
+
+  function paintPolicies(){
+    var t=P.totals||{};
+    var k=[['Active policies',t.policies||0,'across '+(t.accounts||0)+' accounts',''],
+      ['Annual premium',m(t.premium),'from the InsuredMine book','up'],
+      ['Annual commission',m(t.commission),'book of record',''],
+      ['Policy-level rows',t.detail_rows||0,'with real effective and renewal dates','']];
+    var kp=document.getElementById('polKpis');
+    if(kp) kp.innerHTML=k.map(function(x){ return '<div class="card"><div class="lab">'+x[0]+'</div><div class="val">'+x[1]+'</div><div class="delta '+x[3]+'">'+x[2]+'</div></div>'; }).join('');
+
+    var renBy={};
+    P.detail.forEach(function(p){ var k2=(p.client_name||'').trim().toLowerCase(); var d=daysOut(p.expiration_date);
+      if(d==null||d<0||p.status==='Expired') return; if(renBy[k2]==null||d<renBy[k2]) renBy[k2]=d; });
+
+    var list=P.accounts.map(function(a){ return Object.assign({},a,{renewal_days:(renBy[(a.client_name||'').trim().toLowerCase()]!=null?renBy[(a.client_name||'').trim().toLowerCase()]:null)}); });
+    var pf=(typeof POL_FILTER!=='undefined')?POL_FILTER:'all';
+    if(pf==='30') list=list.filter(function(a){ return a.renewal_days!=null&&a.renewal_days<=30; });
+    if(pf==='60') list=list.filter(function(a){ return a.renewal_days!=null&&a.renewal_days<=60; });
+    if(pf==='90') list=list.filter(function(a){ return a.renewal_days!=null&&a.renewal_days<=90; });
+    if(pf==='due') list=[];
+
+    var cnt=document.getElementById('polCount'); if(cnt) cnt.textContent=list.length+' accounts · '+(t.policies||0)+' policies';
+    var body=document.getElementById('polBody');
+    if(body){
+      body.innerHTML=list.map(function(a){
+        var ren=a.renewal_days!=null?(a.renewal_days+' days'):'<span style="color:var(--muted)">no date yet</span>';
+        return '<tr><td><b>'+esc(a.client_name)+'</b><div style="font-size:11px;color:var(--muted)">'+esc(a.city||'')+'</div></td>'
+          +'<td>'+esc(a.state||'—')+'</td><td class="num">'+(a.policies||0)+'</td>'
+          +'<td class="num">'+m(a.premium)+'</td><td class="num">'+m(a.commission)+'</td>'
+          +'<td>'+ren+'</td><td><button class="btn sm ghost" onclick="openClient(\''+a.client_key+'\')">Open</button></td></tr>';
+      }).join('') || '<tr><td colspan="7" style="color:var(--muted)">'+(pf==='due'
+        ? 'No payment schedule is integrated, so no policy can honestly be marked due.'
+        : 'No accounts match that renewal window.')+'</td></tr>';
+      var th=document.querySelector('#v-policies table thead');
+      if(th) th.innerHTML='<tr><th>Client</th><th>State</th><th class="num">Policies</th><th class="num">Annual premium</th><th class="num">Commission</th><th>Next renewal</th><th></th></tr>';
+      labels();
+    }
+
+    var buckets=[[0,30],[31,60],[61,90],[91,180],[181,365]];
+    var dated=P.detail.filter(function(p){ var d=daysOut(p.expiration_date); return p.status!=='Expired'&&d!=null&&d>=0; });
+    var bars=document.getElementById('renBars');
+    if(bars){
+      var maxN=Math.max(1,Math.max.apply(null,buckets.map(function(b){ return dated.filter(function(p){ var d=daysOut(p.expiration_date); return d>=b[0]&&d<=b[1]; }).length; })));
+      bars.innerHTML=buckets.map(function(b){
+        var rows=dated.filter(function(p){ var d=daysOut(p.expiration_date); return d>=b[0]&&d<=b[1]; });
+        var prem=rows.reduce(function(s,p){ return s+(Number(p.premium)||0); },0);
+        return '<div class="bar"><span>'+b[0]+' to '+b[1]+' days</span><div class="track"><div class="fill" style="width:'+Math.min(100,rows.length/maxN*100)+'%"></div></div><span class="n">'+rows.length+' · '+m(prem)+'</span></div>';
+      }).join('')+'<div class="note">These renewal dates come from the '+(P.totals&&P.totals.detail_rows||0)+' policy-level rows that carry real effective and expiration dates. The InsuredMine account export lists policy counts and premium, not per-policy dates, so the other accounts show no date rather than a guessed one.</div>';
+    }
+
+    var top=P.accounts.slice().sort(function(a,b){ return b.premium-a.premium; }).slice(0,10);
+    var cb=document.getElementById('commBody');
+    if(cb){
+      cb.innerHTML=top.map(function(a){
+        return '<tr><td>'+esc(a.client_name)+'</td><td class="num">'+(a.policies||0)+'</td><td class="num">'+m(a.premium)+'</td><td class="num">'+m(a.commission)+'</td><td>'+esc(a.state||'—')+'</td></tr>';
+      }).join('') || '<tr><td colspan="5" style="color:var(--muted)">No policy accounts yet.</td></tr>';
+      var th2=document.querySelector('#commBody'); if(th2&&th2.closest('table')){
+        var thead=th2.closest('table').querySelector('thead');
+        if(thead) thead.innerHTML='<tr><th>Client</th><th class="num">Policies</th><th class="num">Annual premium</th><th class="num">Commission</th><th>State</th></tr>';
+      }
+    }
+  }
+
+  /* ---------------- payments ---------------- */
+  var PAY={loaded:false,busy:false,accounts:[],totals:null,note:''};
+  window.renderPayments=function(){
+    if(PAY.loaded){ paintPayments(); return; }
+    if(PAY.busy) return; PAY.busy=true;
+    call({action:'payments'}).then(function(d){
+      PAY.busy=false;
+      if(!d||!d.ok){ toast((d&&d.error)||'Could not load payments'); return; }
+      PAY.accounts=d.accounts||[]; PAY.totals=d.totals||null; PAY.note=d.note||''; PAY.loaded=true;
+      paintPayments();
+    });
+  };
+  function paintPayments(){
+    var t=PAY.totals||{};
+    var k=[['Annual premium',m(t.premium),'whole active book','up'],
+      ['Monthly premium',m(t.monthly_premium),'premium ÷ 12',''],
+      ['Annual commission',m(t.commission),'from the book','up'],
+      ['Monthly commission',m(t.commission_monthly),'commission ÷ 12','']];
+    var kp=document.getElementById('payKpis');
+    if(kp) kp.innerHTML=k.map(function(x){ return '<div class="card"><div class="lab">'+x[0]+'</div><div class="val">'+x[1]+'</div><div class="delta '+x[3]+'">'+x[2]+'</div></div>'; }).join('');
+
+    var cnt=document.getElementById('payCount'); if(cnt) cnt.textContent=(t.clients||0)+' accounts · '+(t.policies||0)+' policies';
+    var body=document.querySelector('#v-payments table tbody');
+    if(body){
+      body.innerHTML=PAY.accounts.map(function(a){
+        return '<tr><td><b>'+esc(a.client_name)+'</b><div style="font-size:11px;color:var(--muted)">'+esc(a.state||'')+'</div></td>'
+          +'<td class="num">'+(a.policies||0)+'</td><td class="num">'+m(a.premium)+'</td>'
+          +'<td class="num">'+m(a.monthly)+'</td><td class="num">'+m(a.commission)+'</td>'
+          +'<td class="num">'+m(a.commission_monthly)+'</td>'
+          +'<td><button class="btn sm ghost" onclick="openClient(\''+a.client_key+'\')">Open</button></td></tr>';
+      }).join('') || '<tr><td colspan="7" style="color:var(--muted)">No premium in the book yet.</td></tr>';
+      var th=document.querySelector('#v-payments table thead');
+      if(th) th.innerHTML='<tr><th>Client</th><th class="num">Policies</th><th class="num">Annual premium</th><th class="num">Monthly</th><th class="num">Commission</th><th class="num">Commission/mo</th><th></th></tr>';
+      labels();
+    }
+    var bars=document.getElementById('payBars');
+    if(bars) bars.innerHTML='<div class="note" style="margin:0">'+esc(PAY.note||'Premium and commission come from the InsuredMine book.')+'</div>';
+    var links=document.getElementById('payLinks');
+    if(links) links.innerHTML='<div class="note">No payment links have been sent yet. Nothing shows here until a real link goes out.</div>';
+  }
+
+  /* ---------------- claims ---------------- */
+  window.renderClaims=function(){
+    var kp=document.getElementById('claimKpis');
+    if(kp) kp.innerHTML=[['Open claims',0,'no claims feed connected',''],['Closed this year',0,'—',''],['Reserve',m(0),'—',''],['Paid year to date',m(0),'—','']]
+      .map(function(x){ return '<div class="card"><div class="lab">'+x[0]+'</div><div class="val">'+x[1]+'</div><div class="delta '+x[3]+'">'+x[2]+'</div></div>'; }).join('');
+    var cnt=document.getElementById('claimCount'); if(cnt) cnt.textContent='0 claims';
+    var body=document.querySelector('#v-claims table tbody');
+    if(body){
+      body.innerHTML='<tr><td colspan="8" style="color:var(--muted)">No claims are integrated yet. The InsuredMine account and prospect exports carry no claim records, so this table stays empty rather than showing invented losses. A claims feed from Epic or an InsuredMine claims export fills it.</td></tr>';
+      var th=document.querySelector('#v-claims table thead');
+      if(th) th.innerHTML='<tr><th>Claim</th><th>Client</th><th>Carrier</th><th>Loss</th><th>Type</th><th>Status</th><th class="num">Reserve</th><th class="num">Paid</th></tr>';
+      labels();
+    }
+    var bars=document.getElementById('lossBars');
+    if(bars) bars.innerHTML='<div class="note" style="margin:0">Loss ratio needs claim history by carrier. Nothing is estimated here.</div>';
+    var nud=document.getElementById('claimNudges');
+    if(nud) nud.innerHTML='<div class="note">Nothing to nudge yet: no claims are on file.</div>';
+    var tl=document.getElementById('claimTimeline');
+    if(tl) tl.innerHTML='<div class="note">Pick a claim to see its timeline. There are no claims on file.</div>';
+  };
+
+  /* ---------------- prospect pool under leads ---------------- */
+  var POOL={q:'',state:'',offset:0,limit:100,total:0,rows:[],busy:false,seen:{}};
+  function poolPanel(){
+    var v=document.getElementById('v-leads'); if(!v) return null;
+    var el=document.getElementById('poolPanel');
+    if(el) return el;
+    el=document.createElement('div'); el.className='panel'; el.id='poolPanel'; el.style.display='none';
+    el.innerHTML='<div class="head"><h2>Prospect pool</h2><span class="chip n" id="poolCount">loading</span><div class="spacer"></div>'
+      +'<div class="filters"><button class="on" onclick="poolClose()">Back to leads</button></div></div>'
+      +'<div class="body" style="padding:0">'
+      +'<div class="bkv-bar"><input id="poolSearch" placeholder="Search name, city, phone or email">'
+      +'<select id="poolState"><option value="">All states</option></select></div>'
+      +'<div class="bkv-az" id="poolAZ"></div>'
+      +'<div class="bkv-scroll"><table><thead><tr><th>Prospect</th><th>City</th><th>State</th><th>Phone</th><th>Email</th><th>Source</th><th></th></tr></thead><tbody id="poolBody"></tbody></table></div>'
+      +'<div class="bkv-more"><button class="btn ghost sm" id="poolMore" onclick="poolLoadMore()">Load more</button></div>'
+      +'<div class="bkv-note" id="poolNote"></div></div>';
+    var pipeline=null;
+    Array.from(v.querySelectorAll('.panel')).forEach(function(p2){ if(p2.querySelector('#leadBody')) pipeline=p2; });
+    if(pipeline) v.insertBefore(el,pipeline); else v.appendChild(el);
+    el.querySelector('#poolSearch').addEventListener('input',function(e){ POOL.q=e.target.value; poolReset(); });
+    el.querySelector('#poolState').addEventListener('change',function(e){ POOL.state=e.target.value; poolReset(); });
+    var letters=['All']; for(var i=65;i<=90;i++) letters.push(String.fromCharCode(i));
+    el.querySelector('#poolAZ').innerHTML=letters.map(function(L){
+      var val=(L==='All'?'':L);
+      return '<button onclick="poolLetter(\''+val+'\')">'+L+'</button>';
+    }).join('');
+    return el;
+  }
+  window.poolLetter=function(v){ POOL.letter=v; poolReset(); };
+  window.poolClose=function(){
+    var el=document.getElementById('poolPanel'); if(el) el.style.display='none';
+    var v=document.getElementById('v-leads');
+    Array.from(v.querySelectorAll('.panel')).forEach(function(p2){ if(p2.querySelector('#leadBody')) p2.style.display=''; });
+  };
+  function poolReset(){ POOL.offset=0; POOL.rows=[]; POOL.seen={}; poolFetch(true); }
+  function poolFetch(clear){
+    if(POOL.busy) return; POOL.busy=true;
+    var more=document.getElementById('poolMore'); if(more){ more.disabled=true; more.textContent='Loading...'; }
+    call({action:'prospects',q:POOL.q,state:POOL.state,letter:POOL.letter||'',offset:POOL.offset,limit:POOL.limit}).then(function(d){
+      POOL.busy=false;
+      if(more){ more.disabled=false; more.textContent='Load more'; }
+      if(!d||!d.ok){ toast((d&&d.error)||'Could not load the prospect pool'); return; }
+      POOL.total=d.total||0;
+      var sel=document.getElementById('poolState');
+      if(sel&&sel.options.length<=1&&d.states){
+        sel.innerHTML='<option value="">All states</option>'+d.states.map(function(s){ return '<option value="'+s.state+'">'+s.state+' ('+s.n+')</option>'; }).join('');
+      }
+      var added=0;
+      (d.rows||[]).forEach(function(r){
+        var key=(r.name||'').trim().toLowerCase()+'|'+String(r.zip||'').slice(0,5);
+        if(POOL.seen[key]) return;
+        POOL.seen[key]=1; POOL.rows.push(r); added++;
+      });
+      POOL.offset=(d.offset||0)+(d.rows||[]).length;
+      var body=document.getElementById('poolBody');
+      if(body){
+        body.innerHTML=POOL.rows.map(function(r){
+          return '<tr><td><b>'+esc(r.name)+'</b></td><td>'+esc(r.city||'—')+'</td><td>'+esc(r.state||'—')+'</td>'
+            +'<td>'+esc(r.phone||'—')+'</td><td>'+esc(r.email||'—')+'</td><td><span class="chip n">'+esc(r.source||'pool')+'</span></td>'
+            +'<td><button class="btn sm ghost" onclick="poolToLead(\''+esc(r.name).replace(/'/g,"\\'")+'\',\''+esc(r.phone||'')+'\')">Add to pipeline</button></td></tr>';
+        }).join('') || '<tr><td colspan="7" style="color:var(--muted)">No prospects match that search.</td></tr>';
+        labels();
+      }
+      var cnt=document.getElementById('poolCount'); if(cnt) cnt.textContent=POOL.rows.length+' shown · '+POOL.total+' match · '+(d.pool_total||0)+' in the pool';
+      var more2=document.getElementById('poolMore'); if(more2) more2.style.display=(POOL.offset<POOL.total)?'':'none';
+      var note=document.getElementById('poolNote');
+      if(note) note.textContent='Prospects come from the InsuredMine prospect export and the Epic mirror. Records that appear in both are shown once. They are never counted as clients.';
+    });
+  }
+  window.poolLoadMore=function(){ poolFetch(false); };
+  window.poolToLead=function(name,phone){
+    try{
+      if(typeof newLeadModal==='function'){ newLeadModal(); setTimeout(function(){
+        var n=document.getElementById('nlName'); if(n) n.value=name;
+        var p=document.getElementById('nlPhone'); if(p&&phone) p.value=phone;
+      },60); return; }
+    }catch(e){}
+    toast('Open Leads and press Add lead to enter this prospect');
+  };
+
+  var origLeadFilter=window.leadFilter;
+  window.leadFilter=function(f,el){
+    if(f==='prospect'){
+      var el2=poolPanel(); if(!el2) return;
+      var v=document.getElementById('v-leads');
+      Array.from(v.querySelectorAll('.panel')).forEach(function(p2){ if(p2.querySelector('#leadBody')) p2.style.display='none'; });
+      el2.style.display='';
+      if(document.getElementById('leadFilters')) Array.from(document.querySelectorAll('#leadFilters button')).forEach(function(b){ b.classList.toggle('on',b===el); });
+      POOL.offset=0; POOL.rows=[]; POOL.seen={};
+      poolFetch(true);
+      return;
+    }
+    window.poolClose();
+    if(typeof origLeadFilter==='function') return origLeadFilter(f,el);
+  };
+
+  /* paint the tab that is already on screen once the book answers */
+  document.addEventListener('DOMContentLoaded',function(){
+    setTimeout(function(){
+      try{ if(C.loaded) paintClients(); }catch(e){}
+    },1500);
+  });
+})();
+</script>
+
 </body></html>
