@@ -8196,4 +8196,97 @@ aside.side #navMoreBtn{display:none !important}
   var iv=setInterval(function(){ tries++; wire(); if(tries===1||tries===6) window.tmLoad(); if(tries>8) clearInterval(iv); },2500);
 })();
 </script>
+
+<script id="bookv9">
+/* Left rail stays put on every page. The top-left Menu button opens the full tab list with the
+   name next to every icon, and picking one goes straight to that tab. */
+(function(){
+  var HOME=null, NEXT=null, built=null;
+  function rail(){ return document.querySelector('#nav') || document.querySelector('.navi'); }
+  function remember(){
+    var n=rail(); if(!n) return;
+    HOME=n.parentNode; NEXT=n.nextSibling;
+  }
+  function restoreRail(){
+    var n=rail(); if(!n||!HOME) return;
+    if(n.parentNode!==HOME){ try{ HOME.insertBefore(n, (NEXT&&NEXT.parentNode===HOME)?NEXT:null); }catch(e){ HOME.appendChild(n); } }
+    n.style.setProperty('display','flex','important');
+  }
+  function theirDrawer(){ return document.querySelector('.navDrawer'); }
+  function closeTheir(){
+    var w=theirDrawer(); if(w) w.classList.remove('on');
+    document.documentElement.style.overflow='';
+  }
+  function rows(){
+    var nav=rail(); if(!nav) return [];
+    return Array.prototype.slice.call(nav.querySelectorAll('button[data-v]')).map(function(b){
+      var svg=b.querySelector('.ic svg');
+      var nameEl=b.querySelector('.nl > span:first-child') || b.querySelector('.nl span');
+      var hintEl=b.querySelector('.nh');
+      var name=(nameEl&&nameEl.textContent||b.title||b.dataset.v||'').trim();
+      var hint=(hintEl&&hintEl.textContent||'').trim();
+      return {v:b.dataset.v, name:name, hint:hint, svg:svg?svg.outerHTML:''};
+    });
+  }
+  function build(){
+    if(built) return built;
+    var ov=document.createElement('div'); ov.id='sbMenu'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-label','All tabs');
+    ov.style.cssText='position:fixed;inset:0;z-index:950;display:none;background:rgba(6,10,18,.45)';
+    var pan=document.createElement('div');
+    pan.style.cssText='position:absolute;top:0;left:0;height:100%;width:330px;max-width:88%;background:#fff;border-right:1px solid #E2E8F1;box-shadow:14px 0 40px rgba(16,24,38,.18);display:flex;flex-direction:column;transform:translateX(-100%);transition:transform .2s ease';
+    var head=document.createElement('div');
+    head.style.cssText='display:flex;align-items:center;justify-content:space-between;padding:14px 14px 10px;border-bottom:1px solid #E2E8F1';
+    head.innerHTML='<b style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#5A6A82">All tabs</b>';
+    var x=document.createElement('button'); x.type='button'; x.textContent='\u2715';
+    x.setAttribute('aria-label','Close menu');
+    x.style.cssText='width:34px;height:34px;border-radius:10px;border:1px solid #E2E8F1;background:#F4F6FA;color:#33425A;font-size:15px;cursor:pointer';
+    head.appendChild(x); pan.appendChild(head);
+    var list=document.createElement('div'); list.style.cssText='flex:1;overflow-y:auto;padding:8px';
+    pan.appendChild(list);
+    ov.appendChild(pan); document.body.appendChild(ov);
+    function shut(){
+      pan.style.transform='translateX(-100%)';
+      setTimeout(function(){ ov.style.display='none'; },200);
+      document.documentElement.style.overflow='';
+    }
+    x.addEventListener('click',shut);
+    ov.addEventListener('click',function(e){ if(e.target===ov) shut(); });
+    document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&ov.style.display==='block') shut(); });
+    built={ov:ov,pan:pan,list:list,shut:shut};
+    return built;
+  }
+  function open(){
+    var m=build();
+    m.list.innerHTML=rows().map(function(r){
+      return '<button type="button" data-v="'+r.v+'" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;min-height:46px;padding:8px 10px;border:0;border-radius:10px;background:transparent;cursor:pointer;color:#101826;font-family:inherit">'
+        +'<span style="width:20px;height:20px;flex:0 0 20px;color:#1E63F5;display:flex;align-items:center;justify-content:center">'+r.svg+'</span>'
+        +'<span style="min-width:0"><span style="display:block;font-size:14px;font-weight:700;line-height:1.2">'+r.name+'</span>'
+        +(r.hint?'<span style="display:block;font-size:11.5px;color:#5A6A82;font-weight:500;margin-top:2px">'+r.hint+'</span>':'')
+        +'</span></button>';
+    }).join('');
+    m.list.querySelectorAll('button[data-v]').forEach(function(b){
+      b.addEventListener('click',function(){
+        var v=b.dataset.v;
+        try{ go(v); }catch(e){ var n=rail(); var t=n&&n.querySelector('button[data-v="'+v+'"]'); if(t) t.click(); }
+        m.shut();
+      });
+    });
+    m.ov.style.display='block';
+    requestAnimationFrame(function(){ m.pan.style.transform='translateX(0)'; });
+    document.documentElement.style.overflow='hidden';
+  }
+  /* the old menu moved the rail into its own panel; this keeps the rail where it belongs */
+  document.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest?e.target.closest('.menuBtn'):null;
+    if(!b) return;
+    setTimeout(function(){ closeTheir(); restoreRail(); open(); },0);
+  },true);
+  function boot(){ remember(); restoreRail();
+    var n=rail();
+    if(n){ var mo=new MutationObserver(function(){ if(!HOME) remember(); }); mo.observe(n,{childList:false,attributes:true,attributeFilter:['style']}); }
+  }
+  document.addEventListener('DOMContentLoaded',boot);
+  setTimeout(boot,1200); setTimeout(boot,4000);
+})();
+</script>
 </body></html>
