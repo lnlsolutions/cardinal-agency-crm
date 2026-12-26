@@ -7504,7 +7504,9 @@ aside.side #navMoreBtn{display:none !important}
           +'<td class="num">'+m(c.commission)+'</td>'
           +'<td>'+ren+'</td>'
           +'<td><button class="btn sm ghost" onclick="openClient(\''+c.client_key+'\')">Open</button></td></tr>';
-      }).join('') || '<tr><td colspan="7" style="color:var(--muted)">'+(f==='due'
+      }).join('') || '<tr><td colspan="7" style="color:var(--muted)">'+(!C.loaded
+          ? 'Loading the client book...'
+          : f==='due'
           ? 'No payment schedule is integrated yet, so nothing can honestly be marked due. Premium and commission are live; invoice dates and balances arrive with the InsuredMine billing export.'
           : 'No clients match that filter.')+'</td></tr>';
       var th=document.querySelector('#v-clients table thead');
@@ -7518,12 +7520,24 @@ aside.side #navMoreBtn{display:none !important}
   window.renderClients=function(){
     if(C.loaded){ paintClients(); return; }
     if(C.busy) return; C.busy=true;
-    call({action:'clients'}).then(function(d){
-      C.busy=false;
-      if(!d||!d.ok){ toast((d&&d.error)||'Could not load the client book'); return; }
-      C.rows=d.clients||[]; C.states=d.states||[]; C.totals=d.totals||null; C.loaded=true;
-      paintClients();
-    });
+    var tries=0;
+    function load(){
+      tries++;
+      call({action:'clients'}).then(function(d){
+        if(!d||!d.ok||!(d.clients||[]).length){
+          if(tries<3){ setTimeout(load,4000); return; }
+          C.busy=false;
+          var b=document.getElementById('clientBody');
+          if(b) b.innerHTML='<tr><td colspan="7" style="color:var(--muted)">The server was busy. Press Clients again to reload the book.</td></tr>';
+          toast('Could not load the client book just now. Press Clients again.');
+          return;
+        }
+        C.busy=false;
+        C.rows=d.clients||[]; C.states=d.states||[]; C.totals=d.totals||null; C.loaded=true;
+        paintClients();
+      });
+    }
+    load();
   };
 
   /* the quick filters: relabel commercial, since the export has no entity type */
@@ -7717,7 +7731,15 @@ aside.side #navMoreBtn{display:none !important}
     call({action:'prospects',q:POOL.q,state:POOL.state,letter:POOL.letter||'',offset:POOL.offset,limit:POOL.limit}).then(function(d){
       POOL.busy=false;
       if(more){ more.disabled=false; more.textContent='Load more'; }
-      if(!d||!d.ok){ toast((d&&d.error)||'Could not load the prospect pool'); return; }
+      if(!d||!d.ok){
+        if((POOL.tries=(POOL.tries||0)+1)<3){ setTimeout(function(){ poolFetch(clear); },4000); return; }
+        POOL.tries=0;
+        var pb=document.getElementById('poolBody');
+        if(pb) pb.innerHTML='<tr><td colspan="7" style="color:var(--muted)">The server was busy. Press Prospects again to reload the pool.</td></tr>';
+        toast('Could not load the prospect pool just now. Press Prospects again.');
+        return;
+      }
+      POOL.tries=0;
       POOL.total=d.total||0;
       var sel=document.getElementById('poolState');
       if(sel&&sel.options.length<=1&&d.states){
