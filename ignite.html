@@ -1769,6 +1769,11 @@ function go(v){
   document.getElementById('sub').textContent=NAV[v][1];
   const R={signins:renderSignIns,health:renderHealth,req:renderReq,dash:renderDash,leads:renderLeads,clients:renderClients,quotes:renderQuotes,policies:renderPolicies,claims:renderClaims,payments:renderPayments,commissions:renderComms,tasks:renderTasks,email:renderEmail,access:renderAccess,team:renderTeam,messages:renderMessages,calls:renderCalls,campaigns:renderCampaigns,growth:renderGrowth,sync:renderSync,arch:renderArch,ignite:renderIgnite,capture:renderCapture,security:renderSecurity,brand:renderProjections};
   if(R[v])R[v]();
+  /* the email tab paints itself from saved mail the moment it opens, no Microsoft call */
+  if(v==='email'){
+    if(!window.MAIL_CACHED){ mailCacheLoad().then(function(){ renderEmail(); }); }
+    else { try{ renderEmail(); }catch(e){} }
+  }
 }
 function quickSearch(v){
   const box=document.getElementById('qResults'); if(!box) return;
