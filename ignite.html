@@ -7586,7 +7586,8 @@ aside.side #navMoreBtn{display:none !important}
 
   function polToolbar(){
     var v=document.getElementById('v-policies'); if(!v) return;
-    var body=v.querySelector('.panel .body'); if(!body||body.querySelector('.bkv-bar')) return;
+    var pb=document.getElementById('polBody'); var body=pb?pb.closest('.body'):null;
+    if(!body||document.getElementById('polSearch')) return;
     var states={}; P.accounts.forEach(function(a){ var k=a.state||'Unknown'; states[k]=(states[k]||0)+1; });
     var opts=Object.keys(states).sort(function(a,b){return states[b]-states[a];}).map(function(k){ return '<option value="'+k+'">'+k+' ('+states[k]+')</option>'; }).join('');
     var bar=document.createElement('div'); bar.className='bkv-bar';
@@ -7778,8 +7779,12 @@ aside.side #navMoreBtn{display:none !important}
         toast('Could not load the prospect pool just now. Press Prospects again.');
         return;
       }
+      if(!(d.rows||[]).length && (d.pool_total||d.total||0)>POOL.offset && (POOL.blank=(POOL.blank||0)+1)<4){
+        setTimeout(function(){ POOL.busy=false; poolFetch(clear); },3500); return;
+      }
+      POOL.blank=0;
       POOL.tries=0;
-      POOL.total=d.total||0;
+      if(d.total) POOL.total=d.total;
       var sel=document.getElementById('poolState');
       if(sel&&sel.options.length<=1&&d.states){
         sel.innerHTML='<option value="">All states</option>'+d.states.map(function(s){ return '<option value="'+s.state+'">'+s.state+' ('+s.n+')</option>'; }).join('');
@@ -7806,7 +7811,7 @@ aside.side #navMoreBtn{display:none !important}
         labels();
       }
       var cnt=document.getElementById('poolCount');
-      if(cnt) cnt.textContent=POOL.rows.length+' businesses shown · '+POOL.offset+' of '+(d.pool_total||0)+' records read';
+      if(cnt) cnt.textContent=POOL.rows.length+' businesses shown · '+POOL.offset+' of '+(POOL.total||0)+' records read';
       var more2=document.getElementById('poolMore');
       if(more2){ more2.style.display=(POOL.offset<POOL.total)?'':'none'; more2.textContent='Load more ('+Math.max(0,POOL.total-POOL.offset)+' records left)'; }
       var note=document.getElementById('poolNote');
