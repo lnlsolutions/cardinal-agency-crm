@@ -8034,4 +8034,56 @@ aside.side #navMoreBtn{display:none !important}
   };
 })();
 </script>
+
+<script id="bookv6">
+/* Payments queue: when the book of record is loaded, the queue lists the real 333 accounts
+   (annual premium, monthly, commission) instead of waiting on Epic policy rows. */
+(function(){
+  function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]}); }
+  function money(n){ try{ return money0(n); }catch(e){ return '$'+(Number(n)||0).toLocaleString(undefined,{maximumFractionDigits:0}); } }
+  function money0(n){ return '$'+(Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0}); }
+  function paint(){
+    var body=document.getElementById('payBody'); if(!body) return;
+    var P=window.BKP||{accounts:[]};
+    var rows=P.accounts||[];
+    if(!rows.length) return;                 /* nothing loaded yet: leave the honest empty state */
+    var f=(typeof PAY_FILTER!=='undefined')?PAY_FILTER:'all';
+    var list=rows.filter(function(a){
+      if(f==='active') return true;
+      if(f==='due') return false;            /* no invoice dates in the export */
+      if(f==='lapsed') return false;
+      if(f==='renewal') return a.renewal_days!=null && a.renewal_days<=90;
+      return true;
+    });
+    var note=(f==='due'||f==='lapsed')
+      ? '<tr><td colspan="8" style="color:var(--muted)">Nothing can be marked '+(f==='due'?'due':'lapsed')+' yet: the InsuredMine export carries premium and policy counts but no invoice dates or balances. These fill in the moment a billing or policy feed lands.</td></tr>'
+      : '';
+    body.innerHTML=note+list.map(function(a){
+      var mth=(Number(a.premium)||0)/12;
+      return '<tr><td><b>'+esc(a.client_name)+'</b><div class="s">'+esc([a.city,a.state].filter(Boolean).join(', '))+'</div></td>'
+        +'<td>'+esc(a.policies||0)+' policies</td><td>'+esc(a.line||'Book of record')+'</td>'
+        +'<td class="num">'+money(a.premium)+'</td><td class="num">'+money(mth)+'</td>'
+        +'<td>'+(a.renewal_days!=null?(a.renewal_days+' days'):'—')+'</td>'
+        +'<td><span class="chip g">Active</span></td>'
+        +'<td><button class="btn sm ghost" onclick="openClient(\''+esc(a.client_key)+'\')">Open</button></td></tr>';
+    }).join('');
+    var cnt=document.getElementById('payCount');
+    if(cnt) cnt.textContent=list.length+' of '+rows.length+' accounts';
+    try{ window.mobLabels&&window.mobLabels(); }catch(e){}
+  }
+  var tries=0;
+  function boot(){
+    tries++;
+    var P=window.BKP||{};
+    if((P.accounts||[]).length){ paint(); }
+    else if(tries<25){ setTimeout(boot,2000); }
+  }
+  var _rp=window.renderPayments;
+  window.renderPayments=function(){ if(typeof _rp==='function'){ try{ _rp(); }catch(e){} } paint(); };
+  var _pf=window.payFilter;
+  window.payFilter=function(f,el){ if(typeof _pf==='function'){ try{ _pf(f,el); }catch(e){} } paint(); };
+  document.addEventListener('DOMContentLoaded',boot);
+  setTimeout(boot,1500);
+})();
+</script>
 </body></html>
