@@ -2820,8 +2820,11 @@ function ignDashFeed(){
     today:today,
     signed_in: (function(){ try{ var u=JSON.parse(localStorage.getItem('ig_user')||'{}'); return (u.name||'')+' ('+(u.role||'')+')'; }catch(e){ return ''; } })(),
     open_view: (typeof igwView==='function')?igwView():'',
-    totals:{clients:C.length,policies:P.length,premium:Math.round(P.reduce(function(s,p){return s+(Number(p.premium)||0);},0)),tasks_open:T.filter(function(t){return !t.done;}).length,claims:CL.length,quotes:Q.length,leads:L.length},
-    clients:C.map(function(c){ return [c.name,c.city||'',c.phone||'',c.email||'',c.polCount||0,c.nextRenewal||c.renewal||'']; }),
+    totals:{clients:C.length,policies:bookPolicyCount(),premium:Math.round(bookPremium()),commission:Math.round(bookComm()),prospects:(window.BOOK_TOTALS&&window.BOOK_TOTALS.prospects)||0,tasks_open:T.filter(function(t){return !t.done;}).length},
+    clients_columns:'name,city,phone,email,policies,annual premium,status',
+    clients:C.map(function(c){ return [c.name,c.city||'',c.phone||'',c.email||'',c.polCount||0,Math.round(Number(c.premTotal)||0),c.status||'']; }),
+    book:(window.BOOK_TOTALS||null),
+    book_note:'The book of record is InsuredMine: active clients with premium and policy counts. Prospects sit in their own pool and are never counted as clients. Ask for a lookup by name, city or ZIP and the matching clients and prospects are attached under lookup.',
     policies_columns:'client,line,carrier,policy,annual premium,effective,renews,status (newest first)',
     policies:pol,
     tasks:T.filter(function(t){return !t.done;}).slice(0,40).map(function(t){ return [t.reason,nameOf[t.clientId]||'',t.due||'',t.owner||'']; }),
@@ -2846,10 +2849,25 @@ function ignSend(preset){
   IGN_TYPING = true;
   renderIgnite();
   var _t = ''; try { _t = localStorage.getItem('ig_token') || ''; } catch(e){}
-  fetch('https://superagent-c4c9cb88.base44.app/functions/cardinalAgent', {
+  /* if the question names a person, a city or a ZIP, pull those records first so the model is looking at real rows */
+  var _lookupTerm = (function(){
+    var z = (q.match(/\b\d{5}\b/) || [])[0];
+    if (z) return z;
+    var words = q.replace(/[^A-Za-z ]/g, ' ').split(/\s+/).filter(function(w){ return w.length > 2 && !/^(the|and|for|who|what|how|much|many|does|did|can|you|tell|about|show|give|with|from|this|that|their|there|policy|policies|client|clients|prospect|prospects|premium|email|phone|number|name)$/i.test(w); });
+    return words.slice(0, 2).join(' ');
+  })();
+  var _lookupP = _lookupTerm
+    ? fetch('https://superagent-c4c9cb88.base44.app/functions/cardinalBook', {
+        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+        body: JSON.stringify({ action: 'search', token: _t, term: _lookupTerm })
+      }).then(function(r){ return r.json(); }).then(function(d){ return (d && d.ok) ? d.matches : null; }).catch(function(){ return null; })
+    : Promise.resolve(null);
+  _lookupP.then(function(_matches){
+  var _dash = (function(){ try{ var f = ignDashFeed(); if (_matches && _matches.length) f.lookup = { term: _lookupTerm, matches: _matches }; return f; }catch(e){ return null; } })();
+  return fetch('https://superagent-c4c9cb88.base44.app/functions/cardinalAgent', {
     method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
-    body: JSON.stringify({ token: _t, message: q, history: IGN_CHAT.slice(-8), pending: ignPendingGet(), dash: (function(){ try{ return ignDashFeed(); }catch(e){ return null; } })() })
-  }).then(function(r){ return r.json(); }).then(function(d){
+    body: JSON.stringify({ token: _t, message: q, history: IGN_CHAT.slice(-8), pending: ignPendingGet(), dash: _dash })
+  }); }).then(function(r){ return r.json(); }).then(function(d){
     IGN_TYPING = false;
     if (!d || !d.ok) {
       var _em = String((d && d.error) || 'I could not reach the model.');
