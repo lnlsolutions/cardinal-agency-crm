@@ -8290,12 +8290,14 @@ aside.side #navMoreBtn{display:none !important}
 /* Kelsey, Dec 26: the icon rail stays on screen on the left at every size, including phones.
    Icons sit inside the rail, the page keeps clear of it, and the menu list stays one line per tab. */
 @media (max-width:1179px){
-  aside.side{display:flex !important;width:58px !important;min-width:58px !important;
-    flex-direction:column !important;flex-wrap:nowrap !important;align-items:center !important;gap:0 !important}
-  aside.side .logo{width:58px !important;flex:0 0 auto !important}
+  aside.side{display:block !important;width:58px !important;min-width:58px !important;
+    overflow-y:auto !important;overflow-x:hidden !important;-webkit-overflow-scrolling:touch !important;
+    padding:8px 0 16px !important;touch-action:pan-y !important}
+  aside.side .logo{display:flex !important;justify-content:center !important;width:58px !important}
   aside.side .sidefoot{display:none !important}
-  aside.side .navi,aside.side #nav{width:58px !important;min-width:58px !important;flex:0 0 auto !important;
-    align-items:center !important;margin:0 !important;position:static !important}
+  aside.side .navi,aside.side #nav{display:flex !important;flex-direction:column !important;gap:5px !important;
+    width:58px !important;min-width:58px !important;height:auto !important;min-height:0 !important;max-height:none !important;
+    overflow:visible !important;align-items:center !important;margin:0 auto !important;position:static !important}
   aside.side #nav button{width:46px !important;min-width:46px !important;flex:0 0 46px !important;margin:0 auto !important}
   .app{padding-left:58px !important}
   .top{padding-left:10px !important}
