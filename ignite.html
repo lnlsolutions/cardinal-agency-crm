@@ -4390,6 +4390,7 @@ function mailList(){
   });
   if(MAIL_FOLDER==='Deleted'){
     box.innerHTML=MAILDELETED.map((m,i)=>`<div class="thread" onclick="openMailFrom(MAILDELETED,${i})"><div class="t1"><b>${m.from}</b><span style="font-size:11px;color:var(--muted)">${m.time}</span></div><div class="t2">${m.subject}</div><div class="t3">${m.client?'<span class="chip g">'+m.client+'</span> ':''}<span class="chip n">deleted in Outlook</span></div></div>`).join('')||'<div class="note" style="margin:12px">Nothing in Deleted Items. Messages John deletes in Outlook land here and stay here.</div>';
+    return;
   } else if(MAIL_FOLDER==='Spam'){
     box.innerHTML=MAILSPAM.map((m,i)=>`<div class="thread" onclick="openMailFrom(MAILSPAM,${i})"><div class="t1"><b>${m.from}</b><span style="font-size:11px;color:var(--muted)">${m.time}</span></div>
       <div class="t2">${m.subject}</div><div class="t3">${(m.body[0]||'').slice(0,90)}</div></div>`).join('')
