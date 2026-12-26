@@ -8121,9 +8121,12 @@ aside.side #navMoreBtn{display:none !important}
       if(d&&d.ok) call({action:'chat_read'});
     });
   };
+  var LAST={t:'',at:0};
   window.tmSend=function(){
     var inp=document.getElementById('tmInput'); if(!inp) return;
     var text=String(inp.value||'').trim(); if(!text){ inp.focus(); return; }
+    if(LAST.t===text && (Date.now()-LAST.at)<5000) return;   /* the panel's own listener may fire too */
+    LAST.t=text; LAST.at=Date.now();
     var btn=document.getElementById('tmSend'); if(btn){ btn.disabled=true; btn.textContent='Sending…'; }
     call({action:'chat_send',body:text}).then(function(d){
       if(btn){ btn.disabled=false; btn.textContent='Send'; }
@@ -8162,6 +8165,11 @@ aside.side #navMoreBtn{display:none !important}
     var inp=document.getElementById('tmInput');
     if(inp&&!inp.dataset.w){ inp.dataset.w='1'; inp.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); window.tmSend(); } }); }
     var sv=document.getElementById('cfSave'); if(sv&&!sv.dataset.w){ sv.dataset.w='1'; sv.addEventListener('click',window.tmAssign); }
+    var g=document.getElementById('v-growth');
+    if(g){ g.querySelectorAll('button').forEach(function(b){
+      var t=(b.innerText||'').trim();
+      if(/^(This month|Quarter|Year)$/.test(t) && !b.dataset.gw){ b.dataset.gw='1'; b.addEventListener('click',function(){ growthPeriod(t); }); }
+    }); }
     var v=document.getElementById('v-chat'); if(!v) return;
     v.querySelectorAll('button').forEach(function(b){
       if(b.dataset.w) return;
@@ -8172,6 +8180,20 @@ aside.side #navMoreBtn{display:none !important}
       else if(/Call back needed|Needs your approval|Quote ready to review|Can you take this one/.test(t)){ b.dataset.w='1'; b.addEventListener('click',function(){ window.tmChip(t); }); }
     });
   }
+  /* Growth: This month / Quarter / Year set the window and report honestly when no ad spend is connected */
+  function growthPeriod(label){
+    try{
+      var v=document.getElementById('v-growth'); if(v){
+        v.querySelectorAll('button').forEach(function(b){ if(/This month|Quarter|Year/.test(b.innerText||'')) b.classList.toggle('on',(b.innerText||'').trim()===label); });
+      }
+      var note=document.getElementById('growthPeriodNote');
+      if(!note){ note=document.createElement('div'); note.id='growthPeriodNote'; note.className='note'; note.style.margin='8px 14px';
+        var host=document.getElementById('v-growth'); if(host) host.insertBefore(note,host.firstChild); }
+      note.textContent=label+' selected. Lead, cost-per-lead, bound and close-rate numbers fill in once Google Ads, Meta and LSA are connected; nothing is estimated here.';
+      try{ toast(label+' selected'); }catch(e){}
+    }catch(e){}
+  }
+  window.growthPeriod=growthPeriod;
   document.addEventListener('DOMContentLoaded',function(){ setTimeout(function(){ wire(); window.tmLoad(); },2500); });
   var tries=0;
   var iv=setInterval(function(){ tries++; wire(); if(tries===1||tries===6) window.tmLoad(); if(tries>8) clearInterval(iv); },2500);
