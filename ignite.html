@@ -8086,4 +8086,95 @@ aside.side #navMoreBtn{display:none !important}
   setTimeout(boot,1500);
 })();
 </script>
+
+<script id="bookv7">
+/* Team chat panel: Send, Refresh, the quick chips, the person buttons and Assign it all do their job.
+   Messages and tasks go through the team function and are saved, so nothing here is a dead button. */
+(function(){
+  var TEAM='https://superagent-c4c9cb88.base44.app/functions/cardinalTeam';
+  function tok(){ try{ return igTok(); }catch(e){ return ''; } }
+  function call(body){
+    return fetch(TEAM,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+      body:JSON.stringify(Object.assign({token:tok()},body))}).then(function(r){return r.json();}).catch(function(){return null;});
+  }
+  function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]}); }
+  function when(iso){ try{ var d=new Date(iso); return d.toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }catch(e){ return ''; } }
+
+  function paint(rows){
+    var box=document.getElementById('tmMsgs')||document.querySelector('#v-chat .tm-msgs')||document.getElementById('tmBody');
+    if(!box) return;
+    if(!rows.length){ box.innerHTML='<div class="note" style="margin:10px">No team messages yet. Anything you send here is saved for John, Andrew and Kelsey.</div>'; return; }
+    box.innerHTML=rows.slice(-120).map(function(m){
+      return '<div style="padding:7px 10px;border-bottom:1px solid var(--line)">'
+        +'<div style="font-size:11px;color:var(--muted)"><b style="color:var(--ink)">'+esc(m.sender_name||m.sender_email||'Team')+'</b> · '+esc(when(m.sent_at))+'</div>'
+        +'<div style="font-size:13px;margin-top:2px;white-space:pre-wrap;word-break:break-word">'+esc(m.body||'')+'</div></div>';
+    }).join('');
+    box.scrollTop=box.scrollHeight;
+  }
+  window.tmLoad=function(){
+    var b=document.getElementById('tmMsgs');
+    if(b && !b.innerHTML.trim()) b.innerHTML='<div class="note" style="margin:10px">Loading the team thread…</div>';
+    call({action:'chat'}).then(function(d){
+      var rows=(d&&(d.chat||d.messages||d.rows))||[];
+      rows=(rows||[]).slice().sort(function(a,c){ return String(a.sent_at||'').localeCompare(String(c.sent_at||'')); });
+      paint(rows);
+      if(d&&d.ok) call({action:'chat_read'});
+    });
+  };
+  window.tmSend=function(){
+    var inp=document.getElementById('tmInput'); if(!inp) return;
+    var text=String(inp.value||'').trim(); if(!text){ inp.focus(); return; }
+    var btn=document.getElementById('tmSend'); if(btn){ btn.disabled=true; btn.textContent='Sending…'; }
+    call({action:'chat_send',body:text}).then(function(d){
+      if(btn){ btn.disabled=false; btn.textContent='Send'; }
+      if(!d||!d.ok){ try{ toast('Could not send just now. Try again.'); }catch(e){} return; }
+      inp.value=''; window.tmLoad();
+    });
+  };
+  window.tmChip=function(text){
+    var inp=document.getElementById('tmInput'); if(!inp) return;
+    inp.value=text; inp.focus();
+  };
+  window.tmTo=function(who){
+    var inp=document.getElementById('tmInput'); if(!inp) return;
+    inp.value='@'+who+' '; inp.focus();
+  };
+  window.tmAssign=function(){
+    var g=function(id){ var e=document.getElementById(id); return e?String(e.value||'').trim():''; };
+    var title=g('cfTitle'); if(!title){ try{ toast('Give the task a title first'); }catch(e){} return; }
+    var sel=document.getElementById('cfWho');
+    var whoName=sel&&sel.options[sel.selectedIndex]?sel.options[sel.selectedIndex].text.split('·')[0].trim():'';
+    var whoEmail='';
+    try{ whoEmail=(sel&&sel.options[sel.selectedIndex])?(sel.options[sel.selectedIndex].dataset.email||''):''; }catch(e){}
+    var btn=document.getElementById('cfSave'); if(btn){ btn.disabled=true; btn.textContent='Saving…'; }
+    call({action:'task_create',title:title,detail:g('cfDetail'),assignee_name:whoName,assignee_email:whoEmail,
+          kind:g('cfKind'),priority:g('cfPri'),client_name:g('cfClient'),phone:g('cfPhone'),due_at:g('cfDate')}).then(function(d){
+      if(btn){ btn.disabled=false; btn.textContent='Assign it'; }
+      if(!d||!d.ok){ try{ toast((d&&d.error)||'Could not save the task'); }catch(e){} return; }
+      ['cfTitle','cfDetail','cfClient','cfPhone','cfDate'].forEach(function(id){ var e=document.getElementById(id); if(e) e.value=''; });
+      try{ toast('Task assigned to '+(whoName||'the team')); }catch(e){}
+      try{ window.igTeam&&window.igTeam.refresh&&window.igTeam.refresh(); }catch(e){}
+    });
+  };
+  function wire(){
+    var r=document.getElementById('tmRefresh'); if(r&&!r.dataset.w){ r.dataset.w='1'; r.addEventListener('click',window.tmLoad); }
+    var sd=document.getElementById('tmSend'); if(sd&&!sd.dataset.w){ sd.dataset.w='1'; sd.addEventListener('click',window.tmSend); }
+    var inp=document.getElementById('tmInput');
+    if(inp&&!inp.dataset.w){ inp.dataset.w='1'; inp.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); window.tmSend(); } }); }
+    var sv=document.getElementById('cfSave'); if(sv&&!sv.dataset.w){ sv.dataset.w='1'; sv.addEventListener('click',window.tmAssign); }
+    var v=document.getElementById('v-chat'); if(!v) return;
+    v.querySelectorAll('button').forEach(function(b){
+      if(b.dataset.w) return;
+      var t=(b.innerText||'').trim();
+      if(t==='Team chat'){ b.dataset.w='1'; b.addEventListener('click',function(){ window.tmLoad(); }); }
+      else if(/^✉\s*Andrew/.test(t)){ b.dataset.w='1'; b.addEventListener('click',function(){ window.tmTo('Andrew'); }); }
+      else if(/^✉\s*John/.test(t)){ b.dataset.w='1'; b.addEventListener('click',function(){ window.tmTo('John'); }); }
+      else if(/Call back needed|Needs your approval|Quote ready to review|Can you take this one/.test(t)){ b.dataset.w='1'; b.addEventListener('click',function(){ window.tmChip(t); }); }
+    });
+  }
+  document.addEventListener('DOMContentLoaded',function(){ setTimeout(function(){ wire(); window.tmLoad(); },2500); });
+  var tries=0;
+  var iv=setInterval(function(){ tries++; wire(); if(tries===1||tries===6) window.tmLoad(); if(tries>8) clearInterval(iv); },2500);
+})();
+</script>
 </body></html>
