@@ -29,6 +29,22 @@
 })();
 </script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script id="bookv11">
+/* Kelsey, Dec 26: the phone view sits about 10% further back so a whole card and its numbers fit
+   without pinching. Tablets and desktop keep the exact layout they had. */
+(function(){
+  try{
+    var sw = Math.round(window.screen && window.screen.width ? window.screen.width : window.innerWidth);
+    var m = document.querySelector('meta[name="viewport"]');
+    if(!m){ m = document.createElement('meta'); m.name='viewport'; document.head.appendChild(m); }
+    if(sw <= 480){
+      var cssWidth = Math.round(sw / 0.9);
+      m.setAttribute('content','width='+cssWidth+',initial-scale=1,maximum-scale=5,viewport-fit=cover');
+    }
+  }catch(e){}
+})();
+</script>
+
 <title>Agency Ignite 360 — Agency Operating System</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://superagent-c4c9cb88.base44.app https://base44.app; base-uri 'none'; form-action 'none'">
 <style>
