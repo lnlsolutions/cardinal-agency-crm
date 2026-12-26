@@ -7813,4 +7813,68 @@ aside.side #navMoreBtn{display:none !important}
 })();
 </script>
 
+
+<script id="bookv3">
+/* Sign-ins: read the real record through its own endpoint, so the tab shows the actual people
+   and the actual logins instead of an error line. */
+(function(){
+  var URL2='https://superagent-c4c9cb88.base44.app/functions/cardinalLogins';
+  function tok(){ try{ return (typeof igTok==='function'&&igTok())||localStorage.getItem('ig_token')||''; }catch(e){ return ''; } }
+  function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]}); }
+  function when(iso){
+    if(!iso) return 'never';
+    try{
+      var d=new Date(iso), diff=Date.now()-d.getTime();
+      if(isNaN(d.getTime())) return String(iso);
+      if(diff<60000) return 'just now';
+      if(diff<3600000) return Math.round(diff/60000)+' min ago';
+      if(diff<86400000) return Math.round(diff/3600000)+' h ago';
+      return d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+    }catch(e){ return String(iso); }
+  }
+  function device(ua){
+    var u=String(ua||'');
+    if(/iPhone|iPad|iPod/i.test(u)) return 'iPhone';
+    if(/Android/i.test(u)) return 'Android';
+    if(/Macintosh/i.test(u)) return 'Mac';
+    if(/Windows/i.test(u)) return 'Windows PC';
+    if(/Linux/i.test(u)) return 'Linux';
+    return u?'browser':'unknown';
+  }
+  window.renderSignIns=function(){
+    var people=document.getElementById('signInPeople'), evs=document.getElementById('signInEvents');
+    if(!people||!evs) return;
+    people.innerHTML='<div class="s">Loading the sign-in record...</div>';
+    fetch(URL2,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+      body:JSON.stringify({action:'logins',token:tok()})})
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if(!d||!d.ok){
+          people.innerHTML='<div class="s" style="color:#B42318">'+esc((d&&d.error)||'Could not load the sign-in record')+'</div>';
+          evs.innerHTML=''; return;
+        }
+        var rows=d.people||[];
+        people.innerHTML='<table><thead><tr><th>Person</th><th>Role</th><th>Last signed in</th><th>Status</th></tr></thead><tbody>'+
+          rows.map(function(u){
+            return '<tr><td><b>'+esc(u.name||u.email)+'</b><div class="s">'+esc(u.email)+'</div></td>'+
+              '<td>'+esc(u.role||'')+'</td><td>'+esc(when(u.last_login))+'</td>'+
+              '<td>'+(u.active?'<span class="chip ok">active</span>':'<span class="chip">off</span>')+'</td></tr>';
+          }).join('')+'</tbody></table>';
+        var list=d.events||[];
+        var cnt=document.getElementById('signInCount');
+        if(cnt) cnt.textContent=list.length+' recent';
+        evs.innerHTML=list.length
+          ? '<table><thead><tr><th>When</th><th>Person</th><th>Device</th><th>How</th></tr></thead><tbody>'+
+            list.map(function(e){
+              return '<tr><td>'+esc(when(e.at))+'</td><td><b>'+esc(e.name||e.email)+'</b></td>'+
+                '<td>'+esc(device(e.device))+'</td><td>'+esc(e.method||'')+'</td></tr>';
+            }).join('')+'</tbody></table>'
+          : '<div class="s">No sign-ins recorded yet.</div>';
+        try{ window.mobLabels&&window.mobLabels(); }catch(e){}
+      }).catch(function(){
+        people.innerHTML='<div class="s" style="color:#B42318">Could not reach the server.</div>';
+      });
+  };
+})();
+</script>
 </body></html>
