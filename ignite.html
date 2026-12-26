@@ -4376,6 +4376,7 @@ function mailTagChip(t){
 }
 function mailList(){
   const box=document.getElementById('mailThreads'); if(!box)return;
+  const E=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const q=(document.getElementById('mailSearch').value||'').toLowerCase();
   const rows=MAIL_SEED.map((m,i)=>({m,i})).filter(({m})=>{
     if(MAIL_FOLDER==='Sent')return false;
@@ -4396,8 +4397,8 @@ function mailList(){
     return;
   }
   if(MAIL_FOLDER==='Sent'){
-    box.innerHTML=MAILSENT.map((m,i)=>`<div class="thread" onclick="openSent(${i})"><div class="t1"><b>To: ${esc(m.to||'recipient')}</b><span style="font-size:11px;color:var(--muted)">${esc(m.time||'')}</span></div>
-      <div class="t2">${esc(m.subject||'(no subject)')}</div><div class="t3">${esc(String(m.body||'')).replace(/\n/g,' ').slice(0,90)}</div></div>`).join('')
+    box.innerHTML=MAILSENT.map((m,i)=>`<div class="thread" onclick="openSent(${i})"><div class="t1"><b>To: ${E(m.to||'recipient')}</b><span style="font-size:11px;color:var(--muted)">${E(m.time||'')}</span></div>
+      <div class="t2">${E(m.subject||'(no subject)')}</div><div class="t3">${E(String(m.body||'')).replace(/\n/g,' ').slice(0,90)}</div></div>`).join('')
       ||`<div class="note">Nothing in Sent yet. Press Sync Outlook and everything you have sent lands here, saved permanently.</div>`;
     return;
   }
@@ -8023,11 +8024,11 @@ aside.side #navMoreBtn{display:none !important}
       +'</div>';
   }
   window.openSent=function(i){
-    var m=(window.MAILSENT||[])[i]; if(!m) return;
+    var L=(typeof MAILSENT!=='undefined')?MAILSENT:[]; var m=L[i]; if(!m) return;
     paint('Sent', {subject:m.subject, line:'To '+String(m.to||'recipient')+(m.time?' · '+m.time:'')}, m.body, m.link);
   };
   window.openDraft=function(i){
-    var m=(window.MAILDRAFTS||[])[i]; if(!m) return;
+    var L=(typeof MAILDRAFTS!=='undefined')?MAILDRAFTS:[]; var m=L[i]; if(!m) return;
     paint('Draft', {subject:m.subject, line:'To '+String(m.to||'')+(m.time?' · '+m.time:'')}, m.body, '');
   };
 })();
