@@ -169,6 +169,7 @@ tbody tr:hover{background:#FFFFFF}
 .docrow:last-child{border-bottom:0}
 .docrow .ic{width:26px;height:26px;border-radius:7px;background:#FFFFFF;color:var(--blue);display:grid;place-items:center;font-size:11px;font-weight:800;flex-shrink:0}
 .scroll{max-height:330px;overflow:auto}
+@media(max-width:820px){.scroll{max-height:none!important;overflow:visible!important}}
 #v-clients table{min-width:940px}
 #v-policies table{min-width:900px}
 #v-quotes table{min-width:640px}
@@ -7421,7 +7422,15 @@ aside.side #navMoreBtn{display:none !important}
 /* phones scroll the page itself: the view used to grow to full content height inside a
    fixed-height, overflow-hidden shell, so everything below the fold was unreachable */
 @media(max-width:820px){
-  html,body{height:auto!important;overflow-y:auto!important}
+  html,body{height:auto!important;overflow-y:auto!important;overflow-x:hidden!important;max-width:100vw;position:relative}
+  .app{max-width:100vw}
+  .drawer{position:fixed!important;top:0!important;left:0!important;right:0!important;bottom:0!important;width:100vw!important;max-width:100vw!important;height:100dvh!important;border-radius:0!important;transform:translateX(104%)}
+  .drawer.open{transform:none!important;z-index:200}
+  .drawer .db{padding:14px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .drawer .dh{padding:12px 14px;flex-wrap:wrap}
+  .drawer .tabs{display:flex;overflow-x:auto;white-space:nowrap}
+  #v-policies .panel .body,#v-clients .panel .body{max-height:none}
+  #v-policies table,#v-clients table{width:100%}
   .app{height:auto!important;min-height:100vh;overflow:visible!important}
   .main{overflow:visible!important;min-height:0}
   .view{overflow:visible!important;flex:none!important;min-height:0;height:auto!important}
@@ -7559,7 +7568,7 @@ aside.side #navMoreBtn{display:none !important}
   })();
 
   /* ---------------- policies ---------------- */
-  var P={loaded:false,busy:false,accounts:[],detail:[],totals:null};
+  var P={loaded:false,busy:false,accounts:[],detail:[],totals:null}; window.BKP=P;
   function daysOut(d){ if(!d) return null; var t=Date.parse(d); if(isNaN(t)) return null;
     var n=new Date(); var m0=new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime();
     return Math.round((t-m0)/86400000); }
@@ -7575,6 +7584,23 @@ aside.side #navMoreBtn{display:none !important}
     });
   };
 
+  function polToolbar(){
+    var v=document.getElementById('v-policies'); if(!v) return;
+    var body=v.querySelector('.panel .body'); if(!body||body.querySelector('.bkv-bar')) return;
+    var states={}; P.accounts.forEach(function(a){ var k=a.state||'Unknown'; states[k]=(states[k]||0)+1; });
+    var opts=Object.keys(states).sort(function(a,b){return states[b]-states[a];}).map(function(k){ return '<option value="'+k+'">'+k+' ('+states[k]+')</option>'; }).join('');
+    var bar=document.createElement('div'); bar.className='bkv-bar';
+    bar.innerHTML='<input id="polSearch" placeholder="Search client, city or state"><select id="polState"><option value="">All states</option>'+opts+'</select>';
+    var az=document.createElement('div'); az.className='bkv-az'; az.id='polAZ';
+    var letters=['All']; for(var i=65;i<=90;i++) letters.push(String.fromCharCode(i));
+    az.innerHTML=letters.map(function(L){ return '<button onclick="polLetter(\''+(L==='All'?'':L)+'\')">'+L+'</button>'; }).join('');
+    body.insertBefore(az,body.firstChild); body.insertBefore(bar,body.firstChild);
+    bar.querySelector('#polSearch').addEventListener('input',function(e){ P.q=e.target.value; paintPolicies(); });
+    bar.querySelector('#polState').addEventListener('change',function(e){ P.state=e.target.value; paintPolicies(); });
+  }
+  window.polLetter=function(v){ P.letter=v;
+    Array.prototype.forEach.call(document.querySelectorAll('#polAZ button'),function(b){ b.classList.toggle('on',(b.textContent==='All'?'':b.textContent)===v); });
+    paintPolicies(); };
   function paintPolicies(){
     var t=P.totals||{};
     var k=[['Active policies',t.policies||0,'across '+(t.accounts||0)+' accounts',''],
@@ -7589,6 +7615,10 @@ aside.side #navMoreBtn{display:none !important}
       if(d==null||d<0||p.status==='Expired') return; if(renBy[k2]==null||d<renBy[k2]) renBy[k2]=d; });
 
     var list=P.accounts.map(function(a){ return Object.assign({},a,{renewal_days:(renBy[(a.client_name||'').trim().toLowerCase()]!=null?renBy[(a.client_name||'').trim().toLowerCase()]:null)}); });
+    polToolbar();
+    if(P.state) list=list.filter(function(a){ return a.state===P.state; });
+    if(P.letter) list=list.filter(function(a){ return (a.client_name||'').trim().toUpperCase().charAt(0)===P.letter; });
+    if(P.q){ var qq=P.q.toLowerCase(); list=list.filter(function(a){ return ((a.client_name||'')+' '+(a.city||'')+' '+(a.state||'')).toLowerCase().indexOf(qq)>=0; }); }
     var pf=(typeof POL_FILTER!=='undefined')?POL_FILTER:'all';
     if(pf==='30') list=list.filter(function(a){ return a.renewal_days!=null&&a.renewal_days<=30; });
     if(pf==='60') list=list.filter(function(a){ return a.renewal_days!=null&&a.renewal_days<=60; });
@@ -7739,7 +7769,7 @@ aside.side #navMoreBtn{display:none !important}
     var more=document.getElementById('poolMore'); if(more){ more.disabled=true; more.textContent='Loading...'; }
     call({action:'prospects',q:POOL.q,state:POOL.state,letter:POOL.letter||'',offset:POOL.offset,limit:POOL.limit}).then(function(d){
       POOL.busy=false;
-      if(more){ more.disabled=false; more.textContent='Load more'; }
+      if(more){ more.disabled=false; }
       if(!d||!d.ok){
         if((POOL.tries=(POOL.tries||0)+1)<3){ setTimeout(function(){ poolFetch(clear); },4000); return; }
         POOL.tries=0;
@@ -7761,6 +7791,11 @@ aside.side #navMoreBtn{display:none !important}
         POOL.seen[key]=1; POOL.rows.push(r); added++;
       });
       POOL.offset=(d.offset||0)+(d.rows||[]).length;
+      /* a page of pure repeats adds nothing to see, so go straight to the next page */
+      if(added===0 && (d.rows||[]).length && POOL.offset<(d.total||0) && (POOL.skips=(POOL.skips||0)+1)<8){
+        POOL.busy=false; poolFetch(false); return;
+      }
+      POOL.skips=0;
       var body=document.getElementById('poolBody');
       if(body){
         body.innerHTML=POOL.rows.map(function(r){
@@ -7771,8 +7806,9 @@ aside.side #navMoreBtn{display:none !important}
         labels();
       }
       var cnt=document.getElementById('poolCount');
-      if(cnt) cnt.textContent=POOL.rows.length+' businesses shown · '+(d.pool_total||0)+' records in the pool';
-      var more2=document.getElementById('poolMore'); if(more2) more2.style.display=(POOL.offset<POOL.total)?'':'none';
+      if(cnt) cnt.textContent=POOL.rows.length+' businesses shown · '+POOL.offset+' of '+(d.pool_total||0)+' records read';
+      var more2=document.getElementById('poolMore');
+      if(more2){ more2.style.display=(POOL.offset<POOL.total)?'':'none'; more2.textContent='Load more ('+Math.max(0,POOL.total-POOL.offset)+' records left)'; }
       var note=document.getElementById('poolNote');
       if(note) note.textContent='Prospects come from the InsuredMine prospect export and the Epic mirror. Repeat rows for the same business at the same ZIP are merged, so the count of businesses is lower than the record count. Prospects are never counted as clients.';
     });
@@ -7874,6 +7910,84 @@ aside.side #navMoreBtn{display:none !important}
       }).catch(function(){
         people.innerHTML='<div class="s" style="color:#B42318">Could not reach the server.</div>';
       });
+  };
+})();
+</script>
+
+<script id="bookv4">
+/* Client sheet and Policies list on the integrated book.
+   The sheet reads the real InsuredMine account (premium, policies, commission, contact, renewal),
+   opens as a full-screen sheet on a phone, and every button on it does something real. */
+(function(){
+  function m(n){ try{ return money(Number(n)||0); }catch(e){ return '$'+(Number(n)||0).toLocaleString(); } }
+  function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]}); }
+  function fmtPhone(p){ var d=String(p||'').replace(/\D/g,''); if(d.length===10) return '('+d.slice(0,3)+') '+d.slice(3,6)+'-'+d.slice(6); return p||''; }
+  function find(key){
+    var C=window.BKC||{rows:[]}, P=window.BKP||{accounts:[],detail:[]};
+    var c=(C.rows||[]).filter(function(x){ return x.client_key===key; })[0];
+    if(!c){
+      var a=(P.accounts||[]).filter(function(x){ return x.client_key===key; })[0];
+      if(a) c={client_key:key,name:a.client_name,city:a.city||'',state:a.state||'',policy_count:a.policies,premium_total:a.premium,commission:a.commission};
+    }
+    return c||null;
+  }
+  var TAB='overview', CUR=null;
+
+  window.openClient=function(key){
+    CUR=key; TAB='overview';
+    var d=document.getElementById('drawer'); if(d) d.classList.add('open');
+    try{ document.body.style.overflow='hidden'; }catch(e){}
+    window.renderDrawer();
+  };
+  window.closeDrawer=function(){
+    var d=document.getElementById('drawer'); if(d) d.classList.remove('open');
+    try{ document.body.style.overflow=''; }catch(e){}
+  };
+  window.setDrawerTab=function(t){ TAB=t; window.renderDrawer(); };
+
+  window.renderDrawer=function(){
+    var c=find(CUR); if(!c) return;
+    var P=window.BKP||{detail:[]};
+    var rows=(P.detail||[]).filter(function(p){ return (p.client_name||'').trim().toLowerCase()===(c.name||'').trim().toLowerCase(); });
+    var initials=(c.name||'?').split(/\s+/).map(function(x){return x[0]||'';}).join('').slice(0,2).toUpperCase();
+    var dh=document.getElementById('dh');
+    if(dh) dh.innerHTML='<div class="big-av">'+esc(initials)+'</div>'
+      +'<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:16px;word-break:break-word">'+esc(c.name)+'</div>'
+      +'<div style="font-size:12px;color:var(--muted);margin-top:2px">'+esc([c.city,c.state,c.zip].filter(Boolean).join(' '))+'</div>'
+      +'<div style="margin-top:6px"><span class="chip g">Active client</span> <span class="chip n">'+esc(c.servicing||'John Chleboun')+'</span></div></div>'
+      +'<button class="btn sm ghost" onclick="closeDrawer()">Close</button>';
+    var tabs=[['overview','Overview'],['policies','Policies'],['notes','Notes']];
+    var body='<div class="tabs">'+tabs.map(function(t){
+      return '<button class="'+(TAB===t[0]?'on':'')+'" onclick="setDrawerTab(\''+t[0]+'\')">'+t[1]+'</button>'; }).join('')+'</div>';
+    if(TAB==='overview'){
+      var tel=String(c.phone||'').replace(/\D/g,'');
+      body+='<div class="grid2">'
+        +'<div class="kpi"><div class="k">Annual premium</div><div class="v">'+m(c.premium_total)+'</div><div class="s">'+(c.policy_count||0)+' active policies</div></div>'
+        +'<div class="kpi"><div class="k">Annual commission</div><div class="v">'+m(c.commission)+'</div><div class="s">'+m((c.commission||0)/12)+' a month</div></div>'
+        +'<div class="kpi"><div class="k">Phone</div><div class="v" style="font-size:14px">'+esc(fmtPhone(c.phone)||'none on file')+'</div></div>'
+        +'<div class="kpi"><div class="k">Email</div><div class="v" style="font-size:13px;word-break:break-all">'+esc(c.email||'none on file')+'</div></div>'
+        +'<div class="kpi"><div class="k">Address</div><div class="v" style="font-size:13px">'+esc(c.address||'none on file')+'</div><div class="s">'+esc([c.city,c.state,c.zip].filter(Boolean).join(' '))+'</div></div>'
+        +'<div class="kpi"><div class="k">Epic lookup code</div><div class="v" style="font-size:13px">'+esc(c.lookup_code||'none')+'</div><div class="s">'+esc(c.source||'InsuredMine')+'</div></div>'
+        +'</div><div class="acts" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">'
+        +(tel?'<a class="btn blue sm" href="tel:'+tel+'" style="text-decoration:none">Call</a><a class="btn sm ghost" href="sms:'+tel+'" style="text-decoration:none">Text</a>':'')
+        +(c.email?'<a class="btn sm ghost" href="mailto:'+esc(c.email)+'" style="text-decoration:none">Email</a>':'')
+        +'<button class="btn sm ghost" onclick="try{igTeam.assign({title:\'Follow up with '+esc(c.name).replace(/'/g,"\\'")+'\',client:\''+esc(c.name).replace(/'/g,"\\'")+'\',phone:\''+esc(c.phone||'')+'\',who:\'\',kind:\'task\'})}catch(e){toast(\'Open Tasks to assign work\')}">Assign task</button>'
+        +'</div>';
+    }
+    if(TAB==='policies'){
+      body+='<div class="note" style="margin-bottom:10px"><b>'+(c.policy_count||0)+' active policies</b> on this account, '+m(c.premium_total)+' a year. InsuredMine lists the count and premium for the account; per-policy carrier, number and dates show below where the book has them.</div>';
+      body+=rows.length?rows.map(function(p){
+        var d=p.days_out;
+        return '<div class="pol"><div class="r1"><span class="car">'+esc(p.carrier||'Carrier not listed')+'</span>'
+          +'<span class="chip '+(p.status==='Expired'?'r':'g')+'">'+esc(p.status||'Active')+'</span><span class="pill">'+esc(p.line||'Policy')+'</span></div>'
+          +'<div class="meta">'+esc(p.policy_number||'no policy number')+'<br>effective '+esc(p.effective_date||'n/a')+' · renews '+esc(p.expiration_date||'n/a')+(d!=null&&d>=0?' ('+d+' days)':'')+'<br>'+m(p.premium)+' a year</div></div>';
+      }).join(''):'<div class="note">No policy-level rows for this account yet. They fill in when Epic opens its policy feed or an InsuredMine policy export comes in.</div>';
+    }
+    if(TAB==='notes'){
+      body+='<div class="note">'+esc(c.notes||'No notes on file.')+'</div>';
+    }
+    var db=document.getElementById('db'); if(db) db.innerHTML=body;
+    try{ window.mobLabels&&window.mobLabels(); }catch(e){}
   };
 })();
 </script>
