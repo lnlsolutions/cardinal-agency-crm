@@ -1705,6 +1705,17 @@ const NAV={signins:['Sign-ins','Who opened Cardinal, when, and from what device'
   access:['Connections','Keys, mailboxes and who can see what'],team:['Team performance','Every producer against goal, month and year'],email:['Email','Every client, carrier and portal thread in one inbox'],messages:['Messages','Team chat, huddles and video in one room'],campaigns:['Campaigns','Sequences that run without being remembered'],growth:['Growth','Where the money goes and what it returns'],sync:['Data sync','Epic nightly book, carriers and the website'],security:['Security','How client data is protected'],brand:['Projections','What the service earns per tier'],
   calls:['Calls &amp; texts','Lightspeed: recorded, transcribed and attached to every file']};
 const CLIENT_STUB={};
+/* the book of record wins over the Epic feed: real premium, policies and commission */
+function bookComm(){
+  let t=0;
+  CLIENTS.forEach(function(c){
+    const m=/Commission \$([0-9.]+)/.exec(String(c.notes||''));
+    if(m) t+=Number(m[1])||0;
+  });
+  return t;
+}
+function bookPremium(){ return (window.BOOK_TOTALS&&Number(window.BOOK_TOTALS.premium))||totalPrem(); }
+function bookPolicyCount(){ return (window.BOOK_TOTALS&&Number(window.BOOK_TOTALS.policies))||POLICIES.filter(inForce).length; }
 
 /* cross-sell built from the real book: one-line clients and the common lines they do not carry */
 function crossSell(){
@@ -1747,7 +1758,7 @@ window.paintNavBook=function(){
   var act=po.filter(function(p){return String(p.status||'').toLowerCase().indexOf('active')===0});
   var prem=act.reduce(function(t,p){return t+(Number(p.premium)||0)},0);
   v.textContent='$'+Math.round(prem).toLocaleString()+' active premium';
-  s.textContent=cl.length+' clients, '+po.length+' policies, '+act.length+' active';
+  s.textContent=CLIENTS.length+' clients, '+bookPolicyCount()+' policies, '+money(bookPremium())+' premium';
 };
 
 function go(v){
@@ -2036,10 +2047,11 @@ function renderDash(){
   const comm=POLICIES.reduce((s,p)=>s+(Number(p.commission)||0),0);
   const openQuotes=(typeof QUOTES!=='undefined'?QUOTES:[]).filter(q=>!q.bound&&!q.lost);
   const liveLeads=(typeof LEADS!=='undefined'?LEADS:[]).filter(l=>!l.done);
-  const k=[['Book of business',money(totalPrem()),active.length+' in force · '+(POLICIES.length-active.length)+' expired on file',''],
-    ['Active policies',active.length,money(active.reduce((s,p)=>s+(Number(p.premium)||0),0))+' active premium',''],
+  const _bp=bookPremium(), _bpc=bookPolicyCount(), _bc=bookComm();
+  const k=[['Book of business',money(_bp),CLIENTS.length+' active clients on the book',''],
+    ['Active policies',_bpc,money(_bp)+' active premium',''],
     ['Renewals next 30 days',renew.length,money(renew.reduce((s,p)=>s+p.premium,0))+' in premium',''],
-    (comm>0?['Commission on the book',money(comm),'carrier paid, year to date','']
+    ((comm>0||_bc>0)?['Commission on the book',money(comm>0?comm:_bc),comm>0?'carrier paid, year to date':'from the InsuredMine book','']
              :['Carriers',carrierCount()||'\u2014',carrierCount()?'writing for this agency':'carrier names not in the Epic feed yet','']),
     ['Open quotes',openQuotes.length,'waiting on the client or the carrier',''],
     ['Leads working',liveLeads.length,'in the pipeline right now',''],

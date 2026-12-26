@@ -1635,6 +1635,8 @@ const premOf=id=>polsOf(id).reduce((s,p)=>s+p.premium,0);
 const carrsOf=id=>[...new Set(polsOf(id).map(p=>p.carrier))];
 const inForce=p=>String(p.status||'').toLowerCase()!=='expired';
 const totalPrem=()=>POLICIES.filter(inForce).reduce((s,p)=>s+(Number(p.premium)||0),0);
+const bookPremium=()=>((window.BOOK_TOTALS&&Number(window.BOOK_TOTALS.premium))||totalPrem());
+const bookPolicyCount=()=>((window.BOOK_TOTALS&&Number(window.BOOK_TOTALS.policies))||POLICIES.filter(inForce).length);
 const inTerm=()=>POLICIES.filter(inForce);
 const carrierCount=()=>{const set=new Set(POLICIES.map(p=>String(p.carrier||'').trim()).filter(Boolean));return set.size;};
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2100)}
@@ -1845,8 +1847,8 @@ function renderDashBase(){
   const comm=POLICIES.reduce((s,p)=>s+(Number(p.commission)||0),0);
   const openQuotes=(typeof QUOTES!=='undefined'?QUOTES:[]).filter(q=>!q.bound&&!q.lost);
   const liveLeads=(typeof LEADS!=='undefined'?LEADS:[]).filter(l=>!l.done);
-  const k=[['Book of business',money(totalPrem()),active.length+' in force · '+(POLICIES.length-active.length)+' expired on file',''],
-    ['Active policies',active.length,money(active.reduce((s,p)=>s+(Number(p.premium)||0),0))+' active premium',''],
+  const k=[['Book of business',money(bookPremium()),active.length+' in force · '+(POLICIES.length-active.length)+' expired on file',''],
+    ['Active policies',bookPolicyCount(),money(bookPremium())+' active premium',''],
     ['Renewals next 30 days',renew.length,money(renew.reduce((s,p)=>s+p.premium,0))+' in premium',''],
     (comm>0?['Commission on the book',money(comm),'carrier paid, year to date','']
              :['Carriers',carrierCount()||'\u2014',carrierCount()?'writing for this agency':'carrier names not in the Epic feed yet','']),
