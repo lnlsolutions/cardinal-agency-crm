@@ -8160,11 +8160,8 @@ aside.side #navMoreBtn{display:none !important}
     });
   };
   function wire(){
-    var r=document.getElementById('tmRefresh'); if(r&&!r.dataset.w){ r.dataset.w='1'; r.addEventListener('click',window.tmLoad); }
-    var sd=document.getElementById('tmSend'); if(sd&&!sd.dataset.w){ sd.dataset.w='1'; sd.addEventListener('click',window.tmSend); }
-    var inp=document.getElementById('tmInput');
-    if(inp&&!inp.dataset.w){ inp.dataset.w='1'; inp.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); window.tmSend(); } }); }
-    var sv=document.getElementById('cfSave'); if(sv&&!sv.dataset.w){ sv.dataset.w='1'; sv.addEventListener('click',window.tmAssign); }
+    /* Send, Refresh and Assign it already have their own listeners in the panel; adding a second
+       one would post every message and task twice. Only the inert controls get wired here. */
     var g=document.getElementById('v-growth');
     if(g){ g.querySelectorAll('button').forEach(function(b){
       var t=(b.innerText||'').trim();
