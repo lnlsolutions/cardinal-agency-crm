@@ -475,6 +475,46 @@ th{background:#FBFCFE;padding:9px 10px 8px}
 .gate .linkish{background:none!important;border:0!important;color:#5A6A82!important;font-size:11.5px!important;
   text-decoration:underline!important;cursor:pointer!important;padding:0!important}
 .gate .linkish:hover{color:#1E63F5!important}
+
+/* ===== phones: everything visible, nothing clipped ===== */
+@media (max-width:560px){
+  html,body{overflow-x:hidden}
+  .top{height:auto;min-height:52px;padding:8px 12px;gap:8px;flex-wrap:wrap}
+  .top .search{width:100%;order:5;margin-top:6px}
+  .view{padding:12px}
+  .cards,.grid2,.grid3,.cols,.tiles{grid-template-columns:1fr!important}
+  .panel{border-radius:12px;margin-top:10px}
+  .panel .head{padding:12px 14px;flex-wrap:wrap;gap:6px}
+  .panel .head h2{font-size:15px}
+  .panel .body{padding:12px 14px;overflow-x:visible}
+  /* wide tables become stacked cards so no column is ever cut off */
+  .view table{min-width:0!important;width:100%;display:block}
+  .view table thead{display:none}
+  .view table tbody{display:block}
+  .view table tr{display:block;border:1px solid var(--line);border-radius:12px;background:#fff;
+    padding:10px 12px;margin:0 0 9px}
+  .view table tr:last-child{margin-bottom:0}
+  .view table td{display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+    border:0;padding:3px 0;font-size:13px;line-height:1.45;text-align:right}
+  .view table td:before{content:attr(data-label);flex:0 0 auto;text-align:left;color:#6B7A90;
+    font-weight:800;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase}
+  .view table td:empty{display:none}
+  .view table td[data-label=""]:before{display:none}
+  /* tap targets */
+  #nav button,.tabs button{min-height:44px}
+  .btn,.btn.sm{min-height:40px}
+  /* inputs: 16px stops iOS from zooming the page on focus */
+  input,select,textarea,.search input{font-size:16px!important}
+  /* floating assistant and modals keep clear of the phone edges */
+  #igw{width:calc(100vw - 16px)!important;right:8px!important;bottom:8px!important;height:70vh!important}
+  #igwBtn{right:12px!important;bottom:12px!important}
+  body{padding-bottom:env(safe-area-inset-bottom)}
+  .gate .box{max-width:100%;padding:20px 18px}
+}
+@media (max-width:380px){
+  .view{padding:10px}
+  .view table td{font-size:12.5px}
+}
 </style><style>
 .navsec{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:#6B7A90;padding:12px 10px 5px}
 .phelp{font-size:12px;color:#6B7A90;padding:8px 13px;background:#FFFFFF;border-bottom:1px solid var(--line);line-height:1.45}
@@ -7258,6 +7298,31 @@ aside.side #navMoreBtn{display:none !important}
         .catch(function(){ go.disabled=false; go.textContent='Save new password'; say('Could not reach the server.'); });
     };
   };
+})();
+</script>
+<script>
+/* label every table cell with its column so phones can stack the rows as cards */
+(function(){
+  function label(){
+    document.querySelectorAll('.view table').forEach(function(t){
+      var heads=Array.from(t.querySelectorAll('thead th')).map(function(th){return (th.textContent||'').trim()});
+      if(!heads.length) return;
+      t.querySelectorAll('tbody tr').forEach(function(tr){
+        Array.from(tr.children).forEach(function(td,i){
+          if(!td.hasAttribute('data-label')) td.setAttribute('data-label',heads[i]||'');
+        });
+      });
+    });
+  }
+  window.mobLabels=label;
+  document.addEventListener('DOMContentLoaded',label);
+  ['click','change'].forEach(function(ev){ document.addEventListener(ev,function(){ setTimeout(label,120); },true); });
+  var mo=new MutationObserver(function(){ clearTimeout(window.__mlT); window.__mlT=setTimeout(label,150); });
+  document.addEventListener('DOMContentLoaded',function(){
+    var main=document.querySelector('main.main')||document.body;
+    mo.observe(main,{childList:true,subtree:true});
+    label();
+  });
 })();
 </script>
 </body></html>
