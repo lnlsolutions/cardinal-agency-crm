@@ -7700,7 +7700,7 @@ aside.side #navMoreBtn{display:none !important}
   };
 
   /* ---------------- prospect pool under leads ---------------- */
-  var POOL={q:'',state:'',offset:0,limit:100,total:0,rows:[],busy:false,seen:{}};
+  var POOL={q:'',state:'',offset:0,limit:200,total:0,rows:[],busy:false,seen:{}};
   function poolPanel(){
     var v=document.getElementById('v-leads'); if(!v) return null;
     var el=document.getElementById('poolPanel');
@@ -7770,10 +7770,11 @@ aside.side #navMoreBtn{display:none !important}
         }).join('') || '<tr><td colspan="7" style="color:var(--muted)">No prospects match that search.</td></tr>';
         labels();
       }
-      var cnt=document.getElementById('poolCount'); if(cnt) cnt.textContent=POOL.rows.length+' shown · '+POOL.total+' match · '+(d.pool_total||0)+' in the pool';
+      var cnt=document.getElementById('poolCount');
+      if(cnt) cnt.textContent=POOL.rows.length+' businesses shown · '+(d.pool_total||0)+' records in the pool';
       var more2=document.getElementById('poolMore'); if(more2) more2.style.display=(POOL.offset<POOL.total)?'':'none';
       var note=document.getElementById('poolNote');
-      if(note) note.textContent='Prospects come from the InsuredMine prospect export and the Epic mirror. Records that appear in both are shown once. They are never counted as clients.';
+      if(note) note.textContent='Prospects come from the InsuredMine prospect export and the Epic mirror. Repeat rows for the same business at the same ZIP are merged, so the count of businesses is lower than the record count. Prospects are never counted as clients.';
     });
   }
   window.poolLoadMore=function(){ poolFetch(false); };
