@@ -7779,8 +7779,19 @@ aside.side #navMoreBtn{display:none !important}
         toast('Could not load the prospect pool just now. Press Prospects again.');
         return;
       }
-      if(!(d.rows||[]).length && (d.pool_total||d.total||0)>POOL.offset && (POOL.blank=(POOL.blank||0)+1)<4){
-        setTimeout(function(){ POOL.busy=false; poolFetch(clear); },3500); return;
+      /* the server sometimes answers a deep page with an empty "ok" (no rows, no total): that is
+         a blank, not the end of the pool. Retry it, and never let it overwrite what we know. */
+      var known=POOL.total||0;
+      var blank=!(d.rows||[]).length && !(d.total>0);
+      if(blank && (!known || POOL.offset<known || POOL.offset>0)){
+        if((POOL.blank=(POOL.blank||0)+1)<6){
+          var mb=document.getElementById('poolMore'); if(mb){ mb.disabled=true; mb.textContent='Loading...'; }
+          setTimeout(function(){ POOL.busy=false; poolFetch(clear); },3000); return;
+        }
+        POOL.blank=0;
+        toast('The server is busy. Press Load more again.');
+        var mb2=document.getElementById('poolMore'); if(mb2){ mb2.disabled=false; mb2.textContent='Load more ('+Math.max(0,known-POOL.offset)+' records left)'; }
+        return;
       }
       POOL.blank=0;
       POOL.tries=0;
@@ -7795,7 +7806,7 @@ aside.side #navMoreBtn{display:none !important}
         if(POOL.seen[key]) return;
         POOL.seen[key]=1; POOL.rows.push(r); added++;
       });
-      POOL.offset=(d.offset||0)+(d.rows||[]).length;
+      if((d.rows||[]).length) POOL.offset=(d.offset||0)+(d.rows||[]).length;
       /* a page of pure repeats adds nothing to see, so go straight to the next page */
       if(added===0 && (d.rows||[]).length && POOL.offset<(d.total||0) && (POOL.skips=(POOL.skips||0)+1)<8){
         POOL.busy=false; poolFetch(false); return;
