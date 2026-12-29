@@ -2973,6 +2973,14 @@ function ignSend(preset){
     method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
     body: JSON.stringify({ token: _t, message: q, history: IGN_CHAT.slice(-8), pending: ignPendingGet(), dash: _dash })
   }); }).then(function(r){ return r.json(); }).then(function(d){
+    if(d && !d.ok && /validate json|failed_generation|no text/i.test(String(d.error||''))){
+      return fetch('https://superagent-c4c9cb88.base44.app/functions/cardinalAsk', {
+        method:'POST', headers:{'Content-Type':'text/plain;charset=UTF-8'},
+        body: JSON.stringify({ token: _t, message: q })
+      }).then(function(r){ return r.json(); }).catch(function(){ return d; });
+    }
+    return d;
+  }).then(function(d){
     IGN_TYPING = false;
     if (!d || !d.ok) {
       var _em = String((d && d.error) || 'I could not reach the model.');
@@ -6324,7 +6332,7 @@ function accCall(fn,payload,tries){
 function accAsk(msg){
   return accCall('cardinalAgent',{message:msg}).then(function(j){
     if(j&&j.ok) return j;
-    if(j&&/validate json|failed_generation/i.test(String(j.error||''))) return accCall('cardinalAgent',{message:'Answer in one short sentence, numbers only, no JSON: '+msg});
+    if(j&&/validate json|failed_generation|no text/i.test(String(j.error||''))) return accCall('cardinalAsk',{message:msg});
     return j||{};
   });
 }
