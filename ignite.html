@@ -8640,15 +8640,15 @@ body.wg-mode .view.on > .wg-item{outline:1px dashed #9DB4D6;outline-offset:2px;b
       .then(function(r){ return r.json(); }).then(function(d){
         if(!d||!d.ok) return;
         window.IG_LAYOUT_SYNC=d.updated_at||'';
-        if(d.layout){
-          try{ var srv=JSON.parse(d.layout)||{}; writeAll(srv); }catch(e){}
-        } else if(Object.keys(readAll()).length){
+        var hasSrv=false;
+        if(d.layout){ try{ var srv=JSON.parse(d.layout)||{}; if(Object.keys(srv).length){ writeAll(srv); hasSrv=true; } }catch(e){} }
+        if(!hasSrv && Object.keys(readAll()).length){
           pushServer();  /* first device: send what is already arranged here up to the account */
         }
         apply();
       }).catch(function(){});
   }
-  window.igWidgets={ pull:pullServer, push:pushServer, applyAI:applyAI };
+  window.igWidgets={ pull:pullServer, push:pushServer, applyAI:applyAI, repaint:function(){ var v=curView(); classify(v); paintSaved(v); applyFlex(v); paintBar(v); } };
 
   /* the assistant can rearrange the screen on command */
   function applyAI(op){
@@ -8671,6 +8671,20 @@ body.wg-mode .view.on > .wg-item{outline:1px dashed #9DB4D6;outline-offset:2px;b
     else { toast('I can make a block half, full, hidden, first or last'); return; }
     SEL=null; applyFlex(v); paintBar(v); saveView(v);
     toast('Dashboard changed: '+labelOf(hit)+' is now '+op.op);
+  }
+
+  /* panels repaint themselves, so put the saved half/full and hidden state back on the
+     element that is on screen now, without reordering anything */
+  function paintSaved(v){
+    if(!v) return;
+    var saved=readAll()[v.id]||{};
+    if(!Object.keys(saved).length) return;
+    classify(v).forEach(function(el){
+      var sv=saved[el.dataset.wg]; if(!sv) return;
+      if(!!sv.hidden!==el.classList.contains('wg-hidden')) el.classList.toggle('wg-hidden',!!sv.hidden);
+      var want=sv.span==='half'?'wg-half':'wg-full';
+      if(!el.classList.contains(want)){ el.classList.remove('wg-half','wg-full'); el.classList.add(want); }
+    });
   }
 
   function applyFlex(v){
@@ -8804,7 +8818,7 @@ body.wg-mode .view.on > .wg-item{outline:1px dashed #9DB4D6;outline-offset:2px;b
     document.body.appendChild(t);
     apply();
     setTimeout(pullServer,700);
-    setInterval(function(){ classify(curView()); if(MODE) paintBar(curView()); },1200);
+    setInterval(function(){ var v=curView(); classify(v); paintSaved(v); if(MODE) paintBar(v); },1200);
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else setTimeout(boot,500);
 })();
