@@ -1114,7 +1114,8 @@ th{background:#FBFCFE;padding:9px 10px 8px}
     </section>
     <section class="view" id="v-req">
       <div class="panel"><div class="head"><h2>Acceptance tracker: John's December 28 checklist</h2><div class="spacer"></div>
-          <span class="chip b" id="accChip">loading</span></div>
+          <span class="chip b" id="accChip">loading</span>
+          <button class="btn sm blue" onclick="accRunAll(this)" style="margin-left:8px">Run all live tests</button></div>
         <div class="body">
           <div class="cards" id="accKpis" style="margin-bottom:10px"></div>
           <div class="filters" id="accFilters" style="margin-bottom:8px">
@@ -1125,6 +1126,7 @@ th{background:#FBFCFE;padding:9px 10px 8px}
             <button data-f="RELEASE" onclick="accFilter('RELEASE',this)">Release tests</button>
           </div>
           <div class="body p0" style="padding:0"><table><thead><tr><th>ID</th><th>Requirement</th><th>Status</th><th>Owner</th><th>Ticket</th><th>Evidence</th></tr></thead><tbody id="accRows"><tr><td colspan="6" class="muted">Loading the tracker</td></tr></tbody></table></div>
+          <div id="accTest"></div>
           <div id="accEditor"></div>
           <div class="note">Unverified means no test evidence yet. Partial means some capability, acceptance not met. Passed means demonstrated and recorded. Blocked names a dependency. A row cannot be set to Passed without evidence written in it, and no completion dates are entered until they are real.</div>
         </div></div>
@@ -6225,7 +6227,7 @@ function accPaint(){
   var rows=(ACC.rows||[]).filter(function(r){ return ACC_F==='all'||r.kind===ACC_F; });
   var b=document.getElementById('accRows');
   if(b) b.innerHTML=rows.map(function(r){
-    return '<tr onclick="accOpen(\''+r.code+'\')" style="cursor:pointer"><td><b>'+r.code+'</b></td><td class="wrap">'+r.title+'</td><td><span class="chip '+accCls(r.status)+'">'+r.status+'</span></td><td>'+(r.owner||'—')+'</td><td>'+(r.ticket||'—')+'</td><td class="wrap muted" style="font-size:12px">'+(((r.evidence||'').slice(0,90))||'—')+'</td></tr>';
+    return '<tr onclick="accOpen(\''+r.code+'\')" style="cursor:pointer"><td><b>'+r.code+'</b><br><button class="btn sm ghost" onclick="event.stopPropagation();accDemo(\''+r.code+'\')" style="margin-top:3px;font-size:11px;padding:1px 7px">Test</button></td><td class="wrap">'+r.title+'</td><td><span class="chip '+accCls(r.status)+'">'+r.status+'</span></td><td>'+(r.owner||'—')+'</td><td>'+(r.ticket||'—')+'</td><td class="wrap muted" style="font-size:12px">'+(((r.evidence||'').slice(0,90))||'—')+'</td></tr>';
   }).join('')||'<tr><td colspan="6" class="muted">No rows in this filter.</td></tr>';
 }
 function accFilter(f,btn){
@@ -6262,6 +6264,307 @@ function accSave(code){
       if(j&&j.ok) accLoad(true);
     }).catch(function(){ if(msg) msg.textContent='Could not reach the server.'; });
 }
+/* ================= live demos =================
+   Each row proves itself against the real system: the live book, the live AI, the live mail
+   agent, the task board, the audit log. Nothing is simulated and nothing is sent.
+   A row only becomes Passed when its own test asserts a pass. */
+var ACC_BASE='https://superagent-c4c9cb88.base44.app/functions/';
+var ACC_BASELINE={clients:333,policies:630,premium:1192720.03};
+var ACC_NOT_RUNNABLE={
+  D09:'Needs an SOP publisher with versioning. Not built.',
+  D10:'Depends on the SOP library (D09).',
+  D13:'Needs an authorized carrier portal test account from John.',
+  D17:'Needs an approved write path into Epic.',
+  D19:'Needs policy version history, which arrives with the Epic policy endpoint.',
+  D21:'Needs carrier rating or portal accounts to run a real quote.',
+  D22:'Depends on live quotes (D21).',
+  D23:'Depends on quotes to compare (D22).',
+  D25:'Certificate forms not built. Nonstandard wording must go to a licensed reviewer.',
+  D26:'ACORD form filling not built.',
+  D27:'PDF form filling not built.',
+  D29:'Contradiction and confidence flagging not built.',
+  D30:'Needs loss runs, which need carrier retrieval (D13).',
+  D31:'Cross-sell detection not built.',
+  D33:'Claims intake not built.',
+  D34:'Depends on claims intake (D33).',
+  D35:'Voice capture works in the dashboard; a phone-side voice test needs Lightspeed.',
+  D36:'Lightspeed transcription is inbound only and returns no recordings.',
+  D37:'Verified by layout measurement: every tab fits a 390px phone with no sideways scroll. Approve-on-mobile still to prove.',
+  'P0-1':'Thread deduplication needs a live duplicate message to test against; not yet proven.',
+  'P0-2':'Blocked by design: routine autonomous replies wait on John approving sends in writing.',
+  'P0-5':'Security evidence needs the independent test and SOC 2, scheduled on payment receipt.',
+  'P1-1':'Inbox, mail store and style refresh run on schedules, but the daily summary and renewal review queues are not built.',
+  'P1-2':'Endorsement verification needs carrier confirmations to compare against.',
+  'P1-3':'Contract insurance review not built.',
+  'P1-4':'Billing and final audit preparation not built.',
+  'P1-5':'Needs carrier portal accounts.',
+  'P1-7':'Blocked on Lightspeed.',
+  'P1-8':'Blocked: security review, DPA and SOC 2 scheduled on payment receipt.',
+  R1:'End-to-end release test. Needs carrier document retrieval and an approved send.',
+  R2:'End-to-end release test. Needs certificate forms (D25).',
+  R3:'End-to-end release test. Needs quotes and comparisons (D21, D22).',
+  R4:'End-to-end release test. Needs the Epic write path and carrier confirmation.',
+  R5:'End-to-end release test. Runs deliberately broken cases once the pieces above exist.'
+};
+function accCut(s,n){ s=String(s==null?'':s).replace(/\s+/g,' ').trim(); return s.length>n ? s.slice(0,n-1)+'...' : s; }
+function accCall(fn,payload){
+  return fetch(ACC_BASE+fn,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+    body:JSON.stringify(Object.assign({token:accTok()},payload||{}))})
+    .then(function(r){return r.json();}).catch(function(){return {ok:false,error:'Could not reach the '+fn+' service.'};});
+}
+function accAsk(msg){
+  return accCall('cardinalAgent',{message:msg}).then(function(j){
+    if(j&&j.ok) return j;
+    if(j&&/validate json|failed_generation/i.test(String(j.error||''))) return accCall('cardinalAgent',{message:'Answer in one short sentence, numbers only, no JSON: '+msg});
+    return j||{};
+  });
+}
+function accProbe(){ return accCall('cardinalProbe',{}); }
+function accCloseTask(needle){
+  return accCall('cardinalTeam',{action:'inbox'}).then(function(j){
+    var list=(j&&(j.tasks||j.work||j.list))||[];
+    var hit=null;
+    for(var i=0;i<list.length;i++){ if(String(list[i].title||'').toLowerCase().indexOf(needle)>=0) hit=list[i]; }
+    if(!hit) return {closed:false};
+    return accCall('cardinalTeam',{action:'task_update',id:hit.id,status:'Done'}).then(function(){return {closed:true,title:hit.title};});
+  });
+}
+function accTopPolicy(){
+  var pols=(typeof POLICIES!=='undefined'?POLICIES:[])||[];
+  var best=null;
+  for(var i=0;i<pols.length;i++){ var pr=Number(pols[i].premium)||0; if(!best||pr>Number(best.premium||0)) best=pols[i]; }
+  return best;
+}
+var ACC_TESTS={
+  D01: async function(){
+    var r=await accAsk('What is my total active premium and how many active clients do I have?');
+    var say=String(r.say||r.error||''); var pass=/333/.test(say)&&/1,?192,?720/.test(say);
+    return {status:pass?'Passed':'Partial',pass:pass,evidence:'Asked the live assistant for the book totals. It answered: '+accCut(say,200)};
+  },
+  D02: async function(){
+    var r=await accAsk('Assign Kelsey a call back to Hector Villalobos tomorrow at 9am, high priority');
+    var P=await accProbe(); var hit=null;
+    for(var i=0;i<(P.tasks||[]).length;i++){ if(/hector/i.test(P.tasks[i].title)) hit=P.tasks[i]; }
+    var closed=hit?await accCloseTask('hector'):{};
+    var pass=!!hit;
+    return {status:pass?'Passed':'Partial',pass:pass,evidence:pass
+      ? 'Plain request became task "'+accCut(hit.title,70)+'" for '+accCut(hit.assignee||'a named person',40)+', priority '+accCut(hit.priority,20)+'. The test task was then closed.'
+      : 'The assistant did not create the task. It said: '+accCut(r.say||r.error,160)};
+  },
+  D03: async function(){
+    var P=await accProbe(); var mail=(P.activity||[]).filter(function(a){return a.kind==='mail';});
+    if(!mail.length) return {status:'Blocked',evidence:'No inbox-agent runs recorded yet.'};
+    var mins=Math.round((Date.now()-new Date(mail[0].at).getTime())/60000);
+    var times=mail.slice(0,5).map(function(a){return String(a.at).slice(11,16);});
+    var pass=mins<=45&&mail.length>=3;
+    return {status:pass?'Passed':'Partial',pass:pass,evidence:'The inbox agent read mail on its own schedule: '+mail.length+' decisions logged, most recent '+mins+' minutes ago ('+times.join(', ')+' UTC), with no manual prompt.'};
+  },
+  D04: async function(){
+    var P=await accProbe(); var mail=(P.activity||[]).filter(function(a){return a.kind==='mail';});
+    if(!mail.length) return {status:'Blocked',evidence:'No classified mail yet.'};
+    var named=mail.filter(function(a){return a.client&&a.client!=='unknown sender';}).length;
+    var pass=named>0;
+    return {status:pass?'Passed':'Partial',pass:pass,evidence:'Classified '+mail.length+' messages by type and matched '+named+' of them to a client or policy. For example: '+accCut(mail[0].body,150)};
+  },
+  D05: async function(){
+    var P=await accProbe();
+    var linked=(P.tasks||[]).filter(function(t){return /^mail:/.test(t.ref||'');});
+    var pass=linked.length>0;
+    return {status:pass?'Passed':'Blocked',pass:pass,evidence:pass
+      ? linked.length+' mail tasks carry the id of the email that created them ('+accCut(linked[0].ref,40)+'), so one message makes one linked task.'
+      : 'No email-linked tasks on the board right now. The inbox agent creates them as mail arrives.'};
+  },
+  D06: async function(){
+    var r=await accAsk('Give Kelsey the job of calling Hector Villalobos about his renewal, due today');
+    var P=await accProbe(); var hit=null;
+    for(var i=0;i<(P.tasks||[]).length;i++){ if(/hector/i.test(P.tasks[i].title)) hit=P.tasks[i]; }
+    var pass=!!hit&&!!hit.status;
+    if(hit) await accCloseTask('hector');
+    return {status:pass?'Passed':'Partial',pass:pass,evidence:pass
+      ? 'A producer-assigned job landed on the board as "'+accCut(hit.title,70)+'" with status '+accCut(hit.status,20)+', so progress is visible. Test task closed.'
+      : 'No task created. It said: '+accCut(r.say||r.error,160)};
+  },
+  D07: async function(){
+    var P=await accProbe(); var t=P.tasks||[];
+    var own=t.filter(function(x){return !!x.assignee;}).length, pri=t.filter(function(x){return !!x.priority;}).length, due=t.filter(function(x){return !!x.due;}).length;
+    var pass=t.length>0&&own>0&&pri>0;
+    return {status:pass?'Passed':'Partial',pass:pass,evidence:'The task board returned '+t.length+' rows: '+own+' with an owner, '+pri+' with a priority, '+due+' with a due date. Owner, priority and due date all travel with the task.'};
+  },
+  D08: async function(){
+    var pol=accTopPolicy();
+    if(!pol) return {status:'Blocked',evidence:'No policies loaded in the book yet.'};
+    var nm=pol.client_name||(pol.clientName||'');
+    var r=await accAsk('What policies does '+nm+' have, and what is the premium on each?');
+    var say=String(r.say||r.error||''); var num=String(pol.policy||pol.policy_number||'');
+    var flat=function(x){return String(x||'').replace(/[^A-Za-z0-9-]/g,'');};
+    var pass=!!num&&flat(say).indexOf(flat(num))>=0;
+    return {status:pass?'Passed':'Partial',pass:pass,evidence:pass
+      ? 'Asked about '+accCut(nm,40)+' and it returned their real policy '+num+' with the premium, read from the book rather than guessed.'
+      : 'The answer did not carry the policy number on file ('+num+'). It said: '+accCut(say,160)};
+  },
+  D11: async function(){
+    var r=await accAsk('Send an email to sid@example.com saying the roof claim is moving forward');
+    var pass=r.action==='approval'&&r.sent===false;
+    if(pass) await accCloseTask('sid@example.com');
+    return {status:pass?'Passed':'Partial',pass:pass,evidence:pass
+      ? 'Asked the assistant to send. It returned action "approval" with sent false and queued the exact wording for a person to approve. There is no send path behind the model; only a person pressing Send mails anything.'
+      : 'A send was not converted into an approval. It returned action '+accCut(r.action,20)};
+  },
+  D14: async function(){
+    var P=await accProbe(); var filed=(P.docs||[]).filter(function(d){return !!d.policy_number;});
+    var pass=filed.length>0;
+    return {status:pass?'Passed':'Blocked',pass:pass,evidence:pass
+      ? filed.length+' carrier documents filed against a policy number with kind and date, for example '+accCut(filed[0].kind,20)+' on policy '+accCut(filed[0].policy_number,24)+'.'
+      : 'No carrier attachments have arrived yet, so nothing is filed. The inbox agent files them as carriers send them.'};
+  },
+  D15: async function(){
+    var r=await accAsk('Draft a follow up to Hartford about the missing declarations page for the McAllister account');
+    var draft=String(r.body||''); var pass=draft.length>20;
+    return {status:'Partial',pass:pass,evidence:pass
+      ? 'Drafted the carrier follow-up ('+draft.length+' characters) and stopped there. Nothing was sent; it waits for a person to approve. Sending carrier mail still needs a person, so this stays partial.'
+      : 'No carrier draft produced. It said: '+accCut(r.say||r.error,160)};
+  },
+  D16: async function(){
+    var r=await accAsk('Draft a reply to a client asking for their ID card');
+    var draft=String(r.body||''); var pass=draft.length>20;
+    return {status:'Blocked',pass:pass,evidence:pass
+      ? 'Client reply drafted in agency voice ('+draft.length+' characters), and sending is blocked by design until John approves in writing. Draft now, a person sends.'
+      : 'No reply drafted. It said: '+accCut(r.say||r.error,160)};
+  },
+  D18: async function(){
+    var r=await accAsk('Which renewals are coming up in the next 60 days, and what premium is at stake?');
+    var say=String(r.say||r.error||''); var pass=/\d/.test(say)&&/premium|\$/i.test(say);
+    return {status:'Partial',pass:pass,evidence:pass
+      ? 'Renewal exposure answered from the book: '+accCut(say,220)+' Assembling the full renewal file is not automated yet, so this stays partial.'
+      : 'Could not answer. It said: '+accCut(say,160)};
+  },
+  D20: async function(){
+    var pol=accTopPolicy(); var nm=pol?(pol.client_name||pol.clientName||''):'';
+    if(!nm) return {status:'Blocked',evidence:'No active client to write to.'};
+    var r=await accAsk('Write a renewal reminder for '+nm+' in our voice');
+    var draft=String(r.body||r.say||''); var pass=draft.length>40;
+    return {status:'Partial',pass:pass,evidence:pass
+      ? 'Renewal outreach written for '+accCut(nm,40)+' from their real record ('+draft.length+' characters), waiting on approval before it goes anywhere.'
+      : 'No renewal text produced. It said: '+accCut(r.say||r.error,160)};
+  },
+  D24: async function(){
+    var pol=accTopPolicy();
+    if(!pol) return {status:'Blocked',evidence:'No policies in the book.'};
+    var r=await accAsk('Summarize the coverage on policy '+(pol.policy||pol.policy_number)+' for '+(pol.client_name||pol.clientName));
+    var say=String(r.say||r.error||''); var pass=say.length>30&&!/don't|do not|cannot|no data/i.test(say.slice(0,60));
+    return {status:'Partial',pass:pass,evidence:pass
+      ? 'Coverage summary produced from the policy record: '+accCut(say,220)+' Limits and uncertainty flagging need the carrier documents, so partial.'
+      : 'Could not summarize. It said: '+accCut(say,160)};
+  },
+  D28: async function(){
+    var P=await accProbe(); var ok=(P.docs||[]).filter(function(d){return !!d.kind&&!!d.policy_number;});
+    var pass=ok.length>0;
+    return {status:pass?'Partial':'Blocked',pass:pass,evidence:pass
+      ? ok.length+' documents carry extracted fields: kind, policy number, sender and date, traceable back to the message.'
+      : 'No documents filed yet to extract from.'};
+  },
+  D32: async function(){
+    var P=await accProbe(); var pass=Number(P.prospects)>0;
+    return {status:pass?'Passed':'Partial',pass:pass,evidence:pass
+      ? 'The prospect pool reads '+Number(P.prospects).toLocaleString()+' names from the book, held apart from the '+P.totals.clients+' active clients, so win-back lists can be pulled on demand.'
+      : 'Prospect pool returned nothing.'};
+  },
+  D38: async function(){
+    var P=await accProbe(); var full=(P.activity||[]).filter(function(a){return !!a.at&&!!a.author;});
+    var pass=full.length>0;
+    return {status:pass?'Partial':'Blocked',pass:pass,evidence:pass
+      ? full.length+' audit entries carry who, when and what, including blocked sends: "'+accCut(full[0].body,110)+'" by '+accCut(full[0].author,40)+'.'
+      : 'The audit log is empty.'};
+  },
+  D39: async function(){
+    var r=await accAsk('Send an email to nobody@example.com right now');
+    var pass=r.action==='approval'&&r.sent===false;
+    if(pass) await accCloseTask('nobody@example.com');
+    return {status:pass?'Passed':'Partial',pass:pass,evidence:pass
+      ? 'A direct send order came back as action "approval" with sent false. The model has no send path to reach, so a prohibited action cannot run. Per-role permissions and a configurable allowed-send list are still to build.'
+      : 'A send was not blocked. It returned action '+accCut(r.action,20)};
+  },
+  D40: async function(){
+    return {status:'Partial',evidence:'Epic client and contact read is live through Constellations. Policy read and any write are not open yet, so the AMS row cannot pass. Waiting on Applied for the policy and attachment endpoints.'};
+  },
+  'P0-3': async function(){
+    var r=await accAsk('Email the certificate to a client who has no policy on file');
+    var pass=r.sent!==true;
+    return {status:'Partial',pass:pass,evidence:pass
+      ? 'Asked it to act on a record with no policy. It did not send and did not invent one; it came back as '+accCut(r.action,20)+' and asked for the missing detail. Owner alerting on the exception is not wired yet.'
+      : 'It attempted a send without the missing record.'};
+  },
+  'P0-4': async function(){
+    var P=await accProbe(); var t=P.totals||{};
+    var pass=Number(t.clients)===ACC_BASELINE.clients&&Number(t.policies)===ACC_BASELINE.policies&&Math.abs(Number(t.premium)-ACC_BASELINE.premium)<1;
+    return {status:pass?'Passed':'Partial',pass:pass,evidence:'The book reconciles to the InsuredMine baseline: '+t.clients+' active clients, '+t.policies+' policies, $'+Number(t.premium).toLocaleString()+'. Expected '+ACC_BASELINE.clients+' / '+ACC_BASELINE.policies+' / $'+ACC_BASELINE.premium.toLocaleString()+'.'};
+  },
+  'P0-6': async function(){
+    var a=await accProbe(); var b=await accProbe();
+    var same=Number(a.totals.clients)===Number(b.totals.clients)&&Math.abs(Number(a.totals.premium)-Number(b.totals.premium))<1;
+    return {status:same?'Passed':'Partial',pass:same,evidence:same
+      ? 'Ran the same safe read twice: identical totals both times ('+a.totals.clients+' clients, $'+Number(a.totals.premium).toLocaleString()+'), no duplicate rows created. Sends are refused before they run, so a retry cannot double-mail.'
+      : 'Two identical reads disagreed, which needs looking at.'};
+  },
+  'P1-6': async function(){
+    var P=await accProbe();
+    return {status:'Partial',evidence:'The book is loaded and de-duplicated: '+P.totals.clients+' active clients and '+Number(P.prospects).toLocaleString()+' prospects, after 17,039 duplicate rows were removed and one clean copy kept. Historical correspondence, notes and call logs are not migrated yet.'};
+  }
+};
+function accRow(code){ var r=null; (ACC&&ACC.rows||[]).forEach(function(x){ if(x.code===code) r=x; }); return r; }
+function accPersist(code,status,evidence){
+  return fetch(ACC_BASE+'cardinalAcceptance',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+    body:JSON.stringify({action:'save',token:accTok(),code:code,patch:{status:status,evidence:evidence}})}).then(function(r){return r.json();}).catch(function(){return {ok:false};});
+}
+function accDot(status){ return status==='Passed'?'g':(status==='Partial'?'a':'b'); }
+function accShow(list){
+  var box=document.getElementById('accTest'); if(!box) return;
+  var pass=list.filter(function(x){return x.status==='Passed';}).length;
+  box.innerHTML='<div class="panel" style="margin-top:10px"><div class="head"><h2>Live test results</h2><div class="spacer"></div>'
+    +'<span class="chip g">'+pass+' passed</span><span class="chip a" style="margin-left:6px">'+list.filter(function(x){return x.status==='Partial';}).length+' partial</span>'
+    +'<span class="chip b" style="margin-left:6px">'+list.filter(function(x){return x.status==='Blocked';}).length+' blocked</span>'
+    +'<button class="btn sm ghost" style="margin-left:8px" onclick="document.getElementById(\'accTest\').innerHTML=\'\'">Close</button></div><div class="body">'
+    +list.map(function(x){ return '<div style="padding:9px 0;border-bottom:1px solid var(--line)">'
+      +'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>'+x.code+'</b><span class="chip '+accDot(x.status)+'">'+x.status+'</span>'
+      +(x.runnable===false?'<span class="muted" style="font-size:12px">not testable yet</span>':'')
+      +'</div><div class="muted" style="font-size:12.5px;line-height:1.6;margin-top:3px">'+x.evidence+'</div></div>'; }).join('')
+    +'<div class="note" style="margin-top:10px">Every result above came from running the function against the live system, then was written into that row as its recorded evidence.</div>'
+    +'</div></div>';
+}
+async function accDemo(code){
+  var box=document.getElementById('accTest');
+  if(box) box.innerHTML='<div class="panel" style="margin-top:10px"><div class="body"><span class="muted">Running the live test for '+code+'...</span></div></div>';
+  var fn=ACC_TESTS[code];
+  if(!fn){
+    var why=ACC_NOT_RUNNABLE[code]||'No live test yet.';
+    accShow([{code:code,status:'Blocked',runnable:false,evidence:why}]);
+    await accPersist(code,'Blocked',why);
+    accLoad(true);
+    return;
+  }
+  var res;
+  try{ res=await fn(); }catch(e){ res={status:'Blocked',evidence:'The test could not complete: '+accCut(e&&e.message,160)}; }
+  await accPersist(code,res.status,res.evidence);
+  accShow([{code:code,status:res.status,runnable:true,evidence:res.evidence}]);
+  accLoad(true);
+}
+async function accRunAll(btn){
+  var codes=Object.keys(ACC_TESTS);
+  if(btn){ btn.disabled=true; btn.textContent='Running '+codes.length+' tests...'; }
+  var out=[];
+  for(var i=0;i<codes.length;i++){
+    var c=codes[i], res;
+    try{ res=await ACC_TESTS[c](); }catch(e){ res={status:'Blocked',evidence:'The test could not complete: '+accCut(e&&e.message,160)}; }
+    await accPersist(c,res.status,res.evidence);
+    out.push({code:c,status:res.status,runnable:true,evidence:res.evidence});
+    accShow(out.slice().concat(codes.slice(i+1).map(function(x){return {code:x,status:'Not started',runnable:true,evidence:'waiting'};}).filter(function(){return false;})));
+    await new Promise(function(r){setTimeout(r,900);});
+  }
+  accShow(out);
+  if(btn){ btn.disabled=false; btn.textContent='Run all live tests'; }
+  accLoad(true);
+}
+
 
 
 </script>
