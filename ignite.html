@@ -2896,6 +2896,20 @@ function ignDashFeed(){
     leads:L.slice(0,40).map(function(l){ return [l.name||l.n||'',l.phone||'',l.email||'',l.stage||l.st||'',l.score||'']; }),
     mail:{ inbox:(typeof MAIL_SEED!=='undefined'?MAIL_SEED:[]).slice(0,25).map(function(m){ return [m.from,m.email||'',m.subject,m.time||'',m.unread?'unread':'']; }),
            sent:(typeof MAILSENT!=='undefined'?MAILSENT:[]).slice(0,15).map(function(m){ return [m.to,m.subject,m.time||'']; }) },
+    view:(typeof igwView==='function')?igwView():'',
+    blocks:(function(){
+      try{
+        var v=document.querySelector('.view.on'); if(!v) return [];
+        return Array.prototype.filter.call(v.children,function(el){
+          if(!el.classList) return false;
+          var c=' '+el.className+' ';
+          return / (panel|cards|kpis|cols|grid2|tablewrap|list) /.test(c);
+        }).map(function(el){
+          var h=el.querySelector('h1,h2,h3'); var t=h?String(h.textContent||'').trim():'';
+          return [t||'block', el.classList.contains('wg-half')?'half':'full', el.classList.contains('wg-hidden')?'hidden':'shown'];
+        });
+      }catch(e){ return []; }
+    })(),
     connections_live:(LIVE_FACTS&&LIVE_FACTS.conns||[]).map(function(c){ return c.provider; }),
     team:(function(){ try{ return (window.igTeam&&window.igTeam.snapshot)?window.igTeam.snapshot():null; }catch(e){ return null; } })(),
     tabs:IGN_TABS
@@ -2983,6 +2997,13 @@ function ignSend(preset){
       IGN_CHAT.push({ r: 'a', t: say });
       toast('Task closed');
       try{ if(window.igTeam && window.igTeam.refresh) window.igTeam.refresh(); }catch(e){}
+    } else if (d.action === 'layout') {
+      IGN_CHAT.push({ r: 'a', t: say });
+      try{ window.igWidgets.applyAI(d.layout); }catch(e){}
+    } else if (d.action === 'template') {
+      IGN_CHAT.push({ r: 'a', t: say });
+      toast('Template saved: ' + (d.template || ''));
+      try{ window.igPrefs.reload(); }catch(e){}
     } else if (d.action === 'text') {
       if (d.pending) ignPendingSet(d.pending);
       IGN_CHAT.push({ r: 'a', t: say + (d.text_body ? '\n\n' + d.text_body : '') });
@@ -8592,6 +8613,64 @@ body.wg-mode .view.on > .wg-item{outline:1px dashed #9DB4D6;outline-offset:2px;b
       box[el.dataset.wg]={order:i, span:el.classList.contains('wg-half')?'half':'full', hidden:el.classList.contains('wg-hidden')?1:0, label:labelOf(el)};
     });
     all[v.id]=box; writeAll(all);
+    pushServer();
+  }
+
+  /* ---- the arrangement follows the person, not the device ----
+     Kelsey, Dec 29 2026: preferences are set per user across their devices. The browser copy is
+     kept so the screen paints instantly; the account copy is the truth on a new device. */
+  var pushTimer=null, pushing=false;
+  function prefsURL(){ return 'https://superagent-c4c9cb88.base44.app/functions/cardinalPrefs'; }
+  function tok(){ try{ return localStorage.getItem('ig_token')||''; }catch(e){ return ''; } }
+  function pushServer(){
+    if(!tok()) return;
+    clearTimeout(pushTimer);
+    pushTimer=setTimeout(function(){
+      if(pushing) return; pushing=true;
+      var body={action:'saveLayout',token:tok(),layout:JSON.stringify(readAll())};
+      fetch(prefsURL(),{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(body)})
+        .then(function(r){ return r.json(); }).then(function(d){ pushing=false; window.IG_LAYOUT_SYNC=(d&&d.ok)?('saved '+new Date().toLocaleTimeString()):'not saved'; })
+        .catch(function(){ pushing=false; window.IG_LAYOUT_SYNC='offline'; });
+    },900);
+  }
+  function pullServer(){
+    if(!tok()) return Promise.resolve();
+    return fetch(prefsURL(),{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+      body:JSON.stringify({action:'get',token:tok()})})
+      .then(function(r){ return r.json(); }).then(function(d){
+        if(!d||!d.ok) return;
+        window.IG_LAYOUT_SYNC=d.updated_at||'';
+        if(d.layout){
+          try{ var srv=JSON.parse(d.layout)||{}; writeAll(srv); }catch(e){}
+        } else if(Object.keys(readAll()).length){
+          pushServer();  /* first device: send what is already arranged here up to the account */
+        }
+        apply();
+      }).catch(function(){});
+  }
+  window.igWidgets={ pull:pullServer, push:pushServer, applyAI:applyAI };
+
+  /* the assistant can rearrange the screen on command */
+  function applyAI(op){
+    if(!op) return;
+    if(Object.prototype.toString.call(op)==='[object Array]'){ op.forEach(function(one){ applyAI(one); }); return; }
+    if(!op.op) return;
+    var v=curView(); if(!v) return;
+    var items=classify(v);
+    if(!items.length) return;
+    var want=String(op.block||'').toLowerCase().trim();
+    var hit=items.filter(function(el){ return labelOf(el).toLowerCase().indexOf(want)>-1; })[0]
+         || items.filter(function(el){ return want.indexOf(labelOf(el).toLowerCase())>-1; })[0];
+    if(!hit && op.op!=='reset'){ toast('No block called "'+(op.block||'')+'" on this tab'); return; }
+    if(op.op==='half'||op.op==='full'){ hit.classList.remove('wg-half','wg-full'); hit.classList.add(op.op==='half'?'wg-half':'wg-full'); }
+    else if(op.op==='hide'){ hit.classList.add('wg-hidden'); }
+    else if(op.op==='show'){ hit.classList.remove('wg-hidden'); }
+    else if(op.op==='first'){ v.insertBefore(hit, items[0]); }
+    else if(op.op==='last'){ v.appendChild(hit); }
+    else if(op.op==='reset'){ resetView(v); toast('This tab is back to its standard layout'); return; }
+    else { toast('I can make a block half, full, hidden, first or last'); return; }
+    SEL=null; applyFlex(v); paintBar(v); saveView(v);
+    toast('Dashboard changed: '+labelOf(hit)+' is now '+op.op);
   }
 
   function applyFlex(v){
@@ -8724,9 +8803,52 @@ body.wg-mode .view.on > .wg-item{outline:1px dashed #9DB4D6;outline-offset:2px;b
     t.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); setMode(!MODE); });
     document.body.appendChild(t);
     apply();
+    setTimeout(pullServer,700);
     setInterval(function(){ classify(curView()); if(MODE) paintBar(curView()); },1200);
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else setTimeout(boot,500);
 })();
 </script>
+
+<script id="prefs">
+/* Templates that follow the person, not the device.
+   Kelsey, Dec 29 2026: the AI can write and save a template, and it has to be there on every
+   device he signs in on. Custom templates live in his IgnitePrefs record and are merged into
+   the built-in set on load, so a saved one shows up in the Email tab under Templates. */
+(function(){
+  var URL='https://superagent-c4c9cb88.base44.app/functions/cardinalPrefs';
+  function tok(){ try{ return localStorage.getItem('ig_token')||''; }catch(e){ return ''; } }
+
+  function merge(json){
+    if(!json) return 0;
+    var store={}; try{ store=JSON.parse(json)||{}; }catch(e){ return 0; }
+    var added=0;
+    Object.keys(store).forEach(function(k){
+      var t=store[k]; if(!t||!t.b) return;
+      try{
+        if(typeof TPL!=='undefined' && !TPL[k]){ TPL[k]={ch:t.ch||'email',tag:t.tag||'Custom',s:t.s||'',b:t.b,custom:1}; added++; }
+      }catch(e){}
+    });
+    return added;
+  }
+
+  function reload(){
+    if(!tok()) return Promise.resolve(0);
+    return fetch(URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+      body:JSON.stringify({action:'get',token:tok()})})
+      .then(function(r){ return r.json(); }).then(function(d){
+        if(!d||!d.ok) return 0;
+        var added=merge(d.templates);
+        window.IG_TPL_COUNT=Object.keys((function(){ try{ return JSON.parse(d.templates||'{}')||{}; }catch(e){ return {}; } })()).length;
+        try{ if(typeof renderEmail==='function' && document.getElementById('v-email') && document.getElementById('v-email').classList.contains('on')) renderEmail(); }catch(e){}
+        return added;
+      }).catch(function(){ return 0; });
+  }
+
+  window.igPrefs={ reload: reload, merge: merge };
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){ setTimeout(reload,900); });
+  else setTimeout(reload,900);
+})();
+</script>
+
 </body></html>
