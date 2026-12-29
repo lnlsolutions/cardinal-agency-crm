@@ -8519,7 +8519,7 @@ body.wg-mode .wg-item{cursor:default}
 .wg-bar .lbl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#9DB4D6;padding:0 4px;white-space:nowrap}
 .wg-bar button{font:inherit;font-size:12px;border:0;border-radius:8px;padding:7px 10px;background:#1E63F5;color:#fff;cursor:pointer;white-space:nowrap}
 .wg-bar button.ghost{background:#28313F}
-.wg-toggle{position:fixed;left:14px;bottom:14px;z-index:60;font:inherit;font-size:12px;border:1px solid #C9D6E8;background:#fff;
+.wg-toggle{position:fixed;left:72px;bottom:16px;z-index:9999;font:inherit;font-size:12px;border:1px solid #C9D6E8;background:#fff;
   color:#101826;border-radius:10px;padding:9px 12px;cursor:pointer;box-shadow:0 8px 20px rgba(16,24,38,.12)}
 .wg-toggle.on{background:#1E63F5;border-color:#1E63F5;color:#fff}
 .wg-ctl{position:absolute;top:-11px;right:8px;display:none;gap:4px;background:#101826;border-radius:8px;padding:3px}
@@ -8534,7 +8534,7 @@ body.wg-mode .wg-grip{display:block}
 @media(max-width:1000px){
   .wg-item.wg-half{flex:1 1 100% !important;min-width:0}
   .wg-bar{bottom:70px}
-  .wg-toggle{bottom:70px;left:66px}
+  .wg-toggle{bottom:70px;left:68px}
 }
 </style>
 
@@ -8545,12 +8545,13 @@ body.wg-mode .wg-grip{display:block}
    back. The arrangement is saved per signed-in person, so John's screen is his own and
    Andrew's is his own. Nothing here touches the data, only the arrangement. */
 (function(){
-  var EMAIL=(function(){ try{ var u=JSON.parse(localStorage.getItem('ig_user')||'{}'); return String(u.email||'').toLowerCase(); }catch(e){ return ''; } })();
-  var KEY='ig_widgets::'+(EMAIL||'anon');
   var MODE=false, DRAG=null;
 
-  function readAll(){ try{ return JSON.parse(localStorage.getItem(KEY)||'{}')||{}; }catch(e){ return {}; } }
-  function writeAll(o){ try{ localStorage.setItem(KEY, JSON.stringify(o)); }catch(e){} }
+  /* read the signed-in person each time, because the page may still be signing in when this loads */
+  function emailNow(){ try{ var u=JSON.parse(localStorage.getItem('ig_user')||'{}'); return String(u.email||'').toLowerCase(); }catch(e){ return ''; } }
+  function key(){ return 'ig_widgets::'+(emailNow()||'anon'); }
+  function readAll(){ try{ return JSON.parse(localStorage.getItem(key())||'{}')||{}; }catch(e){ return {}; } }
+  function writeAll(o){ try{ localStorage.setItem(key(), JSON.stringify(o)); }catch(e){} }
   function curView(){ return document.querySelector('.view.on'); }
 
   function isWidget(el){
@@ -8702,7 +8703,8 @@ body.wg-mode .wg-grip{display:block}
   function boot(){
     var bar=document.createElement('div'); bar.id='wgBar'; bar.className='wg-bar'; document.body.appendChild(bar);
     var t=document.createElement('button'); t.id='wgToggle'; t.type='button'; t.className='wg-toggle'; t.textContent='Arrange';
-    t.setAttribute('aria-label','Arrange the blocks on this screen'); t.onclick=function(){ setMode(!MODE); };
+    t.setAttribute('aria-label','Arrange the blocks on this screen');
+    t.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); setMode(!MODE); });
     document.body.appendChild(t);
     apply();
     /* the tabs repaint their panels, so re-apply whenever the view changes */
