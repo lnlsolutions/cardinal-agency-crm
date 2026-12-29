@@ -961,12 +961,12 @@ th{background:#FBFCFE;padding:9px 10px 8px}
 
     <section class="view" id="v-email">
       <div class="cards" id="mailKpis" style="display:none"></div>
-      <div class="panel"><div class="head"><h2>Email</h2><div class="spacer"></div>
+      <div class="panel" role="region" aria-label="Email"><div class="head"><h2>Email</h2><div class="spacer"></div>
         <span class="chip n" id="mailState">not synced</span>
-        <button class="btn ghost sm" onclick="syncMail()">Sync</button>
-        <button class="btn ghost sm" onclick="aiTriage()">AI queue</button>
-        <button class="btn ghost sm" onclick="igSigEdit()">Signature</button>
-        <button class="btn blue sm" onclick="composeMail()">Compose</button></div>
+        <button type="button" class="btn ghost sm" aria-label="Sync Outlook mail" onclick="syncMail()">Sync</button>
+        <button type="button" class="btn ghost sm" aria-label="Send the AI through the inbox" onclick="aiTriage()">AI queue</button>
+        <button type="button" class="btn ghost sm" aria-label="Edit my email signature" onclick="igSigEdit()">Signature</button>
+        <button type="button" class="btn blue sm" aria-label="Compose a new email" onclick="composeMail()">Compose</button></div>
         <div class="body" style="padding:0">
           <div style="padding:10px 14px;border-bottom:1px solid var(--line)">
             <input id="mailSearch" class="search" placeholder="Search mail" oninput="mailList()" style="max-width:100%">
@@ -1274,7 +1274,7 @@ th{background:#FBFCFE;padding:9px 10px 8px}
   </main>
 </div>
 
-<div class="drawer" id="drawer"><div class="dh" id="dh"></div><div class="db" id="db"></div></div>
+<div class="drawer" id="drawer" role="dialog" aria-label="Client record"><div class="dh" id="dh"></div><div class="db" id="db"></div></div>
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
 <div class="call" id="call">
   <div style="display:flex;align-items:center;gap:11px">
@@ -4552,7 +4552,7 @@ function mailList(){
     return;
   }
   box.innerHTML=rows.map(({m,i})=>`<div class="thread ${i===MAIL_SELECTED?'on':''}" onclick="openMail(${i})">
-    <div class="t1"><span>${m.unread?'<span class="udot"></span>':''}<b>${m.from}</b></span><span style="display:flex;gap:8px;align-items:center"><span style="font-size:11px;color:var(--muted)">${m.time}</span><button class="btn ghost sm" title="Delete" onclick="event.stopPropagation();mailDeleteNow('${m.id||''}','${String(m.subject||'').replace(/'/g,'')}')" style="padding:2px 7px">&#128465;</button></span></div>
+    <div class="t1"><span>${m.unread?'<span class="udot"></span>':''}<b>${m.from}</b></span><span style="display:flex;gap:8px;align-items:center"><span style="font-size:11px;color:var(--muted)">${m.time}</span><button type="button" class="btn ghost sm" title="Delete" aria-label="Delete this message" onclick="event.stopPropagation();mailDeleteNow('${m.id||''}','${String(m.subject||'').replace(/'/g,'')}')" style="padding:2px 7px">&#128465;</button></span></div>
     <div class="t2">${m.subject}</div><div class="t3">${m.body[0]}</div>
     <div style="margin-top:5px">${mailTagChip(m.tag)}<span style="font-size:10.5px;color:var(--muted);margin-left:6px">${m.box.split('@')[0]}</span></div></div>`).join('')
     ||`<div class="note">No messages match that filter.</div>`;
@@ -4694,7 +4694,7 @@ function openMail(i){
       <button class="btn ghost sm" onclick="mailAction('task')">Create task</button>
       <button class="btn ghost sm" onclick="mailAction('client')">Open client record</button>
       <button class="btn ghost sm" onclick="mailAction('note')">Add to activity</button>
-      <button class="btn ghost sm" onclick="mailDeleteNow('${m.id||''}','${String(m.subject||'').replace(/'/g,'')}')">Delete</button>
+      <button type="button" class="btn ghost sm" aria-label="Delete this message" onclick="mailDeleteNow('${m.id||''}','${String(m.subject||'').replace(/'/g,'')}')">Delete</button>
     </div>
     <h3>${m.subject}</h3>
     <div style="font-size:12.5px;color:var(--muted)">${m.from} &lt;${m.email}&gt; · to me · ${m.client?('<b style="color:var(--blue)">'+m.client+'</b>'):'unmatched sender'}</div>
@@ -4899,7 +4899,7 @@ function renderEmail(){
   if(ms){ ms.textContent=MAIL_LAST_SYNC?('synced '+MAIL_LAST_SYNC):'not synced'; ms.className='chip '+(MAIL_LAST_SYNC?'g':'n'); }
   var mf=document.getElementById('mailFolders'); if(mf) mf.innerHTML=[
     ['Inbox',MAIL_SEED.length],['Sent',MAILSENT.length],['Drafts',MAILDRAFTS.length],['Spam',MAILSPAM.length],['Deleted',MAILDELETED.length],['Templates',Object.keys(TPL).length]
-  ].map(([n,c])=>`<div class="folder ${MAIL_FOLDER===n?'on':''}" onclick="mailFolder('${n}')"><span>${n}</span><b>${c}</b></div>`).join('');
+  ].map(([n,c])=>`<button type="button" class="folder ${MAIL_FOLDER===n?'on':''}" role="button" aria-pressed="${MAIL_FOLDER===n?'true':'false'}" aria-label="${n} folder, ${c} messages" onclick="mailFolder('${n}')"><span>${n}</span><b>${c}</b></button>`).join('');
   var mb=document.getElementById('mailBoxes'); if(mb) mb.innerHTML=MAILBOXES.length?MAILBOXES.map(b=>`<div class="mbox"><span class="dot"></span><div><div style="font-weight:600">${b.n}</div><div style="font-size:10.5px;color:var(--muted)">${b.p}${MAIL_LAST_SYNC?' · synced '+MAIL_LAST_SYNC:''}</div></div></div>`).join('')
     :`<div class="note">No mailbox connected. Open Connections and press Connect my Outlook.</div>`;
   mailList();
@@ -8166,8 +8166,8 @@ aside.side #navMoreBtn{display:none !important}
       +'<div style="margin-top:6px"><span class="chip g">Active client</span> <span class="chip n">'+esc(c.servicing||'John Chleboun')+'</span></div></div>'
       +'<button class="btn sm ghost" onclick="closeDrawer()">Close</button>';
     var tabs=[['overview','Overview'],['policies','Policies'],['notes','Notes']];
-    var body='<div class="tabs">'+tabs.map(function(t){
-      return '<button class="'+(TAB===t[0]?'on':'')+'" onclick="setDrawerTab(\''+t[0]+'\')">'+t[1]+'</button>'; }).join('')+'</div>';
+    var body='<div class="tabs" role="tablist" aria-label="Client record tabs">'+tabs.map(function(t){
+      return '<button type="button" role="tab" aria-selected="'+(TAB===t[0]?'true':'false')+'" aria-label="'+t[1]+' tab" class="'+(TAB===t[0]?'on':'')+'" onclick="setDrawerTab(\''+t[0]+'\')">'+t[1]+'</button>'; }).join('')+'</div>';
     if(TAB==='overview'){
       var tel=String(c.phone||'').replace(/\D/g,'');
       body+='<div class="grid2">'
@@ -8200,8 +8200,8 @@ aside.side #navMoreBtn{display:none !important}
         +'<div class="field"><label>Notes for '+esc(c.name)+'</label>'
         +'<textarea id="clNotes" style="min-height:150px;width:100%;font-family:inherit;font-size:13px;border:1px solid var(--line);border-radius:9px;padding:10px" placeholder="Type a note about this client">'+esc(c.notes||'')+'</textarea></div>'
         +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'
-        +'<button class="btn blue sm" onclick="clientNoteSave()">Save notes</button>'
-        +'<button class="btn ghost sm" onclick="clientNoteAdd()">Add stamped note</button>'
+        +'<button type="button" class="btn blue sm" aria-label="Save the notes on this client" onclick="clientNoteSave()">Save notes</button>'
+        +'<button type="button" class="btn ghost sm" aria-label="Add a dated note to this client" onclick="clientNoteAdd()">Add stamped note</button>'
         +'</div><div id="clNoteMsg" class="note" style="margin-top:8px"></div>';
     }
     var db=document.getElementById('db'); if(db) db.innerHTML=body;
