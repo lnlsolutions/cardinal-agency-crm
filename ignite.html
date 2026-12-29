@@ -8549,6 +8549,7 @@ body.wg-mode .wg-ctl{display:flex}
 .wg-grip{position:absolute;top:-11px;left:8px;display:none;background:#101826;color:#fff;border-radius:8px;
   padding:3px 8px;font-size:12px;cursor:grab;letter-spacing:2px}
 body.wg-mode .wg-grip{display:block}
+.wg-item.wg-sel{outline:2px solid #1E63F5 !important;outline-offset:2px}
 .wg-item.wg-drag{opacity:.45}
 .wg-item.wg-over{outline:2px solid #1E63F5 !important}
 @media(max-width:1000px){
@@ -8560,14 +8561,16 @@ body.wg-mode .wg-grip{display:block}
 
 <script id="widgets">
 /* Widget layout engine for Cardinal.
-   Every block on every tab becomes a widget: drag the grip to move it, the arrows to make it
-   full or half width, the X to send it to the widget bar, and a chip on the bar to bring it
-   back. The arrangement is saved per signed-in person, so John's screen is his own and
-   Andrew's is his own. Nothing here touches the data, only the arrangement. */
-(function(){
-  var MODE=false, DRAG=null;
+   Tap Arrange, then tap any block to pick it up: the bar at the bottom gives you Full width,
+   Half width, Remove, and Done. Drag a block by its title to move it. Removed blocks wait in
+   the widget bar until you tap them back. The arrangement is saved per signed-in person, so
+   John's screen is his own and Andrew's is his own. Nothing here touches data, only layout.
 
-  /* read the signed-in person each time, because the page may still be signing in when this loads */
+   The controls live in the bottom bar rather than inside each panel, because the tabs repaint
+   their own panels and would wipe anything injected into them. */
+(function(){
+  var MODE=false, SEL=null, DRAG=null;
+
   function emailNow(){ try{ var u=JSON.parse(localStorage.getItem('ig_user')||'{}'); return String(u.email||'').toLowerCase(); }catch(e){ return ''; } }
   function key(){ return 'ig_widgets::'+(emailNow()||'anon'); }
   function readAll(){ try{ return JSON.parse(localStorage.getItem(key())||'{}')||{}; }catch(e){ return {}; } }
@@ -8578,172 +8581,182 @@ body.wg-mode .wg-grip{display:block}
     if(!el||el.nodeType!==1) return false;
     if(el.classList.contains('wg-item')) return true;
     var c=' '+String(el.className||'')+' ';
-    return / (panel|cards|kpis|cols|grid2|tablewrap|list) /.test(c) && !el.closest('.wg-skip');
-  }
-  function nameOf(el,i){
-    if(el.dataset.wg) return el.dataset.wg;
-    var h=el.querySelector('h1,h2,h3,.k,.lab');
-    var t=(h?h.textContent:el.textContent||'').slice(0,60);
-    var s=t.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,26)||'block';
-    el.dataset.wg=s+'-'+i;
-    return el.dataset.wg;
+    return / (panel|cards|kpis|cols|grid2|tablewrap|list) /.test(c);
   }
   function labelOf(el){
     var h=el.querySelector('h1,h2,h3');
     var t=h?String(h.textContent||'').trim():'';
     if(!t){ var k=el.querySelector('.k,.lab'); t=k?String(k.textContent||'').trim():''; }
-    return (t||'Block').slice(0,34);
+    if(!t) t=(el.className||'block').replace('wg-item','').replace('wg-full','').replace('wg-half','').trim()||'Block';
+    return t.slice(0,32);
+  }
+  function slugOf(el,i){
+    if(el.dataset.wg) return el.dataset.wg;
+    var t=labelOf(el).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,26)||'block';
+    el.dataset.wg=t+'-'+i;
+    return el.dataset.wg;
   }
 
-  function ensureChrome(el){
-    if(el.querySelector(':scope > .wg-ctl')) return;
-    var g=document.createElement('div'); g.className='wg-grip'; g.textContent='⠿'; g.title='Drag to move'; g.setAttribute('aria-label','Move this block');
-    var c=document.createElement('div'); c.className='wg-ctl';
-    c.innerHTML='<button type="button" title="Full width" aria-label="Make full width">◧</button>'
-      +'<button type="button" title="Half width" aria-label="Make half width">◫</button>'
-      +'<button type="button" title="Remove from this screen" aria-label="Remove this block">✕</button>';
-    var btns=c.querySelectorAll('button');
-    btns[0].onclick=function(e){ e.stopPropagation(); setSpan(el,'full'); };
-    btns[1].onclick=function(e){ e.stopPropagation(); setSpan(el,'half'); };
-    btns[2].onclick=function(e){ e.stopPropagation(); hide(el); };
-    el.appendChild(g); el.appendChild(c);
-    g.addEventListener('pointerdown',function(){ el.draggable=true; });
+  function classify(v){
+    if(!v) return [];
+    var items=[];
+    Array.prototype.forEach.call(v.children,function(el){
+      if(!isWidget(el)) return;
+      if(!el.classList.contains('wg-item')){
+        el.classList.add('wg-item','wg-full');
+        el.dataset.wgOrig=el.dataset.wgOrig||String(items.length);
+        slugOf(el,items.length);
+      }
+      items.push(el);
+    });
+    return items;
   }
 
   function saveView(v){
     if(!v) return;
-    var all=readAll(); var box={};
-    Array.prototype.forEach.call(v.children,function(el){
-      if(!el.classList||!el.classList.contains('wg-item')) return;
-      box[el.dataset.wg]={ order:Array.prototype.indexOf.call(v.children,el),
-        span:el.classList.contains('wg-half')?'half':'full',
-        hidden:el.classList.contains('wg-hidden')?1:0, label:labelOf(el) };
+    var all=readAll(), box={};
+    var items=classify(v);
+    items.forEach(function(el,i){
+      box[el.dataset.wg]={order:i, span:el.classList.contains('wg-half')?'half':'full', hidden:el.classList.contains('wg-hidden')?1:0, label:labelOf(el)};
     });
     all[v.id]=box; writeAll(all);
   }
 
-  function setSpan(el,span){
-    el.classList.remove('wg-half','wg-full'); el.classList.add(span==='half'?'wg-half':'wg-full');
-    var v=curView(); applyFlex(v); saveView(v);
-  }
-  function hide(el){
-    el.classList.add('wg-hidden');
-    var v=curView(); paintBar(v); saveView(v);
-  }
-  function show(el){
-    el.classList.remove('wg-hidden');
-    var v=curView(); paintBar(v); saveView(v);
-  }
   function applyFlex(v){
-    if(!v) return;
-    var items=Array.prototype.filter.call(v.children,function(el){ return el.classList&&el.classList.contains('wg-item'); });
+    var items=classify(v);
     if(!items.length) return;
-    var anySpan=items.some(function(el){ return el.classList.contains('wg-half'); });
-    if(MODE||anySpan){ v.style.display='flex'; v.style.flexWrap='wrap'; v.style.gap='12px'; v.style.alignContent='flex-start'; }
+    var half=items.some(function(el){ return el.classList.contains('wg-half'); });
+    if(MODE||half){ v.style.display='flex'; v.style.flexWrap='wrap'; v.style.gap='12px'; v.style.alignContent='flex-start'; }
     else { v.style.display=''; v.style.flexWrap=''; v.style.gap=''; v.style.alignContent=''; }
   }
 
   function paintBar(v){
-    var bar=document.getElementById('wgBar');
-    if(!bar||!v) return;
-    var hidden=Array.prototype.filter.call(v.children,function(el){ return el.classList&&el.classList.contains('wg-item')&&el.classList.contains('wg-hidden'); });
-    bar.innerHTML='<span class="lbl">Widget bar</span>'+hidden.map(function(el){
-      return '<button type="button" class="ghost" data-back="'+el.dataset.wg+'">+ '+labelOf(el)+'</button>';
-    }).join('')+(MODE?'<button type="button" data-reset="1">Reset this tab</button>':'')
-      +(MODE?'<button type="button" data-done="1">Done</button>':'');
+    var bar=document.getElementById('wgBar'); if(!bar||!v) return;
+    var items=classify(v);
+    var hidden=items.filter(function(el){ return el.classList.contains('wg-hidden'); });
+    var html='';
+    if(MODE){
+      html+='<span class="lbl">'+(SEL?('Picked: '+labelOf(SEL)):'Tap a block to pick it up')+'</span>';
+      if(SEL){
+        html+='<button type="button" data-act="full">Full width</button>'
+            +'<button type="button" data-act="half">Half width</button>'
+            +'<button type="button" class="ghost" data-act="remove">Remove</button>';
+      }
+      html+='<button type="button" class="ghost" data-act="reset">Reset tab</button>'
+          +'<button type="button" data-act="done">Done</button>';
+    }
+    if(hidden.length){
+      html+='<span class="lbl">Widget bar</span>'+hidden.map(function(el){
+        return '<button type="button" class="ghost" data-back="'+el.dataset.wg+'">+ '+labelOf(el)+'</button>';
+      }).join('');
+    }
+    bar.innerHTML=html;
     bar.classList.toggle('on',MODE||hidden.length>0);
     Array.prototype.forEach.call(bar.querySelectorAll('[data-back]'),function(b){
-      b.onclick=function(){ var el=v.querySelector('[data-wg="'+b.getAttribute('data-back')+'"]'); if(el) show(el); };
+      b.addEventListener('click',function(){ var el=v.querySelector('[data-wg="'+b.getAttribute('data-back')+'"]'); if(el){ el.classList.remove('wg-hidden'); paintBar(v); saveView(v); } });
     });
-    var rs=bar.querySelector('[data-reset]'); if(rs) rs.onclick=function(){ resetView(v); };
-    var dn=bar.querySelector('[data-done]'); if(dn) dn.onclick=function(){ setMode(false); };
+    Array.prototype.forEach.call(bar.querySelectorAll('[data-act]'),function(b){
+      b.addEventListener('click',function(){
+        var a=b.getAttribute('data-act');
+        if(a==='done'){ setMode(false); return; }
+        if(a==='reset'){ resetView(v); return; }
+        if(!SEL) return;
+        if(a==='remove'){ SEL.classList.add('wg-hidden'); SEL=null; }
+        if(a==='full'||a==='half'){ SEL.classList.remove('wg-half','wg-full'); SEL.classList.add(a==='half'?'wg-half':'wg-full'); }
+        applyFlex(v); paintBar(v); saveView(v);
+      });
+    });
   }
 
   function resetView(v){
-    if(!v) return;
     var all=readAll(); delete all[v.id]; writeAll(all);
-    Array.prototype.forEach.call(v.children,function(el){
-      if(!el.classList||!el.classList.contains('wg-item')) return;
-      el.classList.remove('wg-hidden','wg-half'); el.classList.add('wg-full');
-    });
-    /* put the saved order back to the original document order */
-    var items=Array.prototype.filter.call(v.children,function(el){ return el.classList&&el.classList.contains('wg-item'); });
-    items.sort(function(a,b){ return (+a.dataset.wgOrig||0)-(+b.dataset.wgOrig||0); }).forEach(function(el){ v.appendChild(el); });
-    applyFlex(v); paintBar(v); saveView(v);
+    var items=classify(v);
+    items.forEach(function(el){ el.classList.remove('wg-hidden','wg-half'); el.classList.add('wg-full'); });
+    items.slice().sort(function(a,b){ return (+a.dataset.wgOrig||0)-(+b.dataset.wgOrig||0); }).forEach(function(el){ v.appendChild(el); });
+    SEL=null; applyFlex(v); paintBar(v);
+  }
+
+  function setMode(on){
+    MODE=!!on; SEL=null;
+    document.body.classList.toggle('wg-mode',MODE);
+    var t=document.getElementById('wgToggle');
+    if(t){ t.classList.toggle('on',MODE); t.textContent=MODE?'Done arranging':'Arrange'; }
+    var v=curView(); classify(v); applyFlex(v); paintBar(v);
   }
 
   function apply(){
     var v=curView(); if(!v) return;
-    var kids=Array.prototype.filter.call(v.children,function(el){ return isWidget(el); });
-    kids.forEach(function(el,i){
-      if(!el.classList.contains('wg-item')){
-        el.classList.add('wg-item'); el.classList.add('wg-full');
-        if(!el.dataset.wgOrig) el.dataset.wgOrig=String(i);
-        el.dataset.wg=nameOf(el,i);
-        ensureChrome(el);
-      }
-    });
-    /* put back the saved arrangement */
+    var items=classify(v);
     var saved=readAll()[v.id]||{};
-    var items=Array.prototype.filter.call(v.children,function(el){ return el.classList&&el.classList.contains('wg-item'); });
     items.forEach(function(el){
       var s=saved[el.dataset.wg]; if(!s) return;
       el.classList.toggle('wg-hidden',!!s.hidden);
-      el.classList.remove('wg-half','wg-full'); el.classList.add(s.span==='half'?'wg-half':'wg-full');
+      el.classList.remove('wg-half','wg-full');
+      el.classList.add(s.span==='half'?'wg-half':'wg-full');
     });
-    items.sort(function(a,b){
+    var ordered=items.slice().sort(function(a,b){
       var sa=saved[a.dataset.wg], sb=saved[b.dataset.wg];
-      var oa=sa?sa.order:+a.dataset.wgOrig||0, ob=sb?sb.order:+b.dataset.wgOrig||0;
-      return oa-ob;
-    }).forEach(function(el){ v.appendChild(el); });
-    wireDrag(v); applyFlex(v); paintBar(v);
+      return (sa?sa.order:+a.dataset.wgOrig||0)-(sb?sb.order:+b.dataset.wgOrig||0);
+    });
+    var same=ordered.every(function(el,i){ return items[i]===el; });
+    if(!same) ordered.forEach(function(el){ v.appendChild(el); });
+    applyFlex(v); paintBar(v);
   }
 
-  function setMode(on){
-    MODE=!!on;
-    document.body.classList.toggle('wg-mode',MODE);
-    var t=document.getElementById('wgToggle'); if(t){ t.classList.toggle('on',MODE); t.textContent=MODE?'Done arranging':'Arrange'; }
-    if(!MODE){ Array.prototype.forEach.call(document.querySelectorAll('.wg-item'),function(el){ el.draggable=false; }); }
-    apply();
-    try{ sweep(); }catch(e){}
-    setTimeout(function(){ try{ sweep(); }catch(e){} },500);
-  }
+  /* one set of delegated handlers, so repainting a panel can never remove them */
+  document.addEventListener('pointerdown',function(ev){
+    if(!MODE) return;
+    var v=curView(); if(!v) return;
+    var el=ev.target.closest && ev.target.closest('.wg-item');
+    if(!el||!v.contains(el)) return;
+    if(ev.target.closest('#wgBar')) return;
+    SEL=el;
+    Array.prototype.forEach.call(v.querySelectorAll('.wg-item'),function(x){ x.classList.toggle('wg-sel',x===el); });
+    el.setAttribute('draggable','true');
+    paintBar(v);
+  },true);
+
+  document.addEventListener('dragstart',function(ev){
+    if(!MODE) return;
+    var el=ev.target.closest && ev.target.closest('.wg-item');
+    if(!el) return;
+    DRAG=el; el.classList.add('wg-drag');
+    try{ ev.dataTransfer.setData('text/plain',el.dataset.wg); ev.dataTransfer.effectAllowed='move'; }catch(e){}
+  },true);
+  document.addEventListener('dragend',function(){ if(DRAG) DRAG.classList.remove('wg-drag'); DRAG=null; Array.prototype.forEach.call(document.querySelectorAll('.wg-over'),function(x){x.classList.remove('wg-over');}); },true);
+  document.addEventListener('dragover',function(ev){
+    if(!MODE||!DRAG) return;
+    var el=ev.target.closest && ev.target.closest('.wg-item');
+    if(!el||el===DRAG) return;
+    ev.preventDefault(); el.classList.add('wg-over');
+  },true);
+  document.addEventListener('dragleave',function(ev){
+    var el=ev.target.closest && ev.target.closest('.wg-item'); if(el) el.classList.remove('wg-over');
+  },true);
+  document.addEventListener('drop',function(ev){
+    if(!MODE||!DRAG) return;
+    var el=ev.target.closest && ev.target.closest('.wg-item');
+    if(!el||el===DRAG) return;
+    ev.preventDefault(); el.classList.remove('wg-over');
+    var v=curView(); var items=classify(v);
+    var from=items.indexOf(DRAG), to=items.indexOf(el);
+    if(from<0||to<0) return;
+    if(from<to) el.parentNode.insertBefore(DRAG, el.nextSibling); else el.parentNode.insertBefore(DRAG, el);
+    applyFlex(v); paintBar(v); saveView(v);
+  },true);
 
   function boot(){
-    var bar=document.createElement('div'); bar.id='wgBar'; bar.className='wg-bar'; document.body.appendChild(bar);
+    if(document.getElementById('wgBar')) return;
+    var bar=document.createElement('div'); bar.id='wgBar'; bar.className='wg-bar'; bar.setAttribute('role','toolbar'); bar.setAttribute('aria-label','Layout tools');
+    document.body.appendChild(bar);
     var t=document.createElement('button'); t.id='wgToggle'; t.type='button'; t.className='wg-toggle'; t.textContent='Arrange';
     t.setAttribute('aria-label','Arrange the blocks on this screen');
     t.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); setMode(!MODE); });
     document.body.appendChild(t);
     apply();
-    /* the tabs repaint their panels, so re-apply whenever the view changes */
-    if(typeof window.go==='function' && !window.go.__wg){
-      var orig=window.go;
-      var wrapped=function(v){ var r=orig.apply(this,arguments); setTimeout(function(){ if(!MODE) MODE=false; apply(); },90); return r; };
-      wrapped.__wg=true; window.go=wrapped;
-    }
-    /* the tabs repaint their own panels, which wipes the little controls, so sweep and
-       put them back without touching the order unless something is actually missing */
-    function sweep(){
-      var v=curView(); if(!v) return;
-      var saved=readAll()[v.id]||{};
-      var fresh=0;
-      Array.prototype.forEach.call(v.children,function(el){
-        if(!isWidget(el)) return;
-        if(!el.classList.contains('wg-item')){ el.classList.add('wg-item','wg-full'); if(!el.dataset.wgOrig) el.dataset.wgOrig=String(Array.prototype.indexOf.call(v.children,el)); el.dataset.wg=nameOf(el,Array.prototype.indexOf.call(v.children,el)); fresh++; }
-        if(!el.querySelector(':scope > .wg-ctl')){ ensureChrome(el); fresh++; }
-        var sv=saved[el.dataset.wg];
-        if(sv){
-          if(!!sv.hidden!==el.classList.contains('wg-hidden')) el.classList.toggle('wg-hidden',!!sv.hidden);
-          var want=sv.span==='half'?'wg-half':'wg-full';
-          if(!el.classList.contains(want)){ el.classList.remove('wg-half','wg-full'); el.classList.add(want); }
-        }
-      });
-      if(fresh){ wireDrag(v); applyFlex(v); paintBar(v); }
-    }
-    setInterval(sweep,900);
+    setInterval(function(){ classify(curView()); if(MODE) paintBar(curView()); },1200);
   }
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else setTimeout(boot,600);
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else setTimeout(boot,500);
 })();
 </script>
 </body></html>
