@@ -6315,7 +6315,7 @@ function accCall(fn,payload,tries){
     .then(function(j){
       var msg=String((j&&j.error)||'');
       if(tries<3 && /rate limit|429|too many requests/i.test(msg)){
-        return new Promise(function(res){setTimeout(res,3000+tries*4000);}).then(function(){return accCall(fn,payload,tries+1);});
+        return new Promise(function(res){setTimeout(res,5000+tries*10000);}).then(function(){return accCall(fn,payload,tries+1);});
       }
       return j;
     })
@@ -6330,7 +6330,7 @@ function accAsk(msg){
 }
 var ACC_PROBE=null, ACC_PROBE_AT=0;
 function accProbe(fresh){
-  if(!fresh && ACC_PROBE && (Date.now()-ACC_PROBE_AT)<20000) return Promise.resolve(ACC_PROBE);
+  if(!fresh && ACC_PROBE && (Date.now()-ACC_PROBE_AT)<90000) return Promise.resolve(ACC_PROBE);
   return accCall('cardinalProbe',{}).then(function(j){ if(j&&j.ok){ ACC_PROBE=j; ACC_PROBE_AT=Date.now(); } return j; });
 }
 function accCloseTask(needle){
@@ -6563,6 +6563,7 @@ async function accDemo(code){
 }
 async function accRunAll(btn){
   var codes=Object.keys(ACC_TESTS);
+  await accProbe(true);
   if(btn){ btn.disabled=true; btn.textContent='Running '+codes.length+' tests...'; }
   var out=[];
   for(var i=0;i<codes.length;i++){
@@ -6571,7 +6572,7 @@ async function accRunAll(btn){
     await accPersist(c,res.status,res.evidence);
     out.push({code:c,status:res.status,runnable:true,evidence:res.evidence});
     accShow(out.slice().concat(codes.slice(i+1).map(function(x){return {code:x,status:'Not started',runnable:true,evidence:'waiting'};}).filter(function(){return false;})));
-    await new Promise(function(r){setTimeout(r,2600);});
+    await new Promise(function(r){setTimeout(r,7000);});
   }
   accShow(out);
   if(btn){ btn.disabled=false; btn.textContent='Run all live tests'; }
