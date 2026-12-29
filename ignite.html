@@ -7009,6 +7009,26 @@ else{setTimeout(function(){if(window.paintUser)window.paintUser();},300);}
     try{ if(sessionStorage.getItem('ig_autosync')==='1') return; sessionStorage.setItem('ig_autosync','1'); }catch(e){}
     setTimeout(function(){ try{ if(typeof syncMail==='function') syncMail(); }catch(e){} },1400);
   }
+  function wireDrag(v){
+    Array.prototype.forEach.call(v.children,function(el){
+      if(!el.classList||!el.classList.contains('wg-item')||el.dataset.wgWired) return;
+      el.dataset.wgWired='1';
+      el.addEventListener('dragstart',function(ev){ DRAG=el; el.classList.add('wg-drag'); try{ ev.dataTransfer.setData('text/plain',el.dataset.wg); ev.dataTransfer.effectAllowed='move'; }catch(e){} });
+      el.addEventListener('dragend',function(){ el.classList.remove('wg-drag'); el.draggable=false; DRAG=null; Array.prototype.forEach.call(v.querySelectorAll('.wg-over'),function(x){x.classList.remove('wg-over');}); });
+      el.addEventListener('dragover',function(ev){ if(!DRAG||DRAG===el) return; ev.preventDefault(); el.classList.add('wg-over'); });
+      el.addEventListener('dragleave',function(){ el.classList.remove('wg-over'); });
+      el.addEventListener('drop',function(ev){
+        ev.preventDefault(); el.classList.remove('wg-over');
+        if(!DRAG||DRAG===el) return;
+        var kids2=Array.prototype.filter.call(v.children,function(x){ return x.classList&&x.classList.contains('wg-item'); });
+        var from=kids2.indexOf(DRAG), to=kids2.indexOf(el);
+        if(from<0||to<0) return;
+        if(from<to) el.parentNode.insertBefore(DRAG, el.nextSibling); else el.parentNode.insertBefore(DRAG, el);
+        saveView(v); applyFlex(v);
+      });
+    });
+  }
+
   function apply(){
     var u=who(); if(!u.role) return;
     /* producers and staff work in the employee portal, not the agency admin */
@@ -8661,19 +8681,6 @@ body.wg-mode .wg-grip{display:block}
         if(!el.dataset.wgOrig) el.dataset.wgOrig=String(i);
         el.dataset.wg=nameOf(el,i);
         ensureChrome(el);
-        el.addEventListener('dragstart',function(ev){ DRAG=el; el.classList.add('wg-drag'); try{ ev.dataTransfer.setData('text/plain',el.dataset.wg); ev.dataTransfer.effectAllowed='move'; }catch(e){} });
-        el.addEventListener('dragend',function(){ el.classList.remove('wg-drag'); el.draggable=false; DRAG=null; Array.prototype.forEach.call(v.querySelectorAll('.wg-over'),function(x){x.classList.remove('wg-over');}); });
-        el.addEventListener('dragover',function(ev){ if(!DRAG||DRAG===el) return; ev.preventDefault(); el.classList.add('wg-over'); });
-        el.addEventListener('dragleave',function(){ el.classList.remove('wg-over'); });
-        el.addEventListener('drop',function(ev){
-          ev.preventDefault(); el.classList.remove('wg-over');
-          if(!DRAG||DRAG===el) return;
-          var kids2=Array.prototype.filter.call(v.children,function(x){ return x.classList&&x.classList.contains('wg-item'); });
-          var from=kids2.indexOf(DRAG), to=kids2.indexOf(el);
-          if(from<0||to<0) return;
-          if(from<to) el.parentNode.insertBefore(DRAG, el.nextSibling); else el.parentNode.insertBefore(DRAG, el);
-          saveView(v); applyFlex(v);
-        });
       }
     });
     /* put back the saved arrangement */
@@ -8689,7 +8696,7 @@ body.wg-mode .wg-grip{display:block}
       var oa=sa?sa.order:+a.dataset.wgOrig||0, ob=sb?sb.order:+b.dataset.wgOrig||0;
       return oa-ob;
     }).forEach(function(el){ v.appendChild(el); });
-    applyFlex(v); paintBar(v);
+    wireDrag(v); applyFlex(v); paintBar(v);
   }
 
   function setMode(on){
@@ -8713,7 +8720,26 @@ body.wg-mode .wg-grip{display:block}
       var wrapped=function(v){ var r=orig.apply(this,arguments); setTimeout(function(){ if(!MODE) MODE=false; apply(); },90); return r; };
       wrapped.__wg=true; window.go=wrapped;
     }
-    setInterval(function(){ if(!document.querySelector('.wg-item')) apply(); },2500);
+    /* the tabs repaint their own panels, which wipes the little controls, so sweep and
+       put them back without touching the order unless something is actually missing */
+    function sweep(){
+      var v=curView(); if(!v) return;
+      var saved=readAll()[v.id]||{};
+      var fresh=0;
+      Array.prototype.forEach.call(v.children,function(el){
+        if(!isWidget(el)) return;
+        if(!el.classList.contains('wg-item')){ el.classList.add('wg-item','wg-full'); if(!el.dataset.wgOrig) el.dataset.wgOrig=String(Array.prototype.indexOf.call(v.children,el)); el.dataset.wg=nameOf(el,Array.prototype.indexOf.call(v.children,el)); fresh++; }
+        if(!el.querySelector(':scope > .wg-ctl')){ ensureChrome(el); fresh++; }
+        var sv=saved[el.dataset.wg];
+        if(sv){
+          if(!!sv.hidden!==el.classList.contains('wg-hidden')) el.classList.toggle('wg-hidden',!!sv.hidden);
+          var want=sv.span==='half'?'wg-half':'wg-full';
+          if(!el.classList.contains(want)){ el.classList.remove('wg-half','wg-full'); el.classList.add(want); }
+        }
+      });
+      if(fresh){ wireDrag(v); applyFlex(v); paintBar(v); }
+    }
+    setInterval(sweep,1500);
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else setTimeout(boot,600);
 })();
