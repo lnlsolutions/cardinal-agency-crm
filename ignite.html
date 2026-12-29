@@ -8504,4 +8504,216 @@ aside.side #navMoreBtn{display:none !important}
   #sbMenu > div{width:300px !important}
 }
 </style>
+<style id="wgCSS">
+/* ---- widget layout: every block on every tab can be moved, resized, removed and put back ----
+   Kelsey, Dec 29 2026: each agent should be able to arrange their own screens. */
+body.wg-mode .view.on{display:flex !important;flex-wrap:wrap;gap:12px;align-content:flex-start}
+body.wg-mode .view.on > .wg-item{outline:1px dashed #9DB4D6;outline-offset:2px;border-radius:10px;position:relative}
+.wg-item.wg-half{flex:1 1 calc(50% - 6px) !important;min-width:320px}
+.wg-item.wg-full{flex:1 1 100% !important}
+.wg-item.wg-hidden{display:none !important}
+body.wg-mode .wg-item{cursor:default}
+.wg-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:60;display:none;gap:8px;
+  align-items:center;background:#101826;color:#fff;border-radius:12px;padding:8px 10px;box-shadow:0 12px 30px rgba(16,24,38,.35);max-width:92vw;overflow-x:auto}
+.wg-bar.on{display:flex}
+.wg-bar .lbl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#9DB4D6;padding:0 4px;white-space:nowrap}
+.wg-bar button{font:inherit;font-size:12px;border:0;border-radius:8px;padding:7px 10px;background:#1E63F5;color:#fff;cursor:pointer;white-space:nowrap}
+.wg-bar button.ghost{background:#28313F}
+.wg-toggle{position:fixed;left:14px;bottom:14px;z-index:60;font:inherit;font-size:12px;border:1px solid #C9D6E8;background:#fff;
+  color:#101826;border-radius:10px;padding:9px 12px;cursor:pointer;box-shadow:0 8px 20px rgba(16,24,38,.12)}
+.wg-toggle.on{background:#1E63F5;border-color:#1E63F5;color:#fff}
+.wg-ctl{position:absolute;top:-11px;right:8px;display:none;gap:4px;background:#101826;border-radius:8px;padding:3px}
+body.wg-mode .wg-ctl{display:flex}
+.wg-ctl button{width:22px;height:22px;border:0;border-radius:5px;background:#28313F;color:#fff;font-size:12px;line-height:1;cursor:pointer;padding:0}
+.wg-ctl button:hover{background:#1E63F5}
+.wg-grip{position:absolute;top:-11px;left:8px;display:none;background:#101826;color:#fff;border-radius:8px;
+  padding:3px 8px;font-size:12px;cursor:grab;letter-spacing:2px}
+body.wg-mode .wg-grip{display:block}
+.wg-item.wg-drag{opacity:.45}
+.wg-item.wg-over{outline:2px solid #1E63F5 !important}
+@media(max-width:1000px){
+  .wg-item.wg-half{flex:1 1 100% !important;min-width:0}
+  .wg-bar{bottom:70px}
+  .wg-toggle{bottom:70px;left:66px}
+}
+</style>
+
+<script id="widgets">
+/* Widget layout engine for Cardinal.
+   Every block on every tab becomes a widget: drag the grip to move it, the arrows to make it
+   full or half width, the X to send it to the widget bar, and a chip on the bar to bring it
+   back. The arrangement is saved per signed-in person, so John's screen is his own and
+   Andrew's is his own. Nothing here touches the data, only the arrangement. */
+(function(){
+  var EMAIL=(function(){ try{ var u=JSON.parse(localStorage.getItem('ig_user')||'{}'); return String(u.email||'').toLowerCase(); }catch(e){ return ''; } })();
+  var KEY='ig_widgets::'+(EMAIL||'anon');
+  var MODE=false, DRAG=null;
+
+  function readAll(){ try{ return JSON.parse(localStorage.getItem(KEY)||'{}')||{}; }catch(e){ return {}; } }
+  function writeAll(o){ try{ localStorage.setItem(KEY, JSON.stringify(o)); }catch(e){} }
+  function curView(){ return document.querySelector('.view.on'); }
+
+  function isWidget(el){
+    if(!el||el.nodeType!==1) return false;
+    if(el.classList.contains('wg-item')) return true;
+    var c=' '+String(el.className||'')+' ';
+    return / (panel|cards|kpis|cols|grid2|tablewrap|list) /.test(c) && !el.closest('.wg-skip');
+  }
+  function nameOf(el,i){
+    if(el.dataset.wg) return el.dataset.wg;
+    var h=el.querySelector('h1,h2,h3,.k,.lab');
+    var t=(h?h.textContent:el.textContent||'').slice(0,60);
+    var s=t.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,26)||'block';
+    el.dataset.wg=s+'-'+i;
+    return el.dataset.wg;
+  }
+  function labelOf(el){
+    var h=el.querySelector('h1,h2,h3');
+    var t=h?String(h.textContent||'').trim():'';
+    if(!t){ var k=el.querySelector('.k,.lab'); t=k?String(k.textContent||'').trim():''; }
+    return (t||'Block').slice(0,34);
+  }
+
+  function ensureChrome(el){
+    if(el.querySelector(':scope > .wg-ctl')) return;
+    var g=document.createElement('div'); g.className='wg-grip'; g.textContent='⠿'; g.title='Drag to move'; g.setAttribute('aria-label','Move this block');
+    var c=document.createElement('div'); c.className='wg-ctl';
+    c.innerHTML='<button type="button" title="Full width" aria-label="Make full width">◧</button>'
+      +'<button type="button" title="Half width" aria-label="Make half width">◫</button>'
+      +'<button type="button" title="Remove from this screen" aria-label="Remove this block">✕</button>';
+    var btns=c.querySelectorAll('button');
+    btns[0].onclick=function(e){ e.stopPropagation(); setSpan(el,'full'); };
+    btns[1].onclick=function(e){ e.stopPropagation(); setSpan(el,'half'); };
+    btns[2].onclick=function(e){ e.stopPropagation(); hide(el); };
+    el.appendChild(g); el.appendChild(c);
+    g.addEventListener('pointerdown',function(){ el.draggable=true; });
+  }
+
+  function saveView(v){
+    if(!v) return;
+    var all=readAll(); var box={};
+    Array.prototype.forEach.call(v.children,function(el){
+      if(!el.classList||!el.classList.contains('wg-item')) return;
+      box[el.dataset.wg]={ order:Array.prototype.indexOf.call(v.children,el),
+        span:el.classList.contains('wg-half')?'half':'full',
+        hidden:el.classList.contains('wg-hidden')?1:0, label:labelOf(el) };
+    });
+    all[v.id]=box; writeAll(all);
+  }
+
+  function setSpan(el,span){
+    el.classList.remove('wg-half','wg-full'); el.classList.add(span==='half'?'wg-half':'wg-full');
+    var v=curView(); applyFlex(v); saveView(v);
+  }
+  function hide(el){
+    el.classList.add('wg-hidden');
+    var v=curView(); paintBar(v); saveView(v);
+  }
+  function show(el){
+    el.classList.remove('wg-hidden');
+    var v=curView(); paintBar(v); saveView(v);
+  }
+  function applyFlex(v){
+    if(!v) return;
+    var items=Array.prototype.filter.call(v.children,function(el){ return el.classList&&el.classList.contains('wg-item'); });
+    if(!items.length) return;
+    var anySpan=items.some(function(el){ return el.classList.contains('wg-half'); });
+    if(MODE||anySpan){ v.style.display='flex'; v.style.flexWrap='wrap'; v.style.gap='12px'; v.style.alignContent='flex-start'; }
+    else { v.style.display=''; v.style.flexWrap=''; v.style.gap=''; v.style.alignContent=''; }
+  }
+
+  function paintBar(v){
+    var bar=document.getElementById('wgBar');
+    if(!bar||!v) return;
+    var hidden=Array.prototype.filter.call(v.children,function(el){ return el.classList&&el.classList.contains('wg-item')&&el.classList.contains('wg-hidden'); });
+    bar.innerHTML='<span class="lbl">Widget bar</span>'+hidden.map(function(el){
+      return '<button type="button" class="ghost" data-back="'+el.dataset.wg+'">+ '+labelOf(el)+'</button>';
+    }).join('')+(MODE?'<button type="button" data-reset="1">Reset this tab</button>':'')
+      +(MODE?'<button type="button" data-done="1">Done</button>':'');
+    bar.classList.toggle('on',MODE||hidden.length>0);
+    Array.prototype.forEach.call(bar.querySelectorAll('[data-back]'),function(b){
+      b.onclick=function(){ var el=v.querySelector('[data-wg="'+b.getAttribute('data-back')+'"]'); if(el) show(el); };
+    });
+    var rs=bar.querySelector('[data-reset]'); if(rs) rs.onclick=function(){ resetView(v); };
+    var dn=bar.querySelector('[data-done]'); if(dn) dn.onclick=function(){ setMode(false); };
+  }
+
+  function resetView(v){
+    if(!v) return;
+    var all=readAll(); delete all[v.id]; writeAll(all);
+    Array.prototype.forEach.call(v.children,function(el){
+      if(!el.classList||!el.classList.contains('wg-item')) return;
+      el.classList.remove('wg-hidden','wg-half'); el.classList.add('wg-full');
+    });
+    /* put the saved order back to the original document order */
+    var items=Array.prototype.filter.call(v.children,function(el){ return el.classList&&el.classList.contains('wg-item'); });
+    items.sort(function(a,b){ return (+a.dataset.wgOrig||0)-(+b.dataset.wgOrig||0); }).forEach(function(el){ v.appendChild(el); });
+    applyFlex(v); paintBar(v); saveView(v);
+  }
+
+  function apply(){
+    var v=curView(); if(!v) return;
+    var kids=Array.prototype.filter.call(v.children,function(el){ return isWidget(el); });
+    kids.forEach(function(el,i){
+      if(!el.classList.contains('wg-item')){
+        el.classList.add('wg-item'); el.classList.add('wg-full');
+        if(!el.dataset.wgOrig) el.dataset.wgOrig=String(i);
+        el.dataset.wg=nameOf(el,i);
+        ensureChrome(el);
+        el.addEventListener('dragstart',function(ev){ DRAG=el; el.classList.add('wg-drag'); try{ ev.dataTransfer.setData('text/plain',el.dataset.wg); ev.dataTransfer.effectAllowed='move'; }catch(e){} });
+        el.addEventListener('dragend',function(){ el.classList.remove('wg-drag'); el.draggable=false; DRAG=null; Array.prototype.forEach.call(v.querySelectorAll('.wg-over'),function(x){x.classList.remove('wg-over');}); });
+        el.addEventListener('dragover',function(ev){ if(!DRAG||DRAG===el) return; ev.preventDefault(); el.classList.add('wg-over'); });
+        el.addEventListener('dragleave',function(){ el.classList.remove('wg-over'); });
+        el.addEventListener('drop',function(ev){
+          ev.preventDefault(); el.classList.remove('wg-over');
+          if(!DRAG||DRAG===el) return;
+          var kids2=Array.prototype.filter.call(v.children,function(x){ return x.classList&&x.classList.contains('wg-item'); });
+          var from=kids2.indexOf(DRAG), to=kids2.indexOf(el);
+          if(from<0||to<0) return;
+          if(from<to) el.parentNode.insertBefore(DRAG, el.nextSibling); else el.parentNode.insertBefore(DRAG, el);
+          saveView(v); applyFlex(v);
+        });
+      }
+    });
+    /* put back the saved arrangement */
+    var saved=readAll()[v.id]||{};
+    var items=Array.prototype.filter.call(v.children,function(el){ return el.classList&&el.classList.contains('wg-item'); });
+    items.forEach(function(el){
+      var s=saved[el.dataset.wg]; if(!s) return;
+      el.classList.toggle('wg-hidden',!!s.hidden);
+      el.classList.remove('wg-half','wg-full'); el.classList.add(s.span==='half'?'wg-half':'wg-full');
+    });
+    items.sort(function(a,b){
+      var sa=saved[a.dataset.wg], sb=saved[b.dataset.wg];
+      var oa=sa?sa.order:+a.dataset.wgOrig||0, ob=sb?sb.order:+b.dataset.wgOrig||0;
+      return oa-ob;
+    }).forEach(function(el){ v.appendChild(el); });
+    applyFlex(v); paintBar(v);
+  }
+
+  function setMode(on){
+    MODE=!!on;
+    document.body.classList.toggle('wg-mode',MODE);
+    var t=document.getElementById('wgToggle'); if(t){ t.classList.toggle('on',MODE); t.textContent=MODE?'Done arranging':'Arrange'; }
+    if(!MODE){ Array.prototype.forEach.call(document.querySelectorAll('.wg-item'),function(el){ el.draggable=false; }); }
+    apply();
+  }
+
+  function boot(){
+    var bar=document.createElement('div'); bar.id='wgBar'; bar.className='wg-bar'; document.body.appendChild(bar);
+    var t=document.createElement('button'); t.id='wgToggle'; t.type='button'; t.className='wg-toggle'; t.textContent='Arrange';
+    t.setAttribute('aria-label','Arrange the blocks on this screen'); t.onclick=function(){ setMode(!MODE); };
+    document.body.appendChild(t);
+    apply();
+    /* the tabs repaint their panels, so re-apply whenever the view changes */
+    if(typeof window.go==='function' && !window.go.__wg){
+      var orig=window.go;
+      var wrapped=function(v){ var r=orig.apply(this,arguments); setTimeout(function(){ if(!MODE) MODE=false; apply(); },90); return r; };
+      wrapped.__wg=true; window.go=wrapped;
+    }
+    setInterval(function(){ if(!document.querySelector('.wg-item')) apply(); },2500);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else setTimeout(boot,600);
+})();
+</script>
 </body></html>
