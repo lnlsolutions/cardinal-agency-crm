@@ -8529,6 +8529,1266 @@ aside.side #navMoreBtn{display:none !important}
    Kelsey, Dec 29 2026: each agent should be able to arrange their own screens. */
 body.wg-mode .view.on{display:flex !important;flex-wrap:wrap;gap:12px;align-content:flex-start}
 body.wg-mode .view.on > .wg-item{outline:1px dashed #9DB4D6;outline-offset:2px;border-radius:10px;position:relative}
+body.wg-mode{-webkit-user-select:none;user-select:none}
+.wg-item.wg-half{flex:1 1 calc(50% - 6px) !important;min-width:320px}
+.wg-item.wg-full{flex:1 1 100% !important}
+.wg-item.wg-hidden{display:none !important}
+body.wg-mode .wg-item{cursor:default}
+.wg-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:60;display:none;gap:8px;
+  align-items:center;background:#101826;color:#fff;border-radius:12px;padding:8px 10px;box-shadow:0 12px 30px rgba(16,24,38,.35);max-width:92vw;overflow-x:auto}
+.wg-bar.on{display:flex}
+.wg-bar .lbl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#9DB4D6;padding:0 4px;white-space:nowrap}
+.wg-bar button{font:inherit;font-size:12px;border:0;border-radius:8px;padding:7px 10px;background:#1E63F5;color:#fff;cursor:pointer;white-space:nowrap}
+.wg-bar button.ghost{background:#28313F}
+.wg-toggle{position:fixed;left:72px;bottom:16px;z-index:9999;font:inherit;font-size:12px;border:1px solid #C9D6E8;background:#fff;
+  color:#101826;border-radius:10px;padding:9px 12px;cursor:pointer;box-shadow:0 8px 20px rgba(16,24,38,.12)}
+.wg-toggle.on{background:#1E63F5;border-color:#1E63F5;color:#fff}
+.wg-ctl{position:absolute;top:-11px;right:8px;display:none;gap:4px;background:#101826;border-radius:8px;padding:3px}
+body.wg-mode .wg-ctl{display:flex}
+.wg-ctl button{width:22px;height:22px;border:0;border-radius:5px;background:#28313F;color:#fff;font-size:12px;line-height:1;cursor:pointer;padding:0}
+.wg-ctl button:hover{background:#1E63F5}
+.wg-grip{position:absolute;top:-11px;left:8px;display:none;background:#101826;color:#fff;border-radius:8px;
+  padding:3px 8px;font-size:12px;cursor:grab;letter-spacing:2px}
+body.wg-mode .wg-grip{display:block}
+.wg-item.wg-sel{outline:2px solid #1E63F5 !important;outline-offset:2px}
+.wg-item.wg-drag{opacity:.45}
+.wg-item.wg-over{outline:2px solid #1E63F5 !important}
+@media(max-width:1000px){
+  .wg-item.wg-half{flex:1 1 100% !important;min-width:0}
+  .wg-bar{bottom:70px}
+  .wg-toggle{bottom:70px;left:68px}
+}
+</style>
+
+<script id="widgets">
+/* Widget layout engine for Cardinal.
+   Tap Arrange, then tap any block to pick it up: the bar at the bottom gives you Full width,
+   Half width, Remove, and Done. Drag a block by its title to move it. Removed blocks wait in
+   the widget bar until you tap them back. The arrangement is saved per signed-in person, so
+   John's screen is his own and Andrew's is his own. Nothing here touches data, only layout.
+
+   The controls live in the bottom bar rather than inside each panel, because the tabs repaint
+   their own panels and would wipe anything injected into them. */
+(function(){
+  var MODE=false, SEL=null, DRAG=null;
+
+  function emailNow(){ try{ var u=JSON.parse(localStorage.getItem('ig_user')||'{}'); return String(u.email||'').toLowerCase(); }catch(e){ return ''; } }
+  function key(){ return 'ig_widgets::'+(emailNow()||'anon'); }
+  function readAll(){ try{ return JSON.parse(localStorage.getItem(key())||'{}')||{}; }catch(e){ return {}; } }
+  function writeAll(o){ try{ localStorage.setItem(key(), JSON.stringify(o)); }catch(e){} }
+  function curView(){ return document.querySelector('.view.on'); }
+
+  function isWidget(el){
+    if(!el||el.nodeType!==1) return false;
+    if(el.classList.contains('wg-item')) return true;
+    var c=' '+String(el.className||'')+' ';
+    return / (panel|cards|kpis|cols|grid2|tablewrap|list) /.test(c);
+  }
+  function labelOf(el){
+    var h=el.querySelector('h1,h2,h3');
+    var t=h?String(h.textContent||'').trim():'';
+    if(!t){ var k=el.querySelector('.k,.lab'); t=k?String(k.textContent||'').trim():''; }
+    if(!t) t=(el.className||'block').replace('wg-item','').replace('wg-full','').replace('wg-half','').trim()||'Block';
+    return t.slice(0,32);
+  }
+  function slugOf(el,i){
+    if(el.dataset.wg) return el.dataset.wg;
+    var t=labelOf(el).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,26)||'block';
+    el.dataset.wg=t+'-'+i;
+    return el.dataset.wg;
+  }
+
+  function classify(v){
+    if(!v) return [];
+    var items=[];
+    Array.prototype.forEach.call(v.children,function(el){
+      if(!isWidget(el)) return;
+      if(!el.classList.contains('wg-item')){
+        el.classList.add('wg-item','wg-full');
+        el.dataset.wgOrig=el.dataset.wgOrig||String(items.length);
+        slugOf(el,items.length);
+      }
+      items.push(el);
+    });
+    return items;
+  }
+
+  function saveView(v){
+    if(!v) return;
+    var all=readAll(), box={};
+    var items=classify(v);
+    items.forEach(function(el,i){
+      box[el.dataset.wg]={order:i, span:el.classList.contains('wg-half')?'half':'full', hidden:el.classList.contains('wg-hidden')?1:0, label:labelOf(el)};
+    });
+    all[v.id]=box; writeAll(all);
+  }
+
+  function applyFlex(v){
+    var items=classify(v);
+    if(!items.length) return;
+    var half=items.some(function(el){ return el.classList.contains('wg-half'); });
+    if(MODE||half){ v.style.display='flex'; v.style.flexWrap='wrap'; v.style.gap='12px'; v.style.alignContent='flex-start'; }
+    else { v.style.display=''; v.style.flexWrap=''; v.style.gap=''; v.style.alignContent=''; }
+  }
+
+  function paintBar(v){
+    var bar=document.getElementById('wgBar'); if(!bar||!v) return;
+    var items=classify(v);
+    var hidden=items.filter(function(el){ return el.classList.contains('wg-hidden'); });
+    var html='';
+    if(MODE){
+      html+='<span class="lbl">'+(SEL?('Picked: '+labelOf(SEL)):'Tap a block to pick it up')+'</span>';
+      if(SEL){
+        html+='<button type="button" data-act="full">Full width</button>'
+            +'<button type="button" data-act="half">Half width</button>'
+            +'<button type="button" class="ghost" data-act="remove">Remove</button>';
+      }
+      html+='<button type="button" class="ghost" data-act="reset">Reset tab</button>'
+          +'<button type="button" data-act="done">Done</button>';
+    }
+    if(hidden.length){
+      html+='<span class="lbl">Widget bar</span>'+hidden.map(function(el){
+        return '<button type="button" class="ghost" data-back="'+el.dataset.wg+'">+ '+labelOf(el)+'</button>';
+      }).join('');
+    }
+    bar.innerHTML=html;
+    bar.classList.toggle('on',MODE||hidden.length>0);
+    Array.prototype.forEach.call(bar.querySelectorAll('[data-back]'),function(b){
+      b.addEventListener('click',function(){ var el=v.querySelector('[data-wg="'+b.getAttribute('data-back')+'"]'); if(el){ el.classList.remove('wg-hidden'); paintBar(v); saveView(v); } });
+    });
+    Array.prototype.forEach.call(bar.querySelectorAll('[data-act]'),function(b){
+      b.addEventListener('click',function(){
+        var a=b.getAttribute('data-act');
+        if(a==='done'){ setMode(false); return; }
+        if(a==='reset'){ resetView(v); return; }
+        if(!SEL) return;
+        if(a==='remove'){ SEL.classList.add('wg-hidden'); SEL=null; }
+        if(a==='full'||a==='half'){ SEL.classList.remove('wg-half','wg-full'); SEL.classList.add(a==='half'?'wg-half':'wg-full'); }
+        applyFlex(v); paintBar(v); saveView(v);
+      });
+    });
+  }
+
+  function resetView(v){
+    var all=readAll(); delete all[v.id]; writeAll(all);
+    var items=classify(v);
+    items.forEach(function(el){ el.classList.remove('wg-hidden','wg-half'); el.classList.add('wg-full'); });
+    items.slice().sort(function(a,b){ return (+a.dataset.wgOrig||0)-(+b.dataset.wgOrig||0); }).forEach(function(el){ v.appendChild(el); });
+    SEL=null; applyFlex(v); paintBar(v);
+  }
+
+  function setMode(on){
+    MODE=!!on; SEL=null;
+    document.body.classList.toggle('wg-mode',MODE);
+    var t=document.getElementById('wgToggle');
+    if(t){ t.classList.toggle('on',MODE); t.textContent=MODE?'Done arranging':'Arrange'; }
+    var v=curView(); classify(v); applyFlex(v); paintBar(v);
+  }
+
+  function apply(){
+    var v=curView(); if(!v) return;
+    var items=classify(v);
+    var saved=readAll()[v.id]||{};
+    items.forEach(function(el){
+      var s=saved[el.dataset.wg]; if(!s) return;
+      el.classList.toggle('wg-hidden',!!s.hidden);
+      el.classList.remove('wg-half','wg-full');
+      el.classList.add(s.span==='half'?'wg-half':'wg-full');
+    });
+    var ordered=items.slice().sort(function(a,b){
+      var sa=saved[a.dataset.wg], sb=saved[b.dataset.wg];
+      return (sa?sa.order:+a.dataset.wgOrig||0)-(sb?sb.order:+b.dataset.wgOrig||0);
+    });
+    var same=ordered.every(function(el,i){ return items[i]===el; });
+    if(!same) ordered.forEach(function(el){ v.appendChild(el); });
+    applyFlex(v); paintBar(v);
+  }
+
+  /* one set of delegated handlers, so repainting a panel can never remove them */
+  document.addEventListener('pointerdown',function(ev){
+    if(!MODE) return;
+    var v=curView(); if(!v) return;
+    var el=ev.target.closest && ev.target.closest('.wg-item');
+    if(!el||!v.contains(el)) return;
+    if(ev.target.closest('#wgBar')) return;
+    SEL=el;
+    Array.prototype.forEach.call(v.querySelectorAll('.wg-item'),function(x){ x.classList.toggle('wg-sel',x===el); });
+    el.setAttribute('draggable','true');
+    paintBar(v);
+  },true);
+
+  /* dragging with pointer events, so it works with a mouse and with a finger on a phone */
+  var PD=null;
+  document.addEventListener('pointerdown',function(ev){
+    if(!MODE) return;
+    var v=curView(); if(!v) return;
+    var el=ev.target.closest && ev.target.closest('.wg-item');
+    if(!el||!v.contains(el)||ev.target.closest('#wgBar')) return;
+    SEL=el;
+    Array.prototype.forEach.call(v.querySelectorAll('.wg-item'),function(x){ x.classList.toggle('wg-sel',x===el); });
+    paintBar(v);
+    PD={el:el, x:ev.clientX, y:ev.clientY, moved:false};
+  },true);
+
+  document.addEventListener('pointermove',function(ev){
+    if(!MODE||!PD) return;
+    var dx=Math.abs(ev.clientX-PD.x), dy=Math.abs(ev.clientY-PD.y);
+    if(!PD.moved && dx<8 && dy<8) return;
+    PD.moved=true; PD.el.classList.add('wg-drag');
+    var under=document.elementFromPoint(ev.clientX,ev.clientY);
+    var target=under&&under.closest?under.closest('.wg-item'):null;
+    if(!target||target===PD.el) return;
+    var v=curView(); if(!v||!v.contains(target)) return;
+    var r=target.getBoundingClientRect();
+    var after=ev.clientY>r.top+r.height/2;
+    target.parentNode.insertBefore(PD.el, after?target.nextSibling:target);
+    applyFlex(v);
+  },true);
+
+  document.addEventListener('pointerup',function(){
+    if(!PD) return;
+    var was=PD.moved, el=PD.el; PD=null;
+    if(!was) return;
+    el.classList.remove('wg-drag');
+    var v=curView(); applyFlex(v); paintBar(v); saveView(v);
+  },true);
+  document.addEventListener('pointercancel',function(){ if(PD){ PD.el.classList.remove('wg-drag'); PD=null; } },true);
+
+  function boot(){ logSession(); arm(); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
+})();
+</script>
+<script>
+/* ===== change your own password, any time ===== */
+(function(){
+  var SAPI='https://superagent-c4c9cb88.base44.app/functions/igniteSignIn';
+  function tok(){ try{ return localStorage.getItem('ig_token')||''; }catch(e){ return ''; } }
+  function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]}); }
+
+
+  window.igAccountMenu=function(ev){
+    if(ev&&ev.stopPropagation) ev.stopPropagation();
+    var old=document.getElementById('igAcctMenu');
+    if(old){ old.remove(); return; }
+    var b=document.getElementById('avatarBtn');
+    var r=b?b.getBoundingClientRect():{left:200,top:60,width:36};
+    var m=document.createElement('div');
+    m.id='igAcctMenu';
+    m.style.cssText='position:fixed;top:'+Math.round(r.top+r.height+8)+'px;left:'+Math.max(12,Math.round(r.left-140))+'px;background:#fff;border:1px solid #E2E8F1;border-radius:12px;box-shadow:0 18px 44px rgba(11,26,51,.20);padding:6px;z-index:9998;min-width:186px;font:13.5px/1.4 -apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif';
+    m.innerHTML='<button id="igAcctPw" style="display:block;width:100%;text-align:left;border:0;background:#fff;padding:10px 12px;border-radius:8px;cursor:pointer;font:inherit;color:#0B1A33">Change password</button>'+
+      '<button id="igAcctOut" style="display:block;width:100%;text-align:left;border:0;background:#fff;padding:10px 12px;border-radius:8px;cursor:pointer;font:inherit;color:#B42318">Sign out</button>';
+    document.body.appendChild(m);
+    document.getElementById('igAcctPw').onclick=function(){ m.remove(); window.igPasswordOpen(); };
+    document.getElementById('igAcctOut').onclick=function(){ m.remove(); if(window.igSignOutAsk) window.igSignOutAsk(); };
+    setTimeout(function(){
+      document.addEventListener('click',function close(e){
+        var mm=document.getElementById('igAcctMenu');
+        if(mm&&!mm.contains(e.target)){ mm.remove(); document.removeEventListener('click',close); }
+      });
+    },0);
+  };
+
+  window.igPasswordOpen=function(){
+    if(document.getElementById('igPwWrap')){ document.getElementById('igPwWrap').style.display='flex'; return; }
+    var wrap=document.createElement('div');
+    wrap.id='igPwWrap';
+    wrap.style.cssText='position:fixed;inset:0;background:rgba(11,26,51,.45);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px';
+    wrap.innerHTML=
+      '<div style="background:#fff;border-radius:16px;max-width:380px;width:100%;padding:20px;box-shadow:0 24px 60px rgba(11,26,51,.28);font:14px/1.5 -apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;color:#0B1A33">'+
+        '<div style="display:flex;align-items:center"><b style="font-size:16px">Change your password</b>'+
+        '<button id="igPwX" style="margin-left:auto;border:0;background:#F1F4F9;border-radius:8px;width:28px;height:28px;font-size:15px;cursor:pointer">&times;</button></div>'+
+        '<div style="font-size:12.5px;color:#5A6A82;margin:6px 0 12px">Pick something you will remember. Eight characters or more.</div>'+
+        '<label style="font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#5A6A82">Current password</label>'+
+        '<input id="igPwCur" type="password" autocomplete="current-password" style="width:100%;padding:11px 12px;border:1px solid #E2E8F1;border-radius:10px;font-size:15px;margin:4px 0 10px">'+
+        '<label style="font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#5A6A82">New password</label>'+
+        '<input id="igPwNew" type="password" autocomplete="new-password" style="width:100%;padding:11px 12px;border:1px solid #E2E8F1;border-radius:10px;font-size:15px;margin:4px 0 10px">'+
+        '<label style="font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#5A6A82">New password again</label>'+
+        '<input id="igPwNew2" type="password" autocomplete="new-password" style="width:100%;padding:11px 12px;border:1px solid #E2E8F1;border-radius:10px;font-size:15px;margin:4px 0 10px">'+
+        '<button id="igPwGo" style="width:100%;border:0;border-radius:10px;padding:12px;background:#1d5fd0;color:#fff;font-weight:800;font-size:14px;cursor:pointer;margin-top:4px">Save new password</button>'+
+        '<div id="igPwMsg" style="font-size:12.5px;margin-top:10px;min-height:16px"></div>'+
+      '</div>';
+    document.body.appendChild(wrap);
+    document.getElementById('igPwX').onclick=function(){ wrap.style.display='none'; };
+    wrap.addEventListener('click',function(e){ if(e.target===wrap) wrap.style.display='none'; });
+    document.getElementById('igPwGo').onclick=function(){
+      var cur=document.getElementById('igPwCur').value, a=document.getElementById('igPwNew').value, b=document.getElementById('igPwNew2').value;
+      var msg=document.getElementById('igPwMsg'), go=this;
+      function say(t,ok){ msg.textContent=t; msg.style.color=ok?'#137A4B':'#B42318'; }
+      if(!cur||!a){ say('Fill in your current password and the new one.'); return; }
+      if(a!==b){ say('The two new passwords do not match.'); return; }
+      if(a.length<8){ say('Use at least 8 characters.'); return; }
+      go.disabled=true; go.textContent='Saving...';
+      fetch(SAPI,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+        body:JSON.stringify({action:'change_password',token:tok(),current:cur,next:a})})
+        .then(function(r){return r.json();})
+        .then(function(d){
+          go.disabled=false; go.textContent='Save new password';
+          if(!d.ok){ say(d.error||'Could not save it.'); return; }
+          say('Saved. Use the new password next time you sign in.',true);
+          document.getElementById('igPwCur').value='';
+          document.getElementById('igPwNew').value='';
+          document.getElementById('igPwNew2').value='';
+        })
+        .catch(function(){ go.disabled=false; go.textContent='Save new password'; say('Could not reach the server.'); });
+    };
+  };
+})();
+</script>
+<script>
+/* label every table cell with its column so phones can stack the rows as cards */
+(function(){
+  function label(){
+    document.querySelectorAll('.view table').forEach(function(t){
+      var heads=Array.from(t.querySelectorAll('thead th')).map(function(th){return (th.textContent||'').trim()});
+      if(!heads.length) return;
+      t.querySelectorAll('tbody tr').forEach(function(tr){
+        Array.from(tr.children).forEach(function(td,i){
+          if(!td.hasAttribute('data-label')) td.setAttribute('data-label',heads[i]||'');
+        });
+      });
+    });
+  }
+  window.mobLabels=label;
+  document.addEventListener('DOMContentLoaded',label);
+  ['click','change'].forEach(function(ev){ document.addEventListener(ev,function(){ setTimeout(label,120); },true); });
+  var mo=new MutationObserver(function(){ clearTimeout(window.__mlT); window.__mlT=setTimeout(label,150); });
+  document.addEventListener('DOMContentLoaded',function(){
+    var main=document.querySelector('main.main')||document.body;
+    mo.observe(main,{childList:true,subtree:true});
+    label();
+  });
+})();
+</script>
+
+<style id="bookv2css">
+.bkv-bar{display:flex;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);align-items:center;flex-wrap:wrap;background:#fff}
+.bkv-bar input{flex:1 1 220px;min-width:0;height:38px;border:1px solid var(--line);border-radius:10px;padding:0 12px}
+.bkv-bar select{max-width:190px;height:38px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:#fff;color:var(--ink)}
+.bkv-az{display:flex;gap:4px;overflow-x:auto;padding:8px 12px;border-bottom:1px solid var(--line);background:#fff;-webkit-overflow-scrolling:touch}
+.bkv-az button{min-width:34px;min-height:34px;border:1px solid var(--line);background:#fff;border-radius:9px;font-weight:800;font-size:12px;color:var(--ink);cursor:pointer;flex:0 0 auto}
+.bkv-az button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.bkv-scroll{max-height:64vh;overflow:auto}
+.bkv-more{display:flex;justify-content:center;align-items:center;gap:10px;padding:12px}
+.bkv-note{padding:10px 12px;font-size:12px;color:var(--muted);border-top:1px solid var(--line)}
+@media(max-width:820px){.bkv-scroll{max-height:none;overflow:visible}.bkv-az button{min-width:44px;min-height:44px}}
+/* phones scroll the page itself: the view used to grow to full content height inside a
+   fixed-height, overflow-hidden shell, so everything below the fold was unreachable */
+@media(max-width:820px){
+  html,body{height:auto!important;overflow-y:auto!important;overflow-x:hidden!important;max-width:100vw;position:relative}
+  .app{max-width:100vw}
+  .drawer{position:fixed!important;top:0!important;left:0!important;right:0!important;bottom:0!important;width:100vw!important;max-width:100vw!important;height:100dvh!important;border-radius:0!important;transform:translateX(104%)}
+  .drawer.open{transform:none!important;z-index:200}
+  .drawer .db{padding:14px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .drawer .dh{padding:12px 14px;flex-wrap:wrap}
+  .drawer .tabs{display:flex;overflow-x:auto;white-space:nowrap}
+  #v-policies .panel .body,#v-clients .panel .body{max-height:none}
+  #v-policies table,#v-clients table{width:100%}
+  .app{height:auto!important;min-height:100vh;overflow:visible!important}
+  .main{overflow:visible!important;min-height:0}
+  .view{overflow:visible!important;flex:none!important;min-height:0;height:auto!important}
+  .view.on{display:block}
+}
+</style>
+
+<script id="bookv2">
+/* Cardinal book views: every list reads the integrated InsuredMine book (333 clients, 630 active
+   policies, $1,192,720 premium, $142,253 commission) and the 20,692-record prospect pool.
+   Nothing is estimated: a date, a payment or a claim with no source stays blank. */
+(function(){
+  var BOOK_URL='https://superagent-c4c9cb88.base44.app/functions/cardinalBook';
+  function tok(){ try{ return (typeof igTok==='function'&&igTok())||localStorage.getItem('ig_token')||''; }catch(e){ return ''; } }
+  function call(p){
+    return fetch(BOOK_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+      body:JSON.stringify(Object.assign({token:tok()},p||{}))})
+      .then(function(r){ return r.json(); }).catch(function(){ return {ok:false,error:'offline'}; });
+  }
+  window.bkCall=call;
+  function m(n){ try{ return money(Number(n)||0); }catch(e){ return '$'+(Number(n)||0).toLocaleString(); } }
+  function esc(v){ return String(v==null?'':v).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]}); }
+  function labels(){ try{ window.mobLabels&&window.mobLabels(); }catch(e){} }
+
+  /* ---------------- clients ---------------- */
+  var C={rows:[],states:[],totals:null,q:'',state:'',letter:'',loaded:false,busy:false};
+  window.BKC=C;
+
+  function azStrip(el){
+    var letters=['All']; for(var i=65;i<=90;i++) letters.push(String.fromCharCode(i));
+    el.innerHTML=letters.map(function(L){
+      var v=(L==='All'?'':L);
+      return '<button class="'+(C.letter===v?'on':'')+'" onclick="bkLetter(\''+v+'\')">'+L+'</button>';
+    }).join('');
+  }
+  window.bkLetter=function(v){ C.letter=v; paintClients(); };
+
+  function clientsToolbar(){
+    var v=document.getElementById('v-clients'); if(!v) return false;
+    var body=v.querySelector('.panel .body'); if(!body) return false;
+    if(!body.querySelector('.bkv-bar')){
+      var bar=document.createElement('div'); bar.className='bkv-bar';
+      bar.innerHTML='<input id="clientSearch" placeholder="Search name, city, phone or email">'
+        +'<select id="clientState"><option value="">All states</option></select>'
+        +'<span class="chip n" id="clientTotals">loading</span>';
+      body.insertBefore(bar, body.firstChild);
+      var az=document.createElement('div'); az.className='bkv-az'; az.id='clientAZ';
+      body.insertBefore(az, bar.nextSibling);
+      var wrap=document.createElement('div'); wrap.className='bkv-scroll'; wrap.id='clientWrap';
+      var tbl=body.querySelector('table');
+      if(tbl){ body.removeChild(tbl); wrap.appendChild(tbl); body.appendChild(wrap); }
+      bar.querySelector('#clientSearch').addEventListener('input',function(e){ C.q=e.target.value; paintClients(); });
+      bar.querySelector('#clientState').addEventListener('change',function(e){ C.state=e.target.value; paintClients(); });
+    }
+    var sel=body.querySelector('#clientState');
+    if(sel&&C.states.length&&sel.options.length<=1){
+      sel.innerHTML='<option value="">All states</option>'+C.states.map(function(s){
+        return '<option value="'+s.state+'">'+s.state+' ('+s.n+')</option>'; }).join('');
+    }
+    azStrip(body.querySelector('#clientAZ'));
+    return true;
+  }
+
+  function paintClients(){
+    if(!clientsToolbar()) return;
+    var list=C.rows.slice();
+    if(C.state) list=list.filter(function(c){ return c.state===C.state; });
+    if(C.letter) list=list.filter(function(c){ return (c.name||'').trim().toUpperCase().charAt(0)===C.letter; });
+    if(C.q){ var q=C.q.toLowerCase(); list=list.filter(function(c){
+      return ((c.name+' '+c.city+' '+c.state+' '+c.zip+' '+c.phone+' '+c.email)+'').toLowerCase().indexOf(q)>=0; }); }
+    var f=(typeof CLIENT_FILTER!=='undefined')?CLIENT_FILTER:'all';
+    if(f==='renew') list=list.filter(function(c){ return c.renewal_days!=null&&c.renewal_days<=60; });
+    if(f==='lapsed') list=list.filter(function(c){ return c.lapsed>0; });
+    if(f==='comm') list=list.filter(function(c){ return (c.policy_count||0)>=2; });
+    if(f==='due') list=[];
+
+    var cnt=document.getElementById('clientCount'); if(cnt) cnt.textContent=list.length+' of '+C.rows.length;
+    var tot=document.getElementById('clientTotals');
+    if(tot&&C.totals) tot.textContent=C.totals.clients+' clients · '+C.totals.policies+' policies · '+m(C.totals.premium);
+
+    var body=document.getElementById('clientBody');
+    if(body){
+      body.innerHTML=list.map(function(c){
+        var ren=c.renewal_days!=null?(c.renewal_days+' days'):'<span style="color:var(--muted)">no date yet</span>';
+        return '<tr><td><b>'+esc(c.name)+'</b><div style="font-size:11px;color:var(--muted)">'+esc(c.email||c.phone||'')+'</div></td>'
+          +'<td>'+esc(c.city)+(c.state?' '+esc(c.state):'')+'</td>'
+          +'<td class="num">'+(c.policy_count||0)+'</td>'
+          +'<td class="num">'+m(c.premium_total)+'</td>'
+          +'<td class="num">'+m(c.commission)+'</td>'
+          +'<td>'+ren+'</td>'
+          +'<td><button class="btn sm ghost" onclick="openClient(\''+c.client_key+'\')">Open</button></td></tr>';
+      }).join('') || '<tr><td colspan="7" style="color:var(--muted)">'+(!C.loaded
+          ? 'Loading the client book...'
+          : f==='due'
+          ? 'No payment schedule is integrated yet, so nothing can honestly be marked due. Premium and commission are live; invoice dates and balances arrive with the InsuredMine billing export.'
+          : 'No clients match that filter.')+'</td></tr>';
+      var th=document.querySelector('#v-clients table thead');
+      if(th) th.innerHTML='<tr><th>Client</th><th>Location</th><th class="num">Policies</th><th class="num">Annual premium</th><th class="num">Commission</th><th>Next renewal</th><th></th></tr>';
+      labels();
+    }
+    var gap=document.getElementById('gapBody');
+    if(gap) gap.innerHTML='<tr><td colspan="5" style="color:var(--muted)">Cross-sell needs a line of business per policy. The InsuredMine account export carries policy counts and premium, not line detail, so nothing is guessed here.</td></tr>';
+  }
+
+  /* the last good book is kept on the device so a cold load never shows an empty list */
+  var BK_CACHE='bk_clients_v1';
+  function cacheRead(){
+    try{
+      var raw=localStorage.getItem(BK_CACHE); if(!raw) return null;
+      var c=JSON.parse(raw);
+      return (c && c.rows && c.rows.length) ? c : null;
+    }catch(e){ return null; }
+  }
+  function cacheWrite(){
+    try{ localStorage.setItem(BK_CACHE, JSON.stringify({rows:C.rows,states:C.states,totals:C.totals,at:Date.now()})); }catch(e){}
+  }
+
+  window.renderClients=function(){
+    if(C.loaded){ paintClients(); return; }
+    /* paint the saved book straight away, then refresh behind it */
+    if(!C.rows.length){
+      var cached=cacheRead();
+      if(cached){ C.rows=cached.rows; C.states=cached.states||[]; C.totals=cached.totals||null; paintClients(); }
+    }
+    if(C.busy) return; C.busy=true;
+    var tries=0;
+    function load(){
+      tries++;
+      call({action:'clients'}).then(function(d){
+        if(!d||!d.ok||!(d.clients||[]).length){
+          if(tries<5){ setTimeout(load, 2500+tries*2000); return; }
+          C.busy=false;
+          if(C.rows.length){ toast('Showing the saved book. The live refresh did not answer.'); return; }
+          var b=document.getElementById('clientBody');
+          if(b) b.innerHTML='<tr><td colspan="7" style="color:var(--muted)">The server was busy. Press Clients again to reload the book.</td></tr>';
+          toast('Could not load the client book just now. Press Clients again.');
+          return;
+        }
+        C.busy=false;
+        C.rows=d.clients||[]; C.states=d.states||[]; C.totals=d.totals||null; C.loaded=true;
+        cacheWrite();
+        paintClients();
+      });
+    }
+    load();
+  };
+
+  /* the quick filters: relabel commercial, since the export has no entity type */
+  (function(){
+    var f=document.getElementById('clientFilters');
+    if(f){ Array.from(f.querySelectorAll('button')).forEach(function(b){
+      if(b.dataset.f==='comm') b.textContent='2+ policies';
+      if(b.dataset.f==='due') b.textContent='Payment due';
+    }); }
+  })();
+
+  /* ---------------- policies ---------------- */
+  var P={loaded:false,busy:false,accounts:[],detail:[],totals:null}; window.BKP=P;
+  function daysOut(d){ if(!d) return null; var t=Date.parse(d); if(isNaN(t)) return null;
+    var n=new Date(); var m0=new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime();
+    return Math.round((t-m0)/86400000); }
+
+  window.renderPolicies=function(){
+    if(P.loaded){ paintPolicies(); return; }
+    if(P.busy) return; P.busy=true;
+    call({action:'policies'}).then(function(d){
+      P.busy=false;
+      if(!d||!d.ok){ toast((d&&d.error)||'Could not load the policy book'); return; }
+      P.accounts=d.accounts||[]; P.detail=d.detail||[]; P.totals=d.totals||null; P.loaded=true;
+      paintPolicies();
+    });
+  };
+
+  function polToolbar(){
+    var v=document.getElementById('v-policies'); if(!v) return;
+    var pb=document.getElementById('polBody'); var body=pb?pb.closest('.body'):null;
+    if(!body||document.getElementById('polSearch')) return;
+    var states={}; P.accounts.forEach(function(a){ var k=a.state||'Unknown'; states[k]=(states[k]||0)+1; });
+    var opts=Object.keys(states).sort(function(a,b){return states[b]-states[a];}).map(function(k){ return '<option value="'+k+'">'+k+' ('+states[k]+')</option>'; }).join('');
+    var bar=document.createElement('div'); bar.className='bkv-bar';
+    bar.innerHTML='<input id="polSearch" placeholder="Search client, city or state"><select id="polState"><option value="">All states</option>'+opts+'</select>';
+    var az=document.createElement('div'); az.className='bkv-az'; az.id='polAZ';
+    var letters=['All']; for(var i=65;i<=90;i++) letters.push(String.fromCharCode(i));
+    az.innerHTML=letters.map(function(L){ return '<button onclick="polLetter(\''+(L==='All'?'':L)+'\')">'+L+'</button>'; }).join('');
+    body.insertBefore(az,body.firstChild); body.insertBefore(bar,body.firstChild);
+    bar.querySelector('#polSearch').addEventListener('input',function(e){ P.q=e.target.value; paintPolicies(); });
+    bar.querySelector('#polState').addEventListener('change',function(e){ P.state=e.target.value; paintPolicies(); });
+  }
+  window.polLetter=function(v){ P.letter=v;
+    Array.prototype.forEach.call(document.querySelectorAll('#polAZ button'),function(b){ b.classList.toggle('on',(b.textContent==='All'?'':b.textContent)===v); });
+    paintPolicies(); };
+  function paintPolicies(){
+    var t=P.totals||{};
+    var k=[['Active policies',t.policies||0,'across '+(t.accounts||0)+' accounts',''],
+      ['Annual premium',m(t.premium),'from the InsuredMine book','up'],
+      ['Annual commission',m(t.commission),'book of record',''],
+      ['Policy-level rows',t.detail_rows||0,'with real effective and renewal dates','']];
+    var kp=document.getElementById('polKpis');
+    if(kp) kp.innerHTML=k.map(function(x){ return '<div class="card"><div class="lab">'+x[0]+'</div><div class="val">'+x[1]+'</div><div class="delta '+x[3]+'">'+x[2]+'</div></div>'; }).join('');
+
+    var renBy={};
+    P.detail.forEach(function(p){ var k2=(p.client_name||'').trim().toLowerCase(); var d=daysOut(p.expiration_date);
+      if(d==null||d<0||p.status==='Expired') return; if(renBy[k2]==null||d<renBy[k2]) renBy[k2]=d; });
+
+    var list=P.accounts.map(function(a){ return Object.assign({},a,{renewal_days:(renBy[(a.client_name||'').trim().toLowerCase()]!=null?renBy[(a.client_name||'').trim().toLowerCase()]:null)}); });
+    polToolbar();
+    if(P.state) list=list.filter(function(a){ return a.state===P.state; });
+    if(P.letter) list=list.filter(function(a){ return (a.client_name||'').trim().toUpperCase().charAt(0)===P.letter; });
+    if(P.q){ var qq=P.q.toLowerCase(); list=list.filter(function(a){ return ((a.client_name||'')+' '+(a.city||'')+' '+(a.state||'')).toLowerCase().indexOf(qq)>=0; }); }
+    var pf=(typeof POL_FILTER!=='undefined')?POL_FILTER:'all';
+    if(pf==='30') list=list.filter(function(a){ return a.renewal_days!=null&&a.renewal_days<=30; });
+    if(pf==='60') list=list.filter(function(a){ return a.renewal_days!=null&&a.renewal_days<=60; });
+    if(pf==='90') list=list.filter(function(a){ return a.renewal_days!=null&&a.renewal_days<=90; });
+    if(pf==='due') list=[];
+
+    var cnt=document.getElementById('polCount'); if(cnt) cnt.textContent=list.length+' accounts · '+(t.policies||0)+' policies';
+    var body=document.getElementById('polBody');
+    if(body){
+      body.innerHTML=list.map(function(a){
+        var ren=a.renewal_days!=null?(a.renewal_days+' days'):'<span style="color:var(--muted)">no date yet</span>';
+        return '<tr><td><b>'+esc(a.client_name)+'</b><div style="font-size:11px;color:var(--muted)">'+esc(a.city||'')+'</div></td>'
+          +'<td>'+esc(a.state||'—')+'</td><td class="num">'+(a.policies||0)+'</td>'
+          +'<td class="num">'+m(a.premium)+'</td><td class="num">'+m(a.commission)+'</td>'
+          +'<td>'+ren+'</td><td><button class="btn sm ghost" onclick="openClient(\''+a.client_key+'\')">Open</button></td></tr>';
+      }).join('') || '<tr><td colspan="7" style="color:var(--muted)">'+(pf==='due'
+        ? 'No payment schedule is integrated, so no policy can honestly be marked due.'
+        : 'No accounts match that renewal window.')+'</td></tr>';
+      var th=document.querySelector('#v-policies table thead');
+      if(th) th.innerHTML='<tr><th>Client</th><th>State</th><th class="num">Policies</th><th class="num">Annual premium</th><th class="num">Commission</th><th>Next renewal</th><th></th></tr>';
+      labels();
+    }
+
+    var buckets=[[0,30],[31,60],[61,90],[91,180],[181,365]];
+    var dated=P.detail.filter(function(p){ var d=daysOut(p.expiration_date); return p.status!=='Expired'&&d!=null&&d>=0; });
+    var bars=document.getElementById('renBars');
+    if(bars){
+      var maxN=Math.max(1,Math.max.apply(null,buckets.map(function(b){ return dated.filter(function(p){ var d=daysOut(p.expiration_date); return d>=b[0]&&d<=b[1]; }).length; })));
+      bars.innerHTML=buckets.map(function(b){
+        var rows=dated.filter(function(p){ var d=daysOut(p.expiration_date); return d>=b[0]&&d<=b[1]; });
+        var prem=rows.reduce(function(s,p){ return s+(Number(p.premium)||0); },0);
+        return '<div class="bar"><span>'+b[0]+' to '+b[1]+' days</span><div class="track"><div class="fill" style="width:'+Math.min(100,rows.length/maxN*100)+'%"></div></div><span class="n">'+rows.length+' · '+m(prem)+'</span></div>';
+      }).join('')+'<div class="note">These renewal dates come from the '+(P.totals&&P.totals.detail_rows||0)+' policy-level rows that carry real effective and expiration dates. The InsuredMine account export lists policy counts and premium, not per-policy dates, so the other accounts show no date rather than a guessed one.</div>';
+    }
+
+    var top=P.accounts.slice().sort(function(a,b){ return b.premium-a.premium; }).slice(0,10);
+    var cb=document.getElementById('commBody');
+    if(cb){
+      cb.innerHTML=top.map(function(a){
+        return '<tr><td>'+esc(a.client_name)+'</td><td class="num">'+(a.policies||0)+'</td><td class="num">'+m(a.premium)+'</td><td class="num">'+m(a.commission)+'</td><td>'+esc(a.state||'—')+'</td></tr>';
+      }).join('') || '<tr><td colspan="5" style="color:var(--muted)">No policy accounts yet.</td></tr>';
+      var th2=document.querySelector('#commBody'); if(th2&&th2.closest('table')){
+        var thead=th2.closest('table').querySelector('thead');
+        if(thead) thead.innerHTML='<tr><th>Client</th><th class="num">Policies</th><th class="num">Annual premium</th><th class="num">Commission</th><th>State</th></tr>';
+      }
+    }
+  }
+
+  /* ---------------- payments ---------------- */
+  var PAY={loaded:false,busy:false,accounts:[],totals:null,note:''};
+  window.renderPayments=function(){
+    if(PAY.loaded){ paintPayments(); return; }
+    if(PAY.busy) return; PAY.busy=true;
+    call({action:'payments'}).then(function(d){
+      PAY.busy=false;
+      if(!d||!d.ok){ toast((d&&d.error)||'Could not load payments'); return; }
+      PAY.accounts=d.accounts||[]; PAY.totals=d.totals||null; PAY.note=d.note||''; PAY.loaded=true;
+      paintPayments();
+    });
+  };
+  function paintPayments(){
+    var t=PAY.totals||{};
+    var k=[['Annual premium',m(t.premium),'whole active book','up'],
+      ['Monthly premium',m(t.monthly_premium),'premium ÷ 12',''],
+      ['Annual commission',m(t.commission),'from the book','up'],
+      ['Monthly commission',m(t.commission_monthly),'commission ÷ 12','']];
+    var kp=document.getElementById('payKpis');
+    if(kp) kp.innerHTML=k.map(function(x){ return '<div class="card"><div class="lab">'+x[0]+'</div><div class="val">'+x[1]+'</div><div class="delta '+x[3]+'">'+x[2]+'</div></div>'; }).join('');
+
+    var cnt=document.getElementById('payCount'); if(cnt) cnt.textContent=(t.clients||0)+' accounts · '+(t.policies||0)+' policies';
+    var body=document.querySelector('#v-payments table tbody');
+    if(body){
+      body.innerHTML=PAY.accounts.map(function(a){
+        return '<tr><td><b>'+esc(a.client_name)+'</b><div style="font-size:11px;color:var(--muted)">'+esc(a.state||'')+'</div></td>'
+          +'<td class="num">'+(a.policies||0)+'</td><td class="num">'+m(a.premium)+'</td>'
+          +'<td class="num">'+m(a.monthly)+'</td><td class="num">'+m(a.commission)+'</td>'
+          +'<td class="num">'+m(a.commission_monthly)+'</td>'
+          +'<td><button class="btn sm ghost" onclick="openClient(\''+a.client_key+'\')">Open</button></td></tr>';
+      }).join('') || '<tr><td colspan="7" style="color:var(--muted)">No premium in the book yet.</td></tr>';
+      var th=document.querySelector('#v-payments table thead');
+      if(th) th.innerHTML='<tr><th>Client</th><th class="num">Policies</th><th class="num">Annual premium</th><th class="num">Monthly</th><th class="num">Commission</th><th class="num">Commission/mo</th><th></th></tr>';
+      labels();
+    }
+    var bars=document.getElementById('payBars');
+    if(bars) bars.innerHTML='<div class="note" style="margin:0">'+esc(PAY.note||'Premium and commission come from the InsuredMine book.')+'</div>';
+    var links=document.getElementById('payLinks');
+    if(links) links.innerHTML='<div class="note">No payment links have been sent yet. Nothing shows here until a real link goes out.</div>';
+  }
+
+  /* ---------------- claims ---------------- */
+  window.renderClaims=function(){
+    var kp=document.getElementById('claimKpis');
+    if(kp) kp.innerHTML=[['Open claims',0,'no claims feed connected',''],['Closed this year',0,'—',''],['Reserve',m(0),'—',''],['Paid year to date',m(0),'—','']]
+      .map(function(x){ return '<div class="card"><div class="lab">'+x[0]+'</div><div class="val">'+x[1]+'</div><div class="delta '+x[3]+'">'+x[2]+'</div></div>'; }).join('');
+    var cnt=document.getElementById('claimCount'); if(cnt) cnt.textContent='0 claims';
+    var body=document.querySelector('#v-claims table tbody');
+    if(body){
+      body.innerHTML='<tr><td colspan="8" style="color:var(--muted)">No claims are integrated yet. The InsuredMine account and prospect exports carry no claim records, so this table stays empty rather than showing invented losses. A claims feed from Epic or an InsuredMine claims export fills it.</td></tr>';
+      var th=document.querySelector('#v-claims table thead');
+      if(th) th.innerHTML='<tr><th>Claim</th><th>Client</th><th>Carrier</th><th>Loss</th><th>Type</th><th>Status</th><th class="num">Reserve</th><th class="num">Paid</th></tr>';
+      labels();
+    }
+    var bars=document.getElementById('lossBars');
+    if(bars) bars.innerHTML='<div class="note" style="margin:0">Loss ratio needs claim history by carrier. Nothing is estimated here.</div>';
+    var nud=document.getElementById('claimNudges');
+    if(nud) nud.innerHTML='<div class="note">Nothing to nudge yet: no claims are on file.</div>';
+    var tl=document.getElementById('claimTimeline');
+    if(tl) tl.innerHTML='<div class="note">Pick a claim to see its timeline. There are no claims on file.</div>';
+  };
+
+  /* ---------------- prospect pool under leads ---------------- */
+  var POOL={q:'',state:'',offset:0,limit:200,total:0,rows:[],busy:false,seen:{}};
+  function poolPanel(){
+    var v=document.getElementById('v-leads'); if(!v) return null;
+    var el=document.getElementById('poolPanel');
+    if(el) return el;
+    el=document.createElement('div'); el.className='panel'; el.id='poolPanel'; el.style.display='none';
+    el.innerHTML='<div class="head"><h2>Prospect pool</h2><span class="chip n" id="poolCount">loading</span><div class="spacer"></div>'
+      +'<div class="filters"><button class="on" onclick="poolClose()">Back to leads</button></div></div>'
+      +'<div class="body" style="padding:0">'
+      +'<div class="bkv-bar"><input id="poolSearch" placeholder="Search name, city, phone or email">'
+      +'<select id="poolState"><option value="">All states</option></select></div>'
+      +'<div class="bkv-az" id="poolAZ"></div>'
+      +'<div class="bkv-scroll"><table><thead><tr><th>Prospect</th><th>City</th><th>State</th><th>Phone</th><th>Email</th><th>Source</th><th></th></tr></thead><tbody id="poolBody"></tbody></table></div>'
+      +'<div class="bkv-more"><button class="btn ghost sm" id="poolMore" onclick="poolLoadMore()">Load more</button></div>'
+      +'<div class="bkv-note" id="poolNote"></div></div>';
+    var pipeline=null;
+    Array.from(v.querySelectorAll('.panel')).forEach(function(p2){ if(p2.querySelector('#leadBody')) pipeline=p2; });
+    if(pipeline) v.insertBefore(el,pipeline); else v.appendChild(el);
+    el.querySelector('#poolSearch').addEventListener('input',function(e){ POOL.q=e.target.value; poolReset(); });
+    el.querySelector('#poolState').addEventListener('change',function(e){ POOL.state=e.target.value; poolReset(); });
+    var letters=['All']; for(var i=65;i<=90;i++) letters.push(String.fromCharCode(i));
+    el.querySelector('#poolAZ').innerHTML=letters.map(function(L){
+      var val=(L==='All'?'':L);
+      return '<button onclick="poolLetter(\''+val+'\')">'+L+'</button>';
+    }).join('');
+    return el;
+  }
+  window.poolLetter=function(v){ POOL.letter=v; poolReset(); };
+  window.poolClose=function(){
+    var el=document.getElementById('poolPanel'); if(el) el.style.display='none';
+    var v=document.getElementById('v-leads');
+    Array.from(v.querySelectorAll('.panel')).forEach(function(p2){ if(p2.querySelector('#leadBody')) p2.style.display=''; });
+  };
+  function poolReset(){ POOL.offset=0; POOL.rows=[]; POOL.seen={}; poolFetch(true); }
+  function poolFetch(clear){
+    if(POOL.busy) return; POOL.busy=true;
+    var more=document.getElementById('poolMore'); if(more){ more.disabled=true; more.textContent='Loading...'; }
+    call({action:'prospects',q:POOL.q,state:POOL.state,letter:POOL.letter||'',offset:POOL.offset,limit:POOL.limit}).then(function(d){
+      POOL.busy=false;
+      if(more){ more.disabled=false; }
+      if(!d||!d.ok){
+        if((POOL.tries=(POOL.tries||0)+1)<3){ setTimeout(function(){ poolFetch(clear); },4000); return; }
+        POOL.tries=0;
+        var pb=document.getElementById('poolBody');
+        if(pb) pb.innerHTML='<tr><td colspan="7" style="color:var(--muted)">The server was busy. Press Prospects again to reload the pool.</td></tr>';
+        toast('Could not load the prospect pool just now. Press Prospects again.');
+        return;
+      }
+      /* the server sometimes answers a deep page with an empty "ok" (no rows, no total): that is
+         a blank, not the end of the pool. Retry it, and never let it overwrite what we know. */
+      var known=POOL.total||0;
+      var blank=!(d.rows||[]).length && !(d.total>0);
+      if(blank && (!known || POOL.offset<known || POOL.offset>0)){
+        if((POOL.blank=(POOL.blank||0)+1)<6){
+          var mb=document.getElementById('poolMore'); if(mb){ mb.disabled=true; mb.textContent='Loading...'; }
+          setTimeout(function(){ POOL.busy=false; poolFetch(clear); },3000); return;
+        }
+        POOL.blank=0;
+        toast('The server is busy. Press Load more again.');
+        var mb2=document.getElementById('poolMore'); if(mb2){ mb2.disabled=false; mb2.textContent='Load more ('+Math.max(0,known-POOL.offset)+' records left)'; }
+        return;
+      }
+      POOL.blank=0;
+      POOL.tries=0;
+      if(d.total) POOL.total=d.total;
+      var sel=document.getElementById('poolState');
+      if(sel&&sel.options.length<=1&&d.states){
+        sel.innerHTML='<option value="">All states</option>'+d.states.map(function(s){ return '<option value="'+s.state+'">'+s.state+' ('+s.n+')</option>'; }).join('');
+      }
+      var added=0;
+      (d.rows||[]).forEach(function(r){
+        var key=(r.name||'').trim().toLowerCase()+'|'+String(r.zip||'').slice(0,5);
+        if(POOL.seen[key]) return;
+        POOL.seen[key]=1; POOL.rows.push(r); added++;
+      });
+      if((d.rows||[]).length) POOL.offset=(d.offset||0)+(d.rows||[]).length;
+      /* a page of pure repeats adds nothing to see, so go straight to the next page */
+      if(added===0 && (d.rows||[]).length && POOL.offset<(d.total||0) && (POOL.skips=(POOL.skips||0)+1)<8){
+        POOL.busy=false; poolFetch(false); return;
+      }
+      POOL.skips=0;
+      var body=document.getElementById('poolBody');
+      if(body){
+        body.innerHTML=POOL.rows.map(function(r){
+          return '<tr><td><b>'+esc(r.name)+'</b></td><td>'+esc(r.city||'—')+'</td><td>'+esc(r.state||'—')+'</td>'
+            +'<td>'+esc(r.phone||'—')+'</td><td>'+esc(r.email||'—')+'</td><td><span class="chip n">'+esc(r.source||'pool')+'</span></td>'
+            +'<td><button class="btn sm ghost" onclick="poolToLead(\''+esc(r.name).replace(/'/g,"\\'")+'\',\''+esc(r.phone||'')+'\')">Add to pipeline</button></td></tr>';
+        }).join('') || '<tr><td colspan="7" style="color:var(--muted)">No prospects match that search.</td></tr>';
+        labels();
+      }
+      var cnt=document.getElementById('poolCount');
+      if(cnt) cnt.textContent=POOL.rows.length+' businesses shown · '+POOL.offset+' of '+(POOL.total||0)+' records read';
+      var more2=document.getElementById('poolMore');
+      if(more2){ more2.style.display=(POOL.offset<POOL.total)?'':'none'; more2.textContent='Load more ('+Math.max(0,POOL.total-POOL.offset)+' records left)'; }
+      var note=document.getElementById('poolNote');
+      if(note) note.textContent='Prospects come from the InsuredMine prospect export and the Epic mirror. Repeat rows for the same business at the same ZIP are merged, so the count of businesses is lower than the record count. Prospects are never counted as clients.';
+    });
+  }
+  window.poolLoadMore=function(){ poolFetch(false); };
+  window.poolToLead=function(name,phone){
+    try{
+      if(typeof newLeadModal==='function'){ newLeadModal(); setTimeout(function(){
+        var n=document.getElementById('nlName'); if(n) n.value=name;
+        var p=document.getElementById('nlPhone'); if(p&&phone) p.value=phone;
+      },60); return; }
+    }catch(e){}
+    toast('Open Leads and press Add lead to enter this prospect');
+  };
+
+  var origLeadFilter=window.leadFilter;
+  window.leadFilter=function(f,el){
+    if(f==='prospect'){
+      var el2=poolPanel(); if(!el2) return;
+      var v=document.getElementById('v-leads');
+      Array.from(v.querySelectorAll('.panel')).forEach(function(p2){ if(p2.querySelector('#leadBody')) p2.style.display='none'; });
+      el2.style.display='';
+      if(document.getElementById('leadFilters')) Array.from(document.querySelectorAll('#leadFilters button')).forEach(function(b){ b.classList.toggle('on',b===el); });
+      POOL.offset=0; POOL.rows=[]; POOL.seen={};
+      poolFetch(true);
+      return;
+    }
+    window.poolClose();
+    if(typeof origLeadFilter==='function') return origLeadFilter(f,el);
+  };
+
+  /* paint the tab that is already on screen once the book answers */
+  document.addEventListener('DOMContentLoaded',function(){
+    setTimeout(function(){
+      try{ if(C.loaded) paintClients(); }catch(e){}
+    },1500);
+  });
+})();
+</script>
+
+
+<script id="bookv3">
+/* Sign-ins: read the real record through its own endpoint, so the tab shows the actual people
+   and the actual logins instead of an error line. */
+(function(){
+  var URL2='https://superagent-c4c9cb88.base44.app/functions/cardinalLogins';
+  function tok(){ try{ return (typeof igTok==='function'&&igTok())||localStorage.getItem('ig_token')||''; }catch(e){ return ''; } }
+  function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]}); }
+  function when(iso){
+    if(!iso) return 'never';
+    try{
+      var d=new Date(iso), diff=Date.now()-d.getTime();
+      if(isNaN(d.getTime())) return String(iso);
+      if(diff<60000) return 'just now';
+      if(diff<3600000) return Math.round(diff/60000)+' min ago';
+      if(diff<86400000) return Math.round(diff/3600000)+' h ago';
+      return d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+    }catch(e){ return String(iso); }
+  }
+  function device(ua){
+    var u=String(ua||'');
+    if(/iPhone|iPad|iPod/i.test(u)) return 'iPhone';
+    if(/Android/i.test(u)) return 'Android';
+    if(/Macintosh/i.test(u)) return 'Mac';
+    if(/Windows/i.test(u)) return 'Windows PC';
+    if(/Linux/i.test(u)) return 'Linux';
+    return u?'browser':'unknown';
+  }
+  window.renderSignIns=function(){
+    var people=document.getElementById('signInPeople'), evs=document.getElementById('signInEvents');
+    if(!people||!evs) return;
+    people.innerHTML='<div class="s">Loading the sign-in record...</div>';
+    fetch(URL2,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+      body:JSON.stringify({action:'logins',token:tok()})})
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if(!d||!d.ok){
+          people.innerHTML='<div class="s" style="color:#B42318">'+esc((d&&d.error)||'Could not load the sign-in record')+'</div>';
+          evs.innerHTML=''; return;
+        }
+        var rows=d.people||[];
+        people.innerHTML='<table><thead><tr><th>Person</th><th>Role</th><th>Last signed in</th><th>Status</th></tr></thead><tbody>'+
+          rows.map(function(u){
+            return '<tr><td><b>'+esc(u.name||u.email)+'</b><div class="s">'+esc(u.email)+'</div></td>'+
+              '<td>'+esc(u.role||'')+'</td><td>'+esc(when(u.last_login))+'</td>'+
+              '<td>'+(u.active?'<span class="chip ok">active</span>':'<span class="chip">off</span>')+'</td></tr>';
+          }).join('')+'</tbody></table>';
+        var list=d.events||[];
+        var cnt=document.getElementById('signInCount');
+        if(cnt) cnt.textContent=list.length+' recent';
+        evs.innerHTML=list.length
+          ? '<table><thead><tr><th>When</th><th>Person</th><th>Device</th><th>How</th></tr></thead><tbody>'+
+            list.map(function(e){
+              return '<tr><td>'+esc(when(e.at))+'</td><td><b>'+esc(e.name||e.email)+'</b></td>'+
+                '<td>'+esc(device(e.device))+'</td><td>'+esc(e.method||'')+'</td></tr>';
+            }).join('')+'</tbody></table>'
+          : '<div class="s">No sign-ins recorded yet.</div>';
+        try{ window.mobLabels&&window.mobLabels(); }catch(e){}
+      }).catch(function(){
+        people.innerHTML='<div class="s" style="color:#B42318">Could not reach the server.</div>';
+      });
+  };
+})();
+</script>
+
+<script id="bookv4">
+/* Client sheet and Policies list on the integrated book.
+   The sheet reads the real InsuredMine account (premium, policies, commission, contact, renewal),
+   opens as a full-screen sheet on a phone, and every button on it does something real. */
+(function(){
+  function m(n){ try{ return money(Number(n)||0); }catch(e){ return '$'+(Number(n)||0).toLocaleString(); } }
+  function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]}); }
+  function fmtPhone(p){ var d=String(p||'').replace(/\D/g,''); if(d.length===10) return '('+d.slice(0,3)+') '+d.slice(3,6)+'-'+d.slice(6); return p||''; }
+  function find(key){
+    var C=window.BKC||{rows:[]}, P=window.BKP||{accounts:[],detail:[]};
+    var c=(C.rows||[]).filter(function(x){ return x.client_key===key; })[0];
+    if(!c){
+      var a=(P.accounts||[]).filter(function(x){ return x.client_key===key; })[0];
+      if(a) c={client_key:key,name:a.client_name,city:a.city||'',state:a.state||'',policy_count:a.policies,premium_total:a.premium,commission:a.commission};
+    }
+    return c||null;
+  }
+  var TAB='overview', CUR=null;
+
+  window.openClient=function(key){
+    CUR=key; TAB='overview';
+    var d=document.getElementById('drawer'); if(d) d.classList.add('open');
+    try{ document.body.style.overflow='hidden'; }catch(e){}
+    window.renderDrawer();
+  };
+  window.closeDrawer=function(){
+    var d=document.getElementById('drawer'); if(d) d.classList.remove('open');
+    try{ document.body.style.overflow=''; }catch(e){}
+  };
+  window.setDrawerTab=function(t){ TAB=t; window.renderDrawer(); };
+
+  window.renderDrawer=function(){
+    var c=find(CUR); if(!c) return;
+    window.CUR_CLIENT=c;   /* so the Notes tab can save to this exact record */
+    var P=window.BKP||{detail:[]};
+    var rows=(P.detail||[]).filter(function(p){ return (p.client_name||'').trim().toLowerCase()===(c.name||'').trim().toLowerCase(); });
+    var initials=(c.name||'?').split(/\s+/).map(function(x){return x[0]||'';}).join('').slice(0,2).toUpperCase();
+    var dh=document.getElementById('dh');
+    if(dh) dh.innerHTML='<div class="big-av">'+esc(initials)+'</div>'
+      +'<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:16px;word-break:break-word">'+esc(c.name)+'</div>'
+      +'<div style="font-size:12px;color:var(--muted);margin-top:2px">'+esc([c.city,c.state,c.zip].filter(Boolean).join(' '))+'</div>'
+      +'<div style="margin-top:6px"><span class="chip g">Active client</span> <span class="chip n">'+esc(c.servicing||'John Chleboun')+'</span></div></div>'
+      +'<button class="btn sm ghost" onclick="closeDrawer()">Close</button>';
+    var tabs=[['overview','Overview'],['policies','Policies'],['notes','Notes']];
+    var body='<div class="tabs" role="tablist" aria-label="Client record tabs">'+tabs.map(function(t){
+      return '<button type="button" role="tab" aria-selected="'+(TAB===t[0]?'true':'false')+'" aria-label="'+t[1]+' tab" class="'+(TAB===t[0]?'on':'')+'" onclick="setDrawerTab(\''+t[0]+'\')">'+t[1]+'</button>'; }).join('')+'</div>';
+    if(TAB==='overview'){
+      var tel=String(c.phone||'').replace(/\D/g,'');
+      body+='<div class="grid2">'
+        +'<div class="kpi"><div class="k">Annual premium</div><div class="v">'+m(c.premium_total)+'</div><div class="s">'+(c.policy_count||0)+' active policies</div></div>'
+        +'<div class="kpi"><div class="k">Annual commission</div><div class="v">'+m(c.commission)+'</div><div class="s">'+m((c.commission||0)/12)+' a month</div></div>'
+        +'<div class="kpi"><div class="k">Phone</div><div class="v" style="font-size:14px">'+esc(fmtPhone(c.phone)||'none on file')+'</div></div>'
+        +'<div class="kpi"><div class="k">Email</div><div class="v" style="font-size:13px;word-break:break-all">'+esc(c.email||'none on file')+'</div></div>'
+        +'<div class="kpi"><div class="k">Address</div><div class="v" style="font-size:13px">'+esc(c.address||'none on file')+'</div><div class="s">'+esc([c.city,c.state,c.zip].filter(Boolean).join(' '))+'</div></div>'
+        +'<div class="kpi"><div class="k">Epic lookup code</div><div class="v" style="font-size:13px">'+esc(c.lookup_code||'none')+'</div><div class="s">'+esc(c.source||'InsuredMine')+'</div></div>'
+        +'</div><div class="acts" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">'
+        +(tel?'<a class="btn blue sm" href="tel:'+tel+'" style="text-decoration:none">Call</a><a class="btn sm ghost" href="sms:'+tel+'" style="text-decoration:none">Text</a>':'')
+        +(c.email?'<a class="btn sm ghost" href="mailto:'+esc(c.email)+'" style="text-decoration:none">Email</a>':'')
+        +'<button class="btn sm ghost" onclick="try{igTeam.assign({title:\'Follow up with '+esc(c.name).replace(/'/g,"\\'")+'\',client:\''+esc(c.name).replace(/'/g,"\\'")+'\',phone:\''+esc(c.phone||'')+'\',who:\'\',kind:\'task\'})}catch(e){toast(\'Open Tasks to assign work\')}">Assign task</button>'
+        +'</div>';
+    }
+    if(TAB==='policies'){
+      body+='<div class="note" style="margin-bottom:10px"><b>'+(c.policy_count||0)+' active policies</b> on this account, '+m(c.premium_total)+' a year. InsuredMine lists the count and premium for the account; per-policy carrier, number and dates show below where the book has them.</div>';
+      body+=rows.length?rows.map(function(p){
+        var d=p.days_out;
+        return '<div class="pol"><div class="r1"><span class="car">'+esc(p.carrier||'Carrier not listed')+'</span>'
+          +'<span class="chip '+(p.status==='Expired'?'r':'g')+'">'+esc(p.status||'Active')+'</span><span class="pill">'+esc(p.line||'Policy')+'</span></div>'
+          +'<div class="meta">'+esc(p.policy_number||'no policy number')+'<br>effective '+esc(p.effective_date||'n/a')+' · renews '+esc(p.expiration_date||'n/a')+(d!=null&&d>=0?' ('+d+' days)':'')+'<br>'+m(p.premium)+' a year</div></div>';
+      }).join(''):'<div class="note">No policy-level rows for this account yet. They fill in when Epic opens its policy feed or an InsuredMine policy export comes in.</div>';
+    }
+    if(TAB==='notes'){
+      /* Kelsey, Dec 29 2026: Notes said notes but you could not write or change one.
+         Now the whole note block is editable on the client's own record and every added
+         note is stamped with the date and who wrote it. */
+      body+='<div class="note" style="margin-bottom:10px">Notes stay on this client\'s record and are visible to everyone in the office. Nothing here is sent to the client.</div>'
+        +'<div class="field"><label>Notes for '+esc(c.name)+'</label>'
+        +'<textarea id="clNotes" style="min-height:150px;width:100%;font-family:inherit;font-size:13px;border:1px solid var(--line);border-radius:9px;padding:10px" placeholder="Type a note about this client">'+esc(c.notes||'')+'</textarea></div>'
+        +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'
+        +'<button type="button" class="btn blue sm" aria-label="Save the notes on this client" onclick="clientNoteSave()">Save notes</button>'
+        +'<button type="button" class="btn ghost sm" aria-label="Add a dated note to this client" onclick="clientNoteAdd()">Add stamped note</button>'
+        +'</div><div id="clNoteMsg" class="note" style="margin-top:8px"></div>';
+    }
+    var db=document.getElementById('db'); if(db) db.innerHTML=body;
+    try{ window.mobLabels&&window.mobLabels(); }catch(e){}
+  };
+})();
+</script>
+
+<script id="bookv5">
+/* Sent and Drafts: a message opens when you tap it, so the folder is not a dead list. */
+(function(){
+  function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]}); }
+  function paint(title,meta,body,link){
+    var rd=document.getElementById('mailRead'); if(!rd) return;
+    rd.innerHTML='<div style="padding:16px">'
+      +'<div style="font-size:11px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase">'+esc(title)+'</div>'
+      +'<div style="font-weight:700;font-size:15px;margin:6px 0 4px">'+esc(meta.subject||'(no subject)')+'</div>'
+      +'<div style="font-size:12px;color:var(--muted);margin-bottom:12px">'+esc(meta.line||'')+'</div>'
+      +'<div style="font-size:13px;line-height:1.55;white-space:pre-wrap;word-break:break-word">'+esc(body||'(no body saved)')+'</div>'
+      +(link?'<div style="margin-top:14px"><a class="btn sm ghost" href="'+esc(link)+'" target="_blank" rel="noopener" style="text-decoration:none">Open in Outlook</a></div>':'')
+      +'</div>';
+  }
+  window.openSent=function(i){
+    var L=(typeof MAILSENT!=='undefined')?MAILSENT:[]; var m=L[i]; if(!m) return;
+    paint('Sent', {subject:m.subject, line:'To '+String(m.to||'recipient')+(m.time?' · '+m.time:'')}, m.body, m.link);
+  };
+  window.openDraft=function(i){
+    var L=(typeof MAILDRAFTS!=='undefined')?MAILDRAFTS:[]; var m=L[i]; if(!m) return;
+    paint('Draft', {subject:m.subject, line:'To '+String(m.to||'')+(m.time?' · '+m.time:'')}, m.body, '');
+  };
+})();
+</script>
+
+<script id="bookv6">
+/* Payments queue: when the book of record is loaded, the queue lists the real 333 accounts
+   (annual premium, monthly, commission) instead of waiting on Epic policy rows. */
+(function(){
+  function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]}); }
+  function money(n){ try{ return money0(n); }catch(e){ return '$'+(Number(n)||0).toLocaleString(undefined,{maximumFractionDigits:0}); } }
+  function money0(n){ return '$'+(Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0}); }
+  function paint(){
+    var body=document.getElementById('payBody'); if(!body) return;
+    var P=window.BKP||{accounts:[]};
+    var rows=P.accounts||[];
+    if(!rows.length) return;                 /* nothing loaded yet: leave the honest empty state */
+    var f=(typeof PAY_FILTER!=='undefined')?PAY_FILTER:'all';
+    var list=rows.filter(function(a){
+      if(f==='active') return true;
+      if(f==='due') return false;            /* no invoice dates in the export */
+      if(f==='lapsed') return false;
+      if(f==='renewal') return a.renewal_days!=null && a.renewal_days<=90;
+      return true;
+    });
+    var note=(f==='due'||f==='lapsed')
+      ? '<tr><td colspan="8" style="color:var(--muted)">Nothing can be marked '+(f==='due'?'due':'lapsed')+' yet: the InsuredMine export carries premium and policy counts but no invoice dates or balances. These fill in the moment a billing or policy feed lands.</td></tr>'
+      : '';
+    body.innerHTML=note+list.map(function(a){
+      var mth=(Number(a.premium)||0)/12;
+      return '<tr><td><b>'+esc(a.client_name)+'</b><div class="s">'+esc([a.city,a.state].filter(Boolean).join(', '))+'</div></td>'
+        +'<td>'+esc(a.policies||0)+' policies</td><td>'+esc(a.line||'Book of record')+'</td>'
+        +'<td class="num">'+money(a.premium)+'</td><td class="num">'+money(mth)+'</td>'
+        +'<td>'+(a.renewal_days!=null?(a.renewal_days+' days'):'—')+'</td>'
+        +'<td><span class="chip g">Active</span></td>'
+        +'<td><button class="btn sm ghost" onclick="openClient(\''+esc(a.client_key)+'\')">Open</button></td></tr>';
+    }).join('');
+    var cnt=document.getElementById('payCount');
+    if(cnt) cnt.textContent=list.length+' of '+rows.length+' accounts';
+    try{ window.mobLabels&&window.mobLabels(); }catch(e){}
+  }
+  var tries=0;
+  function boot(){
+    tries++;
+    var P=window.BKP||{};
+    if((P.accounts||[]).length){ paint(); }
+    else if(tries<25){ setTimeout(boot,2000); }
+  }
+  var _rp=window.renderPayments;
+  window.renderPayments=function(){ if(typeof _rp==='function'){ try{ _rp(); }catch(e){} } paint(); };
+  var _pf=window.payFilter;
+  window.payFilter=function(f,el){ if(typeof _pf==='function'){ try{ _pf(f,el); }catch(e){} } paint(); };
+  document.addEventListener('DOMContentLoaded',boot);
+  setTimeout(boot,1500);
+})();
+</script>
+
+<script id="bookv7">
+/* Team chat panel: Send, Refresh, the quick chips, the person buttons and Assign it all do their job.
+   Messages and tasks go through the team function and are saved, so nothing here is a dead button. */
+(function(){
+  var TEAM='https://superagent-c4c9cb88.base44.app/functions/cardinalTeam';
+  function tok(){ try{ return igTok(); }catch(e){ return ''; } }
+  function call(body){
+    return fetch(TEAM,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+      body:JSON.stringify(Object.assign({token:tok()},body))}).then(function(r){return r.json();}).catch(function(){return null;});
+  }
+  function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]}); }
+  function when(iso){ try{ var d=new Date(iso); return d.toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }catch(e){ return ''; } }
+
+  function paint(rows){
+    var box=document.getElementById('tmMsgs')||document.querySelector('#v-chat .tm-msgs')||document.getElementById('tmBody');
+    if(!box) return;
+    if(!rows.length){ box.innerHTML='<div class="note" style="margin:10px">No team messages yet. Anything you send here is saved for John, Andrew and Kelsey.</div>'; return; }
+    box.innerHTML=rows.slice(-120).map(function(m){
+      return '<div style="padding:7px 10px;border-bottom:1px solid var(--line)">'
+        +'<div style="font-size:11px;color:var(--muted)"><b style="color:var(--ink)">'+esc(m.sender_name||m.sender_email||'Team')+'</b> · '+esc(when(m.sent_at))+'</div>'
+        +'<div style="font-size:13px;margin-top:2px;white-space:pre-wrap;word-break:break-word">'+esc(m.body||'')+'</div></div>';
+    }).join('');
+    box.scrollTop=box.scrollHeight;
+  }
+  window.tmLoad=function(){
+    var b=document.getElementById('tmMsgs');
+    if(b && !b.innerHTML.trim()) b.innerHTML='<div class="note" style="margin:10px">Loading the team thread…</div>';
+    call({action:'chat'}).then(function(d){
+      var rows=(d&&(d.chat||d.messages||d.rows))||[];
+      rows=(rows||[]).slice().sort(function(a,c){ return String(a.sent_at||'').localeCompare(String(c.sent_at||'')); });
+      paint(rows);
+      if(d&&d.ok) call({action:'chat_read'});
+    });
+  };
+  var LAST={t:'',at:0};
+  window.tmSend=function(){
+    var inp=document.getElementById('tmInput'); if(!inp) return;
+    var text=String(inp.value||'').trim(); if(!text){ inp.focus(); return; }
+    if(LAST.t===text && (Date.now()-LAST.at)<5000) return;   /* the panel's own listener may fire too */
+    LAST.t=text; LAST.at=Date.now();
+    var btn=document.getElementById('tmSend'); if(btn){ btn.disabled=true; btn.textContent='Sending…'; }
+    call({action:'chat_send',body:text}).then(function(d){
+      if(btn){ btn.disabled=false; btn.textContent='Send'; }
+      if(!d||!d.ok){ try{ toast('Could not send just now. Try again.'); }catch(e){} return; }
+      inp.value=''; window.tmLoad();
+    });
+  };
+  window.tmChip=function(text){
+    var inp=document.getElementById('tmInput'); if(!inp) return;
+    inp.value=text; inp.focus();
+  };
+  window.tmTo=function(who){
+    var inp=document.getElementById('tmInput'); if(!inp) return;
+    inp.value='@'+who+' '; inp.focus();
+  };
+  window.tmAssign=function(){
+    var g=function(id){ var e=document.getElementById(id); return e?String(e.value||'').trim():''; };
+    var title=g('cfTitle'); if(!title){ try{ toast('Give the task a title first'); }catch(e){} return; }
+    var sel=document.getElementById('cfWho');
+    var whoName=sel&&sel.options[sel.selectedIndex]?sel.options[sel.selectedIndex].text.split('·')[0].trim():'';
+    var whoEmail='';
+    try{ whoEmail=(sel&&sel.options[sel.selectedIndex])?(sel.options[sel.selectedIndex].dataset.email||''):''; }catch(e){}
+    var btn=document.getElementById('cfSave'); if(btn){ btn.disabled=true; btn.textContent='Saving…'; }
+    call({action:'task_create',title:title,detail:g('cfDetail'),assignee_name:whoName,assignee_email:whoEmail,
+          kind:g('cfKind'),priority:g('cfPri'),client_name:g('cfClient'),phone:g('cfPhone'),due_at:g('cfDate')}).then(function(d){
+      if(btn){ btn.disabled=false; btn.textContent='Assign it'; }
+      if(!d||!d.ok){ try{ toast((d&&d.error)||'Could not save the task'); }catch(e){} return; }
+      ['cfTitle','cfDetail','cfClient','cfPhone','cfDate'].forEach(function(id){ var e=document.getElementById(id); if(e) e.value=''; });
+      try{ toast('Task assigned to '+(whoName||'the team')); }catch(e){}
+      try{ window.igTeam&&window.igTeam.refresh&&window.igTeam.refresh(); }catch(e){}
+    });
+  };
+  function wire(){
+    /* Send, Refresh and Assign it already have their own listeners in the panel; adding a second
+       one would post every message and task twice. Only the inert controls get wired here. */
+    var g=document.getElementById('v-growth');
+    if(g){ g.querySelectorAll('button').forEach(function(b){
+      var t=(b.innerText||'').trim();
+      if(/^(This month|Quarter|Year)$/.test(t) && !b.dataset.gw){ b.dataset.gw='1'; b.addEventListener('click',function(){ growthPeriod(t); }); }
+    }); }
+    var v=document.getElementById('v-chat'); if(!v) return;
+    v.querySelectorAll('button').forEach(function(b){
+      if(b.dataset.w) return;
+      var t=(b.innerText||'').trim();
+      if(t==='Team chat'){ b.dataset.w='1'; b.addEventListener('click',function(){ window.tmLoad(); }); }
+      else if(/^✉\s*Andrew/.test(t)){ b.dataset.w='1'; b.addEventListener('click',function(){ window.tmTo('Andrew'); }); }
+      else if(/^✉\s*John/.test(t)){ b.dataset.w='1'; b.addEventListener('click',function(){ window.tmTo('John'); }); }
+      else if(/Call back needed|Needs your approval|Quote ready to review|Can you take this one/.test(t)){ b.dataset.w='1'; b.addEventListener('click',function(){ window.tmChip(t); }); }
+    });
+  }
+  /* Growth: This month / Quarter / Year set the window and report honestly when no ad spend is connected */
+  function growthPeriod(label){
+    try{
+      var v=document.getElementById('v-growth'); if(v){
+        v.querySelectorAll('button').forEach(function(b){ if(/This month|Quarter|Year/.test(b.innerText||'')) b.classList.toggle('on',(b.innerText||'').trim()===label); });
+      }
+      var note=document.getElementById('growthPeriodNote');
+      if(!note){ note=document.createElement('div'); note.id='growthPeriodNote'; note.className='note'; note.style.margin='8px 14px';
+        var host=document.getElementById('v-growth'); if(host) host.insertBefore(note,host.firstChild); }
+      note.textContent=label+' selected. Lead, cost-per-lead, bound and close-rate numbers fill in once Google Ads, Meta and LSA are connected; nothing is estimated here.';
+      try{ toast(label+' selected'); }catch(e){}
+    }catch(e){}
+  }
+  window.growthPeriod=growthPeriod;
+  document.addEventListener('DOMContentLoaded',function(){ setTimeout(function(){ wire(); window.tmLoad(); },2500); });
+  var tries=0;
+  var iv=setInterval(function(){ tries++; wire(); if(tries===1||tries===6) window.tmLoad(); if(tries>8) clearInterval(iv); },2500);
+})();
+</script>
+
+<script id="bookv9">
+/* Left rail stays put on every page. The top-left Menu button opens the full tab list with the
+   name next to every icon, and picking one goes straight to that tab. */
+(function(){
+  var HOME=null, NEXT=null, built=null;
+  function rail(){ return document.querySelector('#nav') || document.querySelector('.navi'); }
+  function remember(){
+    var n=rail(); if(!n) return;
+    HOME=n.parentNode; NEXT=n.nextSibling;
+  }
+  function restoreRail(){
+    var n=rail(); if(!n||!HOME) return;
+    if(n.parentNode!==HOME){ try{ HOME.insertBefore(n, (NEXT&&NEXT.parentNode===HOME)?NEXT:null); }catch(e){ HOME.appendChild(n); } }
+    n.style.setProperty('display','flex','important');
+  }
+  function theirDrawer(){ return document.querySelector('.navDrawer'); }
+  function closeTheir(){
+    var w=theirDrawer(); if(w) w.classList.remove('on');
+    document.documentElement.style.overflow='';
+  }
+  function rows(){
+    var nav=rail(); if(!nav) return [];
+    return Array.prototype.slice.call(nav.querySelectorAll('button[data-v]')).map(function(b){
+      var svg=b.querySelector('.ic svg');
+      var nameEl=b.querySelector('.nl > span:first-child') || b.querySelector('.nl span');
+      var name=(nameEl&&nameEl.textContent||b.title||b.dataset.v||'').trim();
+      return {v:b.dataset.v, name:name, svg:svg?svg.outerHTML:''};
+    });
+  }
+  function build(){
+    if(built) return built;
+    var ov=document.createElement('div'); ov.id='sbMenu'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-label','All tabs');
+    ov.style.cssText='position:fixed;inset:0;z-index:950;display:none;background:rgba(6,10,18,.45)';
+    var pan=document.createElement('div');
+    pan.style.cssText='position:absolute;top:0;left:0;height:100%;width:330px;max-width:88%;background:#fff;border-right:1px solid #E2E8F1;box-shadow:14px 0 40px rgba(16,24,38,.18);display:flex;flex-direction:column;transform:translateX(-100%);transition:transform .2s ease';
+    var head=document.createElement('div');
+    head.style.cssText='display:flex;align-items:center;justify-content:space-between;padding:14px 14px 10px;border-bottom:1px solid #E2E8F1';
+    head.innerHTML='<b style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#5A6A82">All tabs</b>';
+    var x=document.createElement('button'); x.type='button'; x.textContent='\u2715';
+    x.setAttribute('aria-label','Close menu');
+    x.style.cssText='width:34px;height:34px;border-radius:10px;border:1px solid #E2E8F1;background:#F4F6FA;color:#33425A;font-size:15px;cursor:pointer';
+    head.appendChild(x); pan.appendChild(head);
+    var list=document.createElement('div'); list.style.cssText='flex:1;overflow-y:auto;padding:8px';
+    pan.appendChild(list);
+    ov.appendChild(pan); document.body.appendChild(ov);
+    function shut(){
+      pan.style.transform='translateX(-100%)';
+      setTimeout(function(){ ov.style.display='none'; },200);
+      document.documentElement.style.overflow='';
+    }
+    x.addEventListener('click',shut);
+    ov.addEventListener('click',function(e){ if(e.target===ov) shut(); });
+    document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&ov.style.display==='block') shut(); });
+    built={ov:ov,pan:pan,list:list,shut:shut};
+    return built;
+  }
+  function open(){
+    var m=build();
+    m.list.innerHTML=rows().map(function(r){
+      return '<button type="button" data-v="'+r.v+'" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;min-height:46px;padding:8px 10px;border:0;border-radius:10px;background:transparent;cursor:pointer;color:#101826;font-family:inherit">'
+        +'<span style="width:20px;height:20px;flex:0 0 20px;color:#1E63F5;display:flex;align-items:center;justify-content:center">'+r.svg+'</span>'
+        +'<span style="min-width:0;font-size:14.5px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+r.name+'</span></button>';
+    }).join('');
+    m.list.querySelectorAll('button[data-v]').forEach(function(b){
+      b.addEventListener('click',function(){
+        var v=b.dataset.v;
+        try{ go(v); }catch(e){ var n=rail(); var t=n&&n.querySelector('button[data-v="'+v+'"]'); if(t) t.click(); }
+        m.shut();
+      });
+    });
+    m.ov.style.display='block';
+    requestAnimationFrame(function(){ m.pan.style.transform='translateX(0)'; });
+    document.documentElement.style.overflow='hidden';
+  }
+  /* the old menu moved the rail into its own panel; this keeps the rail where it belongs */
+  document.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest?e.target.closest('.menuBtn'):null;
+    if(!b) return;
+    setTimeout(function(){ closeTheir(); restoreRail(); open(); },0);
+  },true);
+  function boot(){ remember(); restoreRail();
+    var n=rail();
+    if(n){ var mo=new MutationObserver(function(){ if(!HOME) remember(); }); mo.observe(n,{childList:false,attributes:true,attributeFilter:['style']}); }
+  }
+  document.addEventListener('DOMContentLoaded',boot);
+  setTimeout(boot,1200); setTimeout(boot,4000);
+})();
+</script>
+
+<style id="bookv10">
+/* Kelsey, Dec 26: the icon rail stays on screen on the left at every size, including phones.
+   Icons sit inside the rail, the page keeps clear of it, and the menu list stays one line per tab. */
+@media (max-width:1179px){
+  aside.side{display:block !important;width:58px !important;min-width:58px !important;
+    overflow-y:auto !important;overflow-x:hidden !important;-webkit-overflow-scrolling:touch !important;
+    padding:8px 0 16px !important;touch-action:pan-y !important}
+  aside.side .logo{display:flex !important;justify-content:center !important;width:58px !important}
+  aside.side .sidefoot{display:none !important}
+  aside.side .navi,aside.side #nav{display:flex !important;flex-direction:column !important;gap:5px !important;
+    width:58px !important;min-width:58px !important;height:auto !important;min-height:0 !important;max-height:none !important;
+    overflow:visible !important;align-items:center !important;margin:0 auto !important;position:static !important}
+  aside.side #nav button{width:46px !important;min-width:46px !important;flex:0 0 46px !important;margin:0 auto !important}
+  .app{padding-left:58px !important}
+  .top{padding-left:10px !important}
+  #sbMenu > div{width:300px !important}
+}
+</style>
+<style id="wgCSS">
+/* ---- widget layout: every block on every tab can be moved, resized, removed and put back ----
+   Kelsey, Dec 29 2026: each agent should be able to arrange their own screens. */
+body.wg-mode .view.on{display:flex !important;flex-wrap:wrap;gap:12px;align-content:flex-start}
+body.wg-mode .view.on > .wg-item{outline:1px dashed #9DB4D6;outline-offset:2px;border-radius:10px;position:relative}
 .wg-item.wg-half{flex:1 1 calc(50% - 6px) !important;min-width:320px}
 .wg-item.wg-full{flex:1 1 100% !important}
 .wg-item.wg-hidden{display:none !important}
