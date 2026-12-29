@@ -8705,6 +8705,8 @@ body.wg-mode .wg-grip{display:block}
     var t=document.getElementById('wgToggle'); if(t){ t.classList.toggle('on',MODE); t.textContent=MODE?'Done arranging':'Arrange'; }
     if(!MODE){ Array.prototype.forEach.call(document.querySelectorAll('.wg-item'),function(el){ el.draggable=false; }); }
     apply();
+    try{ sweep(); }catch(e){}
+    setTimeout(function(){ try{ sweep(); }catch(e){} },500);
   }
 
   function boot(){
@@ -8739,7 +8741,7 @@ body.wg-mode .wg-grip{display:block}
       });
       if(fresh){ wireDrag(v); applyFlex(v); paintBar(v); }
     }
-    setInterval(sweep,1500);
+    setInterval(sweep,900);
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else setTimeout(boot,600);
 })();
