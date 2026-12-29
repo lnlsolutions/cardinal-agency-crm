@@ -1113,6 +1113,21 @@ th{background:#FBFCFE;padding:9px 10px 8px}
         <div class="body"><div class="note">Earned is the commission the carrier owes on written premium. Received is what actually landed in the bank. The gap is what to chase, and every line opens the carrier statement it came from.</div></div></div>
     </section>
     <section class="view" id="v-req">
+      <div class="panel"><div class="head"><h2>Acceptance tracker: John's December 28 checklist</h2><div class="spacer"></div>
+          <span class="chip b" id="accChip">loading</span></div>
+        <div class="body">
+          <div class="cards" id="accKpis" style="margin-bottom:10px"></div>
+          <div class="filters" id="accFilters" style="margin-bottom:8px">
+            <button class="on" data-f="all" onclick="accFilter('all',this)">All</button>
+            <button data-f="D" onclick="accFilter('D',this)">D01 to D40</button>
+            <button data-f="P0" onclick="accFilter('P0',this)">P0 gates</button>
+            <button data-f="P1" onclick="accFilter('P1',this)">P1 gates</button>
+            <button data-f="RELEASE" onclick="accFilter('RELEASE',this)">Release tests</button>
+          </div>
+          <div class="body p0" style="padding:0"><table><thead><tr><th>ID</th><th>Requirement</th><th>Status</th><th>Owner</th><th>Ticket</th><th>Evidence</th></tr></thead><tbody id="accRows"><tr><td colspan="6" class="muted">Loading the tracker</td></tr></tbody></table></div>
+          <div id="accEditor"></div>
+          <div class="note">Unverified means no test evidence yet. Partial means some capability, acceptance not met. Passed means demonstrated and recorded. Blocked names a dependency. A row cannot be set to Passed without evidence written in it, and no completion dates are entered until they are real.</div>
+        </div></div>
       <div class="cards" id="rqKpis"></div>
       <div class="panel"><div class="head"><h2>Epic, while certification is in flight</h2><div class="spacer"></div><span class="chip b" id="rqEpicChip"></span></div>
         <div class="body" id="rqEpic"></div></div>
@@ -2866,7 +2881,7 @@ var IGN_TABS={
  team:'Team performance: calls and who can see what',
  capture:'Capture and reputation: reviews and referral requests',
  health:'Agency health: written summary of the book',
- req:'Requirements: John\'s 22 requirements and what is built',
+ req:'Requirements: John\'s December 28 acceptance tracker (D01 to D40, P0 and P1 gates, release tests) plus the 22 areas and what is built',
  arch:'Architecture (Kelsey only)',
  brand:'Projections: what the system saves and earns'
 };
@@ -6145,6 +6160,7 @@ const SCALE=[
 ];
 
 function renderReq(){
+  try{ accLoad(false); }catch(e){}
   const count=s=>REQ.filter(r=>r.s===s).length;
   document.getElementById('rqKpis').innerHTML=[
     ['Working in this demo',count('Built'),'of 22 areas','g'],
@@ -6185,6 +6201,68 @@ function rqOpen(i){
   const r=document.getElementById('rqx'+i);
   if(r) r.style.display = r.style.display==='none'?'table-row':'none';
 }
+/* ---- John's December 28 acceptance tracker: real rows from IgniteAcceptance ---- */
+var ACC=null, ACC_F='all';
+function accTok(){ var t=''; try{ t=localStorage.getItem('ig_token')||''; }catch(e){} return t; }
+function accLoad(force){
+  if(ACC && !force){ accPaint(); return; }
+  var body=document.getElementById('accRows'); if(!body) return;
+  body.innerHTML='<tr><td colspan="6" class="muted">Loading the tracker</td></tr>';
+  fetch('https://superagent-c4c9cb88.base44.app/functions/cardinalAcceptance',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'list',token:accTok()})})
+    .then(function(r){return r.json();}).then(function(j){
+      if(!j||!j.ok){ body.innerHTML='<tr><td colspan="6" class="muted">'+((j&&j.error)||'Could not load the tracker.')+'</td></tr>'; return; }
+      ACC=j; accPaint();
+    }).catch(function(){ body.innerHTML='<tr><td colspan="6" class="muted">Could not reach the tracker.</td></tr>'; });
+}
+function accCls(s){ return s==='Passed'?'g':(s==='Partial'?'a':'b'); }
+function accPaint(){
+  if(!ACC) return;
+  var t=ACC.totals||{};
+  var chip=document.getElementById('accChip'); if(chip) chip.textContent=(t.all||0)+' rows, live';
+  var k=document.getElementById('accKpis');
+  if(k) k.innerHTML=[['Passed',t.passed||0,'demonstrated and recorded','g'],['Partial',t.partial||0,'some capability','a'],['Unverified',t.unverified||0,'no test evidence','b'],['Blocked',t.blocked||0,'named dependency','b'],['Not started',t.not_started||0,'not built yet','']]
+    .map(function(x){return '<div class="card"><span class="kl">'+x[0]+'</span><b>'+x[1]+'</b><span class="kd">'+x[2]+'</span></div>';}).join('');
+  var rows=(ACC.rows||[]).filter(function(r){ return ACC_F==='all'||r.kind===ACC_F; });
+  var b=document.getElementById('accRows');
+  if(b) b.innerHTML=rows.map(function(r){
+    return '<tr onclick="accOpen(\''+r.code+'\')" style="cursor:pointer"><td><b>'+r.code+'</b></td><td class="wrap">'+r.title+'</td><td><span class="chip '+accCls(r.status)+'">'+r.status+'</span></td><td>'+(r.owner||'—')+'</td><td>'+(r.ticket||'—')+'</td><td class="wrap muted" style="font-size:12px">'+(((r.evidence||'').slice(0,90))||'—')+'</td></tr>';
+  }).join('')||'<tr><td colspan="6" class="muted">No rows in this filter.</td></tr>';
+}
+function accFilter(f,btn){
+  ACC_F=f;
+  var bs=document.querySelectorAll('#accFilters button');
+  for(var i=0;i<bs.length;i++) bs[i].className='';
+  if(btn) btn.className='on';
+  accPaint();
+}
+function accOpen(code){
+  if(!ACC) return;
+  var r=null; (ACC.rows||[]).forEach(function(x){ if(x.code===code) r=x; });
+  if(!r) return;
+  var st=['Unverified','Partial','Passed','Blocked','Not started'].map(function(x){ return '<option value="'+x+'"'+(x===r.status?' selected':'')+'>'+x+'</option>'; }).join('');
+  var box=document.getElementById('accEditor'); if(!box) return;
+  box.innerHTML='<div class="panel" style="margin-top:10px"><div class="head"><h2>'+r.code+' · '+r.title+'</h2><div class="spacer"></div><button class="btn sm ghost" onclick="document.getElementById(\'accEditor\').innerHTML=\'\'">Close</button></div><div class="body">'
+    +'<div class="note" style="margin-bottom:8px">'+(r.area||'')+(r.priority?' · '+r.priority:'')+(r.note?' · '+r.note:'')+'</div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;font-size:13px">'
+    +'<label>Status<select id="accSt" style="width:100%;margin-top:4px">'+st+'</select></label>'
+    +'<label>Owner<input id="accOw" value="'+(r.owner||'')+'" placeholder="LNL or Kelsey" style="width:100%;margin-top:4px"></label>'
+    +'<label>Ticket<input id="accTk" value="'+(r.ticket||'')+'" placeholder="ticket id" style="width:100%;margin-top:4px"></label>'
+    +'</div>'
+    +'<label style="display:block;margin-top:10px;font-size:13px">Evidence, the recorded run<textarea id="accEv" rows="3" style="width:100%;margin-top:4px" placeholder="what was demonstrated, when, and what it proved">'+(r.evidence||'')+'</textarea></label>'
+    +'<div style="display:flex;gap:8px;align-items:center;margin-top:10px"><button class="btn sm blue" onclick="accSave(\''+r.code+'\')">Save</button><span id="accMsg" class="muted" style="font-size:12px"></span></div>'
+    +'</div></div>';
+}
+function accSave(code){
+  var g=function(id){ var e=document.getElementById(id); return e?e.value:''; };
+  var p={ status:g('accSt'), owner:g('accOw'), ticket:g('accTk'), evidence:g('accEv') };
+  var msg=document.getElementById('accMsg'); if(msg) msg.textContent='Saving';
+  fetch('https://superagent-c4c9cb88.base44.app/functions/cardinalAcceptance',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'save',token:accTok(),code:code,patch:p})})
+    .then(function(r){return r.json();}).then(function(j){
+      if(msg) msg.textContent = (j&&j.ok) ? 'Saved.' : ((j&&j.error)||'Could not save.');
+      if(j&&j.ok) accLoad(true);
+    }).catch(function(){ if(msg) msg.textContent='Could not reach the server.'; });
+}
+
 
 </script>
 <script>
