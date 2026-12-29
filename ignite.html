@@ -2169,14 +2169,45 @@ function renderDrawer(){
       <button onclick="payNow('${p.id}')">Take payment</button></div></div>`).join('')
       ||'<div class="note">No policies on file.</div>';
   }
-  if(DRAWER_TAB==='docs'){
-    body+=`<div class="panel" style="margin-top:0"><div class="head"><h2>Documents</h2><div class="spacer"></div><span class="chip n">${ps.length*3} files</span></div><div class="body">`;
-    ps.forEach(p=>{
-      body+=`<div class="docrow"><div class="ic">PDF</div><div style="flex:1"><b>${p.carrier} ${p.line}</b><div style="font-size:11px;color:var(--muted)">declarations page · generated ${p.eff}</div></div><button class="btn sm ghost" onclick="docModal('dec','${p.id}')">Open</button></div>`;
-      body+=`<div class="docrow"><div class="ic">ID</div><div style="flex:1"><b>${p.carrier} insurance card</b><div style="font-size:11px;color:var(--muted)">auto ID card · expires ${p.renewal}</div></div><button class="btn sm ghost" onclick="docModal('id','${p.id}')">Open</button></div>`;
-      if(p.line.includes('Commercial')||p.line==='BOP')body+=`<div class="docrow"><div class="ic">COI</div><div style="flex:1"><b>Certificate of insurance</b><div style="font-size:11px;color:var(--muted)">holder on file · ${p.policy}</div></div><button class="btn sm ghost" onclick="docModal('coi','${p.id}')">Open</button></div>`;
-    });
-    body+=`</div></div>`;
+  
+/* ---------- documents filed from carrier email, read from the real store ---------- */
+var IGN_DOC_API='https://superagent-c4c9cb88.base44.app/functions/cardinalInbox';
+function ignDocToken(){ var t=''; try{ t=localStorage.getItem('ig_token')||''; }catch(e){} return t; }
+function ignDocSize(n){ n=Number(n||0); if(!n) return ''; return n>1048576 ? (Math.round(n/1048576*10)/10)+' MB' : Math.max(1,Math.round(n/1024))+' KB'; }
+function ignLoadDocs(key,name){
+  var box=document.getElementById('ignDocsBox'), chip=document.getElementById('ignDocsChip');
+  if(!box) return;
+  fetch(IGN_DOC_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+    body:JSON.stringify({action:'docs',token:ignDocToken(),client_key:key,client_name:name})})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      var docs=(d&&d.ok&&d.docs)||[];
+      if(chip) chip.textContent=docs.length?(docs.length+' file'+(docs.length===1?'':'s')):'none yet';
+      if(!docs.length){ box.innerHTML='<div class="note">No documents filed yet. When a carrier emails a declarations page, ID card or endorsement, it lands here on its own.</div>'; return; }
+      box.innerHTML=docs.map(function(x){
+        var when=String(x.received||'').slice(0,10);
+        var meta=[x.kind,when,ignDocSize(x.size),x.policy_number?('policy '+x.policy_number):''].filter(Boolean).join(' · ');
+        return '<div class="docrow"><div class="ic">'+(x.file_name&&/\.pdf$/i.test(x.file_name)?'PDF':'DOC')+'</div>'
+          +'<div style="flex:1"><b>'+String(x.file_name||'Document')+'</b>'
+          +'<div style="font-size:11px;color:var(--muted)">'+meta+'</div></div>'
+          +'<button class="btn sm ghost" onclick="ignOpenDoc(\''+String(x.msg_id||'')+'\',\''+String(x.attach_id||'')+'\')">Open</button></div>';
+      }).join('');
+    })
+    .catch(function(){ box.innerHTML='<div class="note">Could not reach the document store.</div>'; });
+}
+function ignOpenDoc(msgId,attachId){
+  if(!msgId||!attachId){ toast('That document has no file behind it'); return; }
+  toast('Opening document');
+  fetch(IGN_DOC_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+    body:JSON.stringify({action:'file',token:ignDocToken(),msg_id:msgId,attach_id:attachId})})
+    .then(function(r){ if(!r.ok) throw new Error('not reachable'); return r.blob(); })
+    .then(function(b){ var u=URL.createObjectURL(b); window.open(u,'_blank'); setTimeout(function(){ URL.revokeObjectURL(u); },60000); })
+    .catch(function(){ toast('That document is not reachable from a connected mailbox'); });
+}
+if(DRAWER_TAB==='docs'){
+    /* real documents only: whatever the inbox agent filed from carrier email */
+    body+=`<div class="panel" style="margin-top:0"><div class="head"><h2>Documents</h2><div class="spacer"></div><span class="chip n" id="ignDocsChip">loading</span></div><div class="body" id="ignDocsBox"><div class="note">Checking the document store...</div></div></div>`;
+    setTimeout(function(){ ignLoadDocs(c.key||'', c.name||''); }, 40);
   }
   if(DRAWER_TAB==='calls'){ body+=drawerCalls(c); }
   if(DRAWER_TAB==='claims'){
