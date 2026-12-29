@@ -7580,16 +7580,35 @@ aside.side #navMoreBtn{display:none !important}
     if(gap) gap.innerHTML='<tr><td colspan="5" style="color:var(--muted)">Cross-sell needs a line of business per policy. The InsuredMine account export carries policy counts and premium, not line detail, so nothing is guessed here.</td></tr>';
   }
 
+  /* the last good book is kept on the device so a cold load never shows an empty list */
+  var BK_CACHE='bk_clients_v1';
+  function cacheRead(){
+    try{
+      var raw=localStorage.getItem(BK_CACHE); if(!raw) return null;
+      var c=JSON.parse(raw);
+      return (c && c.rows && c.rows.length) ? c : null;
+    }catch(e){ return null; }
+  }
+  function cacheWrite(){
+    try{ localStorage.setItem(BK_CACHE, JSON.stringify({rows:C.rows,states:C.states,totals:C.totals,at:Date.now()})); }catch(e){}
+  }
+
   window.renderClients=function(){
     if(C.loaded){ paintClients(); return; }
+    /* paint the saved book straight away, then refresh behind it */
+    if(!C.rows.length){
+      var cached=cacheRead();
+      if(cached){ C.rows=cached.rows; C.states=cached.states||[]; C.totals=cached.totals||null; paintClients(); }
+    }
     if(C.busy) return; C.busy=true;
     var tries=0;
     function load(){
       tries++;
       call({action:'clients'}).then(function(d){
         if(!d||!d.ok||!(d.clients||[]).length){
-          if(tries<3){ setTimeout(load,4000); return; }
+          if(tries<5){ setTimeout(load, 2500+tries*2000); return; }
           C.busy=false;
+          if(C.rows.length){ toast('Showing the saved book. The live refresh did not answer.'); return; }
           var b=document.getElementById('clientBody');
           if(b) b.innerHTML='<tr><td colspan="7" style="color:var(--muted)">The server was busy. Press Clients again to reload the book.</td></tr>';
           toast('Could not load the client book just now. Press Clients again.');
@@ -7597,6 +7616,7 @@ aside.side #navMoreBtn{display:none !important}
         }
         C.busy=false;
         C.rows=d.clients||[]; C.states=d.states||[]; C.totals=d.totals||null; C.loaded=true;
+        cacheWrite();
         paintClients();
       });
     }
