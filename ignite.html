@@ -723,7 +723,7 @@ th{background:#FBFCFE;padding:9px 10px 8px}
   <p>Owner and manager access. Cardinal's real Epic book through Constellations, read-only: every client, policy, renewal, carrier and document. Nothing here can change a record in Epic.</p>
   <div class="field"><label>Email</label><input id="igEmail" placeholder="you@cardinalinsurancegrp.com" autocomplete="username" inputmode="email"></div>
   <div class="field" style="margin-top:8px"><label>Password</label>
-    <div class="pwW"><input id="igPass" type="password" placeholder="Password" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="pwEye" type="button" onclick="pwEye('igPass',this)" aria-label="Show password" title="Show password"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+    <div class="pwW"><input id="igPass" type="password" autocomplete="current-password" placeholder="Password" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="pwEye" type="button" onclick="pwEye('igPass',this)" aria-label="Show password" title="Show password"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
   </div>
   <button class="btn blue" style="width:100%;justify-content:center;margin-top:12px" onclick="igSignIn()">Sign in</button>
   <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px">
@@ -776,7 +776,7 @@ th{background:#FBFCFE;padding:9px 10px 8px}
 
     <div class="gsearch">
       <div class="search wide"><span style="color:var(--muted);font-size:15px">&#9906;</span>
-        <input id="q" name="site-search" type="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Search anyone or anything: a name, phone, policy, claim, payment, carrier or ZIP" oninput="quickSearch(this.value)" onkeydown="if(event.key==='Enter'){const f=document.querySelector('#qResults .qrow');if(f)f.click();}if(event.key==='Escape'){this.value='';quickSearch('');}">
+        <input id="q" name="cardinal-finder" type="search" autocomplete="new-password" data-lpignore="true" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Search anyone or anything: a name, phone, policy, claim, payment, carrier or ZIP" oninput="quickSearch(this.value)" onkeydown="if(event.key==='Enter'){const f=document.querySelector('#qResults .qrow');if(f)f.click();}if(event.key==='Escape'){this.value='';quickSearch('');}">
       </div>
       <div id="qResults"></div>
     </div>
@@ -965,6 +965,7 @@ th{background:#FBFCFE;padding:9px 10px 8px}
         <span class="chip n" id="mailState">not synced</span>
         <button class="btn ghost sm" onclick="syncMail()">Sync</button>
         <button class="btn ghost sm" onclick="aiTriage()">AI queue</button>
+        <button class="btn ghost sm" onclick="igSigEdit()">Signature</button>
         <button class="btn blue sm" onclick="composeMail()">Compose</button></div>
         <div class="body" style="padding:0">
           <div style="padding:10px 14px;border-bottom:1px solid var(--line)">
@@ -2204,6 +2205,43 @@ function addTask(cid){
   log('Task created for '+c.name);
   toast('Task added to the queue');
 }
+/* ---------- client notes: create, edit, save ---------- */
+function clNotesCall(payload){
+  return fetch('https://superagent-c4c9cb88.base44.app/functions/cardinalNotes',{method:'POST',
+    headers:{'Content-Type':'text/plain;charset=UTF-8'},
+    body:JSON.stringify(Object.assign({token:(typeof igTok==='function'?igTok():'')},payload))})
+  .then(function(r){return r.json();});
+}
+function clNoteTarget(){
+  var c=(typeof CUR_CLIENT!=='undefined'&&CUR_CLIENT)?CUR_CLIENT:null;
+  if(!c){ var m=String(window.CUR_CLIENT_KEY||''); }
+  return c;
+}
+function clientNoteSave(){
+  var box=document.getElementById('clNotes'); if(!box) return;
+  var c=clNoteTarget(); if(!c){ toast('Open a client first'); return; }
+  var msg=document.getElementById('clNoteMsg'); if(msg) msg.textContent='Saving...';
+  clNotesCall({action:'save',client_key:c.client_key||'',name:c.name||'',zip:c.zip||'',notes:box.value})
+  .then(function(d){
+    if(!d||!d.ok){ if(msg) msg.textContent=(d&&d.error)||'Could not save'; toast((d&&d.error)||'Could not save'); return; }
+    c.notes=d.notes; if(msg) msg.textContent='Saved to '+c.name+"'s record";
+    toast('Notes saved');
+  }).catch(function(){ if(msg) msg.textContent='Could not reach the server'; toast('Could not reach the server'); });
+}
+function clientNoteAdd(){
+  var box=document.getElementById('clNotes'); if(!box) return;
+  var c=clNoteTarget(); if(!c){ toast('Open a client first'); return; }
+  var txt=String(box.value||'').trim();
+  if(!txt){ toast('Write the note first, then press Add stamped note'); return; }
+  var msg=document.getElementById('clNoteMsg'); if(msg) msg.textContent='Saving...';
+  /* the box holds the whole block; if it is only new text, add it as a new line */
+  clNotesCall({action:'add',client_key:c.client_key||'',name:c.name||'',zip:c.zip||'',text:txt})
+  .then(function(d){
+    if(!d||!d.ok){ if(msg) msg.textContent=(d&&d.error)||'Could not save'; toast((d&&d.error)||'Could not save'); return; }
+    c.notes=d.notes; box.value=d.notes; if(msg) msg.textContent='Note added to '+c.name+"'s record";
+    toast('Note added');
+  }).catch(function(){ if(msg) msg.textContent='Could not reach the server'; toast('Could not reach the server'); });
+}
 function noteModal(cid){
   const c=byId(cid);
   document.getElementById('sheet').innerHTML=`<h3>Add note · ${c.name}</h3><div class="p">Notes are timestamped and stay with the record. Nothing here is sent to the client.</div>
@@ -2214,10 +2252,16 @@ function noteModal(cid){
 function saveNote(cid){
   const v=(document.getElementById('noteText').value||'').trim();
   const c=byId(cid);
-  closeModal();
-  if(!v){toast('Nothing to save');return}
-  log('Note on '+c.name+': '+v.slice(0,40));
-  toast('Note saved to '+c.name.split(' ')[0]+"'s record");
+  if(!v){closeModal();toast('Nothing to save');return}
+  toast('Saving...');
+  clNotesCall({action:'add',client_key:c.client_key||'',name:c.name||'',zip:c.zip||'',text:v})
+  .then(function(d){
+    if(!d||!d.ok){ toast((d&&d.error)||'Could not save the note'); return; }
+    c.notes=d.notes; closeModal();
+    log('Note on '+c.name+': '+v.slice(0,40));
+    toast('Note saved to '+c.name.split(' ')[0]+"'s record");
+    try{ if(typeof renderSheet==='function') renderSheet(); }catch(e){}
+  }).catch(function(){ toast('Could not reach the server'); });
 }
 function closeModal(){document.getElementById('modal').classList.remove('open')}
 
@@ -3132,14 +3176,19 @@ function aiLeadQueueLoad(){
 
 var AI_KEY_OK=false;
 function aiKeyCheck(){
-  if(typeof connPost!=='function') return;
+  /* Kelsey, Dec 29 2026: John must never be asked for a Groq key. The office key is one
+     business-level key held by Kelsey and read server-side by the AI on every page, so the
+     paste-a-key strip is Kelsey's alone and stays hidden for everyone else. */
+  var st=document.getElementById('aiKeyStrip');
+  var gm=false;
+  try{ var u=JSON.parse(localStorage.getItem('ig_user')||'null'); gm=!!(u&&u.role==='grandmaster'); }catch(e){}
+  if(!gm){ if(st) st.style.display='none'; return; }
+  if(typeof connPost!=='function'){ if(st) st.style.display='none'; return; }
   connPost({action:'list'}).then(function(j){
-    var st0=document.getElementById('aiKeyStrip');
-    if(!j||!j.ok){ if(st0) st0.style.display='block'; return; }
+    if(!j||!j.ok){ if(st) st.style.display='none'; return; }
     AI_KEY_OK=(j.connections||[]).some(function(c){ return c.provider==='ai_model' && (c.status==='connected'||c.status==='saved'); });
-    var st=document.getElementById('aiKeyStrip');
     if(st) st.style.display=AI_KEY_OK?'none':'block';
-  }).catch(function(){});
+  }).catch(function(){ if(st) st.style.display='none'; });
 }
 function aiSaveGroq(){
   var inp=document.getElementById('aiKeyInput');
@@ -4417,6 +4466,43 @@ function mailTagChip(t){
   const m={Renewal:'n',Certificate:'g',Carrier:'n',Billing:'r',Lapse:'r','Cross-sell':'g',Service:'n',Quote:'n',Endorsement:'n'};
   return `<span class="chip ${m[t]||'n'}" style="font-size:10px">${t}</span>`;
 }
+/* Kelsey, Dec 29 2026: the search bar kept auto-filling his login email on every screen.
+   The browser was treating the finder as the username box. Keep the credential in the login
+   card only: wipe anything that is the signed-in address and never let it land there. */
+function igSignedInEmail(){
+  try{ var u=JSON.parse(localStorage.getItem('ig_user')||'null'); return (u&&u.email)?String(u.email).toLowerCase():''; }catch(e){ return ''; }
+}
+function igGuardSearch(){
+  ['q','mailSearch','clientSearch','polSearch','poolSearch','leadSearch'].forEach(function(id){
+    var el=document.getElementById(id); if(!el) return;
+    var em=igSignedInEmail();
+    if(em && String(el.value||'').trim().toLowerCase()===em) el.value='';
+    if(!el.getAttribute('data-guard')){
+      el.setAttribute('data-guard','1');
+      el.addEventListener('focus',function(){ if(em && String(el.value||'').trim().toLowerCase()===em){ el.value=''; if(el.dispatchEvent) el.dispatchEvent(new Event('input')); } });
+    }
+  });
+}
+document.addEventListener('DOMContentLoaded',function(){ setTimeout(igGuardSearch,300); setTimeout(igGuardSearch,1200); });
+window.addEventListener('load',function(){ setTimeout(igGuardSearch,400); });
+/* Delete from the Email tab. Outlook moves it to Deleted Items and Cardinal keeps its copy,
+   so this is recoverable in both places. */
+function mailDeleteNow(id,label){
+  if(!id){ toast('That message has no Outlook id yet, press Sync first'); return; }
+  if(!confirm('Move this message to Deleted Items?')) return;
+  toast('Deleting...');
+  fetch('https://superagent-c4c9cb88.base44.app/functions/cardinalMailDelete',{method:'POST',
+    headers:{'Content-Type':'text/plain;charset=UTF-8'},
+    body:JSON.stringify({token:(typeof igTok==='function'?igTok():''),msg_id:id})})
+  .then(function(r){return r.json();})
+  .then(function(d){
+    if(!d||!d.ok){ toast((d&&d.error)||'Could not delete it'); return; }
+    function drop(a){ for(var i=a.length-1;i>=0;i--){ if(a[i]&&a[i].id===id) a.splice(i,1); } }
+    drop(MAIL_SEED); drop(MAILSPAM); drop(MAILDELETED); drop(MAILSENT);
+    document.getElementById('mailRead').innerHTML='<div class="note">Message moved to Deleted Items.</div>';
+    renderEmail(); toast('Moved to Deleted Items'+(label?' · '+label:''));
+  }).catch(function(){ toast('Could not reach the server'); });
+}
 function mailList(){
   const box=document.getElementById('mailThreads'); if(!box)return;
   const E=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -4466,7 +4552,7 @@ function mailList(){
     return;
   }
   box.innerHTML=rows.map(({m,i})=>`<div class="thread ${i===MAIL_SELECTED?'on':''}" onclick="openMail(${i})">
-    <div class="t1"><span>${m.unread?'<span class="udot"></span>':''}<b>${m.from}</b></span><span style="font-size:11px;color:var(--muted)">${m.time}</span></div>
+    <div class="t1"><span>${m.unread?'<span class="udot"></span>':''}<b>${m.from}</b></span><span style="display:flex;gap:8px;align-items:center"><span style="font-size:11px;color:var(--muted)">${m.time}</span><button class="btn ghost sm" title="Delete" onclick="event.stopPropagation();mailDeleteNow('${m.id||''}','${String(m.subject||'').replace(/'/g,'')}')" style="padding:2px 7px">&#128465;</button></span></div>
     <div class="t2">${m.subject}</div><div class="t3">${m.body[0]}</div>
     <div style="margin-top:5px">${mailTagChip(m.tag)}<span style="font-size:10.5px;color:var(--muted);margin-left:6px">${m.box.split('@')[0]}</span></div></div>`).join('')
     ||`<div class="note">No messages match that filter.</div>`;
@@ -4608,6 +4694,7 @@ function openMail(i){
       <button class="btn ghost sm" onclick="mailAction('task')">Create task</button>
       <button class="btn ghost sm" onclick="mailAction('client')">Open client record</button>
       <button class="btn ghost sm" onclick="mailAction('note')">Add to activity</button>
+      <button class="btn ghost sm" onclick="mailDeleteNow('${m.id||''}','${String(m.subject||'').replace(/'/g,'')}')">Delete</button>
     </div>
     <h3>${m.subject}</h3>
     <div style="font-size:12.5px;color:var(--muted)">${m.from} &lt;${m.email}&gt; · to me · ${m.client?('<b style="color:var(--blue)">'+m.client+'</b>'):'unmatched sender'}</div>
@@ -4702,6 +4789,43 @@ function mailAction(kind){
   }
   if(kind==='note'){ const cc=CLIENTS.find(x=>x.name===m.client); act(cc?cc.id:null,'email','Logged email: '+m.subject+(m.from?' from '+m.from:'')); toast(cc?'Saved to '+cc.name+' activity':'Added to the activity feed'); }
 }
+/* Signature line. Saved per signed-in person on this device, appended to every new message
+   and every template, and it can be edited or cleared any time. */
+function igSigKey(){ var e=igSignedInEmail(); return 'card_sig_'+(e||'default'); }
+function igSig(){ try{ return String(localStorage.getItem(igSigKey())||''); }catch(e){ return ''; } }
+function igSigApply(){
+  var t=document.getElementById('cmBody'); if(!t) return;
+  var sig=igSig(); if(!sig) return;
+  if(String(t.value||'').indexOf(sig.trim())>=0) return;
+  t.value=String(t.value||'').replace(/\s+$/,'')+'\n\n'+sig;
+}
+function igSigEdit(){
+  var cur=igSig()||('Kelsey\nCardinal Insurance Group');
+  document.getElementById('sheet').innerHTML=`
+    <div class="head"><h2>Email signature</h2><div class="spacer"></div><button class="btn ghost sm" onclick="closeModal()">Close</button></div>
+    <div class="body">
+      <div class="field"><label>Signature</label>
+        <textarea id="sigBox" style="min-height:130px;width:100%;font-family:inherit;font-size:13px;border:1px solid var(--line);border-radius:9px;padding:10px">${cur.replace(/</g,'&lt;')}</textarea>
+      </div>
+      <div class="note">Added to the bottom of every new message and template you send from this device. Plain text, no images.</div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="btn blue" onclick="igSigSave()">Save signature</button>
+        <button class="btn ghost" onclick="igSigClear()">Remove it</button>
+        <button class="btn ghost" onclick="closeModal()">Cancel</button>
+      </div>
+    </div>`;
+  document.getElementById('modal').classList.add('open');
+}
+function igSigSave(){
+  var v=String((document.getElementById('sigBox')||{}).value||'').trim();
+  try{ localStorage.setItem(igSigKey(),v); }catch(e){}
+  closeModal(); toast(v?'Signature saved':'Signature removed');
+  igSigApply();
+}
+function igSigClear(){
+  try{ localStorage.removeItem(igSigKey()); }catch(e){}
+  closeModal(); toast('Signature removed');
+}
 function composeMail(){
   document.getElementById('sheet').innerHTML=`
     <div class="head"><h2>New message</h2><div class="spacer"></div><button class="btn ghost sm" onclick="closeModal()">Close</button></div>
@@ -4716,6 +4840,7 @@ function composeMail(){
       <div style="display:flex;gap:8px"><button class="btn blue" onclick="sendCompose()">Send</button><button class="btn ghost" onclick="closeModal()">Cancel</button></div>
     </div>`;
   document.getElementById('modal').classList.add('open');
+  igSigApply();
 }
 function tplFill(text){
   let first='', agent='';
@@ -4734,6 +4859,7 @@ function fillTemplate(){
   const k=document.getElementById('cmTpl').value; if(!k)return;
   document.getElementById('cmSub').value=TPL[k].s||'';
   document.getElementById('cmBody').value=tplFill(TPL[k].b);
+  igSigApply();
 }
 function useTemplate(k){
   const t=TPL[k]; if(!t)return;
@@ -4746,6 +4872,7 @@ function useTemplate(k){
 }
 function sendCompose(){
   let to=(document.getElementById('cmTo').value||'').trim();
+  igSigApply();
   const sub=document.getElementById('cmSub').value||'(no subject)', body=document.getElementById('cmBody').value;
   if(!body.trim()){toast('Add a message before sending');return;}
   const hit=CLIENTS.find(c=>c.name===to);
@@ -8028,6 +8155,7 @@ aside.side #navMoreBtn{display:none !important}
 
   window.renderDrawer=function(){
     var c=find(CUR); if(!c) return;
+    window.CUR_CLIENT=c;   /* so the Notes tab can save to this exact record */
     var P=window.BKP||{detail:[]};
     var rows=(P.detail||[]).filter(function(p){ return (p.client_name||'').trim().toLowerCase()===(c.name||'').trim().toLowerCase(); });
     var initials=(c.name||'?').split(/\s+/).map(function(x){return x[0]||'';}).join('').slice(0,2).toUpperCase();
@@ -8065,7 +8193,16 @@ aside.side #navMoreBtn{display:none !important}
       }).join(''):'<div class="note">No policy-level rows for this account yet. They fill in when Epic opens its policy feed or an InsuredMine policy export comes in.</div>';
     }
     if(TAB==='notes'){
-      body+='<div class="note">'+esc(c.notes||'No notes on file.')+'</div>';
+      /* Kelsey, Dec 29 2026: Notes said notes but you could not write or change one.
+         Now the whole note block is editable on the client's own record and every added
+         note is stamped with the date and who wrote it. */
+      body+='<div class="note" style="margin-bottom:10px">Notes stay on this client\'s record and are visible to everyone in the office. Nothing here is sent to the client.</div>'
+        +'<div class="field"><label>Notes for '+esc(c.name)+'</label>'
+        +'<textarea id="clNotes" style="min-height:150px;width:100%;font-family:inherit;font-size:13px;border:1px solid var(--line);border-radius:9px;padding:10px" placeholder="Type a note about this client">'+esc(c.notes||'')+'</textarea></div>'
+        +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'
+        +'<button class="btn blue sm" onclick="clientNoteSave()">Save notes</button>'
+        +'<button class="btn ghost sm" onclick="clientNoteAdd()">Add stamped note</button>'
+        +'</div><div id="clNoteMsg" class="note" style="margin-top:8px"></div>';
     }
     var db=document.getElementById('db'); if(db) db.innerHTML=body;
     try{ window.mobLabels&&window.mobLabels(); }catch(e){}
