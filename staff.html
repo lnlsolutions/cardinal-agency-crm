@@ -6096,6 +6096,18 @@ window.loadCardinalRoster=function(){
             mfa:'\u2014',last:'\u2014',status:'Active',sees:see[map[String(u.role||'').toLowerCase()]]||'By role'});
         });
         keep.forEach(function(k){USERS.push(k)});
+        /* seniority and titles: John, then Kelsey, then Andrew, then Amanda */
+        var title={'office@cardinalinsurancegrp.com':'Associate producer'};
+        var rank=function(u){var e=String(u.email||'').toLowerCase();
+          if(e==='john@cardinalinsurancegrp.com')return 0;
+          if(e==='lnlsolutions@proton.me')return 1;
+          if(e==='andrew@cardinalinsurancegrp.com')return 2;
+          if(e==='office@cardinalinsurancegrp.com')return 3; return 4;};
+        USERS.forEach(function(u){ var t2=title[String(u.email||'').toLowerCase()]; if(t2) u.role=t2; });
+        USERS.sort(function(a,b){ return rank(a)-rank(b); });
+        /* assignment lists follow the live roster so names always match the signed-in person */
+        try{ AGENCY_TEAM.length=0; USERS.forEach(function(u){ if(u.status==='Active'&&AGENCY_TEAM.indexOf(u.n)<0) AGENCY_TEAM.push(u.n); }); }catch(e){}
+
         try{renderAccess()}catch(e){}
         return true;
       }).catch(function(){return false});
