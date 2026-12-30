@@ -1762,6 +1762,7 @@ for(let k=0;k<list.length;k++){ const on = k===i; list[k].style.background = on?
 function lsSend(){
 const inp = document.getElementById('lsInput'); const v = (inp.value||'').trim(); if(!v) return;
 const t = LS_THREADS[LS_THREAD];
+if(!t){ toast('No text thread open. Texts appear here once Lightspeed is connected on Users, Connections.'); return; }
 t.msgs.push(['out', v, new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})]);
 inp.value = ''; lsSelectThread(LS_THREAD);
 toast('Text sent via Lightspeed to ' + lsClient(t.c).name);
