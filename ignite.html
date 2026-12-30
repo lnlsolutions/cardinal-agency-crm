@@ -9347,20 +9347,31 @@ window.submitItTicket=function(){
 };
 </script>
 
+
 <script>
-/* keep the IT ticket entry at the very bottom of the menu, under everything else */
+/* the menu is rebuilt from tabs, so keep re-pinning the IT ticket entry as the very last item */
 (function(){
-  var tries=0;
-  var move=function(){
-    var nav=document.getElementById('nav'), btn=document.getElementById('itTicketBtn');
-    if(!nav||!btn) return;
-    if(nav.lastElementChild!==btn) nav.appendChild(btn);
-  };
-  move();
-  [400,1200,2500,5000,9000].forEach(function(t){ setTimeout(move,t); });
+  function make(){
+    var b=document.getElementById('itTicketBtn');
+    if(!b){
+      b=document.createElement('button');
+      b.type='button'; b.id='itTicketBtn';
+      b.innerHTML='<span class="ic">\u2699</span><span>Submit IT ticket</span>';
+      b.addEventListener('click',function(e){ e.preventDefault(); if(window.openItTicket) window.openItTicket(); });
+    }
+    return b;
+  }
+  function pin(){
+    var nav=document.getElementById('nav'); if(!nav) return;
+    var b=make();
+    if(nav.lastElementChild!==b) nav.appendChild(b);
+  }
+  window.__pinItTicket=pin;
+  pin();
+  [150,500,1200,2500,5000,9000,15000].forEach(function(t){ setTimeout(pin,t); });
   try{
     var nav=document.getElementById('nav');
-    if(nav) new MutationObserver(function(){ move(); }).observe(nav,{childList:true});
+    if(nav) new MutationObserver(function(){ pin(); }).observe(nav,{childList:true});
   }catch(e){}
 })();
 </script>
