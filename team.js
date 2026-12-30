@@ -8,6 +8,7 @@
   var PEOPLE = [
     { n: 'John Chleboun', e: 'john@cardinalinsurancegrp.com', r: 'Agency owner' },
     { n: 'Andrew Whitehead', e: 'andrew@cardinalinsurancegrp.com', r: 'Producer' },
+    { n: 'Amanda Bodenhamer', e: 'office@cardinalinsurancegrp.com', r: 'Associate producer' },
     { n: 'Kelsey Trevino', e: 'lnlsolutions@proton.me', r: 'Platform admin' }
   ];
 

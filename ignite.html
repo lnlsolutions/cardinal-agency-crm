@@ -1604,9 +1604,9 @@ const CARRIERS=[];
 const LINES=['Auto','Home','Umbrella','Commercial Auto','General Liability','Workers Comp','BOP','Renters'];
 const CITY=[['Gilbert','85234'],['Mesa','85205'],['Chandler','85225'],['Higley','85236'],['Queen Creek','85142'],['Scottsdale','85254'],['Tempe','85281'],['Apache Junction','85120']];
 const STREET=['S Gilbert Rd','E Baseline Rd','N Val Vista Dr','E Williams Field Rd','S Higley Rd','E Guadalupe Rd','N Lindsay Rd','E Pecos Rd','S Power Rd','E Warner Rd'];
-const PROD=['Andrew W.'];
+const PROD=['Andrew W.','Amanda B.'];
 /* every task can be assigned to any person in the agency, owner included */
-const AGENCY_TEAM=['John Chleboun','Andrew Whitehead'].concat(PROD);
+const AGENCY_TEAM=['John Chleboun','Andrew Whitehead','Amanda Bodenhamer'];
 let CURRENT_USER='John Chleboun';
 /* the dashboard belongs to whoever is signed in, never a fixed name */
 function setCurrentUser(){
@@ -1712,6 +1712,7 @@ const COMM_LOG=[];
 let USERS=[
  {n:'John Chleboun',role:'Agency owner',email:'john@cardinalinsurancegrp.com',mfa:'—',last:'\u2014',status:'Active',sees:'Everything except the IT keys'},
  {n:'Andrew Whitehead',role:'Producer',email:'andrew@cardinalinsurancegrp.com',mfa:'—',last:'\u2014',status:'Active',sees:'Clients, policies, quotes, tasks, email'},
+ {n:'Amanda Bodenhamer',role:'Associate producer',email:'office@cardinalinsurancegrp.com',mfa:'\u2014',last:'\u2014',status:'Active',sees:'Clients, policies, quotes, tasks, email'},
  {n:'Kelsey Trevino',role:'Platform admin',email:'lnlsolutions@proton.me',mfa:'—',last:'\u2014',status:'Active',sees:'Everything, plus the platform build'}
 ];
 const ACCESS_LOG=[];
