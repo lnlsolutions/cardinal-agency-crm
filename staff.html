@@ -6597,9 +6597,9 @@ window.loadItQueue=function(){
         }).then(function(r){return r.json()}).then(function(p){
           strip.textContent='';
           ((p&&p.photos)||[]).forEach(function(ph){
-            var im=document.createElement('img'); im.src=ph.data;
+            var im=document.createElement('img'); im.src=ph.url||ph.data;
             im.style.cssText='width:104px;height:104px;object-fit:cover;border-radius:10px;border:1px solid #dfe6f1;cursor:zoom-in';
-            im.onclick=function(){ var w=window.open(''); if(w){ w.document.write('<title>'+t.ref+'</title><img src="'+ph.data+'" style="max-width:100%">'); } };
+            im.onclick=function(){ var w=window.open(''); if(w){ w.document.write('<title>'+t.ref+'</title><img src="'+(ph.url||ph.data)+'" style="max-width:100%">'); } };
             strip.appendChild(im);
           });
           if(!strip.childNodes.length) strip.textContent='Photos could not be loaded.';
