@@ -6483,4 +6483,21 @@ window.submitItTicket=function(){
 };
 </script>
 
+<script>
+/* keep the IT ticket entry at the very bottom of the menu, under everything else */
+(function(){
+  var tries=0;
+  var move=function(){
+    var nav=document.getElementById('nav'), btn=document.getElementById('itTicketBtn');
+    if(!nav||!btn) return;
+    if(nav.lastElementChild!==btn) nav.appendChild(btn);
+  };
+  move();
+  [400,1200,2500,5000,9000].forEach(function(t){ setTimeout(move,t); });
+  try{
+    var nav=document.getElementById('nav');
+    if(nav) new MutationObserver(function(){ move(); }).observe(nav,{childList:true});
+  }catch(e){}
+})();
+</script>
 </body></html>
