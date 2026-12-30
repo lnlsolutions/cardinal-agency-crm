@@ -6421,16 +6421,27 @@ aside.side #navMoreBtn{display:none !important}
 </script>
 
 <div id="itWrap" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(12,18,30,.55);align-items:center;justify-content:center;padding:16px">
-  <div style="background:#fff;border-radius:16px;max-width:520px;width:100%;max-height:88vh;overflow:auto;box-shadow:0 24px 60px rgba(10,20,40,.35)">
+  <div style="background:#fff;border-radius:16px;max-width:560px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 24px 60px rgba(10,20,40,.35)">
     <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid #e8edf5">
       <div><b style="font-size:16px">Submit an IT ticket</b>
-        <div style="font-size:12px;color:#63718a;margin-top:2px">Tell Kelsey (IT) what broke. The ticket lands on his task board and team chat.</div></div>
-      <button type="button" onclick="closeItTicket()" aria-label="Close" style="border:0;background:#f1f5fb;border-radius:10px;width:34px;height:34px;font-size:18px;cursor:pointer">&times;</button>
+        <div style="font-size:12px;color:#63718a;margin-top:2px">Tell Kelsey (IT) what broke. Add a screenshot so he can see it.</div></div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button type="button" id="itQueueBtn" style="display:none;border:0;background:#eef4ff;color:#1d5fd0;font-weight:800;border-radius:10px;padding:8px 12px;font-size:12px;cursor:pointer" onclick="openItQueue()">Open tickets</button>
+        <button type="button" onclick="closeItTicket()" aria-label="Close" style="border:0;background:#f1f5fb;border-radius:10px;width:34px;height:34px;font-size:18px;cursor:pointer">&times;</button>
+      </div>
     </div>
     <div style="padding:16px 18px">
       <div class="field"><label>What is it about</label><select id="itArea"></select></div>
       <div class="field" style="margin-top:10px"><label>Short subject</label><input id="itSubject" maxlength="160" placeholder="e.g. Certificates will not print"></div>
-      <div class="field" style="margin-top:10px"><label>What happened</label><textarea id="itDetail" rows="5" maxlength="4000" placeholder="What you clicked, what you expected, what happened instead."></textarea></div>
+      <div class="field" style="margin-top:10px"><label>What happened</label><textarea id="itDetail" rows="4" maxlength="4000" placeholder="What you clicked, what you expected, what happened instead."></textarea></div>
+      <div class="field" style="margin-top:10px"><label>Photos or screenshots</label>
+        <input id="itPhotos" type="file" accept="image/*" multiple style="display:none" onchange="itAddFiles(this.files);this.value=''">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button type="button" class="btn ghost" style="padding:8px 12px" onclick="document.getElementById('itPhotos').click()">Add photo or screenshot</button>
+          <span style="font-size:12px;color:#63718a">or paste one straight in (Ctrl+V)</span>
+        </div>
+        <div id="itThumbs" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"></div>
+      </div>
       <div class="field" style="margin-top:10px"><label>How urgent</label><select id="itUrgency"><option>Normal</option><option>Urgent</option><option>Low</option></select></div>
       <div id="itMsg" style="font-size:13px;margin-top:10px"></div>
       <div style="display:flex;gap:10px;margin-top:14px">
@@ -6440,7 +6451,73 @@ aside.side #navMoreBtn{display:none !important}
     </div>
   </div>
 </div>
+
+<div id="itQueue" style="display:none;position:fixed;inset:0;z-index:9998;background:rgba(12,18,30,.55);align-items:center;justify-content:center;padding:16px">
+  <div style="background:#fff;border-radius:16px;max-width:680px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 24px 60px rgba(10,20,40,.35)">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid #e8edf5">
+      <b style="font-size:16px">IT tickets</b>
+      <div style="display:flex;gap:8px">
+        <button type="button" style="border:0;background:#eef4ff;color:#1d5fd0;font-weight:800;border-radius:10px;padding:8px 12px;font-size:12px;cursor:pointer" onclick="loadItQueue()">Refresh</button>
+        <button type="button" onclick="closeItQueue()" aria-label="Close" style="border:0;background:#f1f5fb;border-radius:10px;width:34px;height:34px;font-size:18px;cursor:pointer">&times;</button>
+      </div>
+    </div>
+    <div id="itQueueList" style="padding:14px 18px;font-size:13px;color:#63718a">Loading...</div>
+  </div>
+</div>
+
 <script>
+window.__itPhotos=[];
+window.itToken=function(){
+  var t='';
+  try{ t=(typeof staffTok==='function'?staffTok():'')||localStorage.getItem('ig_token')||''; }catch(e){}
+  return t;
+};
+window.itBoss=function(){
+  try{ var u=JSON.parse(localStorage.getItem('ig_user')||'{}'); return ['grandmaster','owner'].indexOf(String(u.role||'').toLowerCase())>=0; }catch(e){ return false; }
+};
+window.itRenderThumbs=function(){
+  var box=document.getElementById('itThumbs'); if(!box) return;
+  box.innerHTML='';
+  window.__itPhotos.forEach(function(p,idx){
+    var w=document.createElement('div');
+    w.style.cssText='position:relative;width:76px;height:76px;border-radius:10px;overflow:hidden;border:1px solid #dfe6f1';
+    var im=document.createElement('img'); im.src=p.data; im.style.cssText='width:100%;height:100%;object-fit:cover';
+    var x=document.createElement('button'); x.type='button'; x.textContent='\u00d7';
+    x.style.cssText='position:absolute;top:2px;right:2px;border:0;background:rgba(12,18,30,.72);color:#fff;border-radius:8px;width:20px;height:20px;font-size:13px;cursor:pointer;line-height:1';
+    x.onclick=function(){ window.__itPhotos.splice(idx,1); window.itRenderThumbs(); };
+    w.appendChild(im); w.appendChild(x); box.appendChild(w);
+  });
+};
+window.itShrink=function(file){
+  return new Promise(function(res){
+    var fr=new FileReader();
+    fr.onload=function(){
+      var img=new Image();
+      img.onload=function(){
+        var max=1200,w=img.width,h=img.height;
+        if(w>max||h>max){ var r=Math.min(max/w,max/h); w=Math.round(w*r); h=Math.round(h*r); }
+        var c=document.createElement('canvas'); c.width=w; c.height=h;
+        c.getContext('2d').drawImage(img,0,0,w,h);
+        var q=0.72,d=c.toDataURL('image/jpeg',q),n=0;
+        while(d.length>1200000 && n<4){ q-=0.15; d=c.toDataURL('image/jpeg',q); n++; }
+        res({name:file.name||'screenshot',data:d});
+      };
+      img.onerror=function(){ res(null); };
+      img.src=fr.result;
+    };
+    fr.onerror=function(){ res(null); };
+    fr.readAsDataURL(file);
+  });
+};
+window.itAddFiles=function(files){
+  var list=[].slice.call(files||[]).filter(function(f){ return /^image\//.test(f.type||''); });
+  if(!list.length) return;
+  var room=4-window.__itPhotos.length;
+  if(room<=0){ var m=document.getElementById('itMsg'); if(m){m.style.color='#b3261e';m.textContent='Four photos is the limit. Remove one first.';} return; }
+  list.slice(0,room).forEach(function(f){
+    window.itShrink(f).then(function(p){ if(p){ window.__itPhotos.push(p); window.itRenderThumbs(); } });
+  });
+};
 window.openItTicket=function(){
   var w=document.getElementById('itWrap'); if(!w) return;
   var sel=document.getElementById('itArea');
@@ -6452,36 +6529,96 @@ window.openItTicket=function(){
       var o=document.createElement('option'); o.textContent=t; sel.appendChild(o);
     });
   }
+  var q=document.getElementById('itQueueBtn'); if(q) q.style.display=window.itBoss()?'inline-block':'none';
   var m=document.getElementById('itMsg'); if(m){m.textContent='';m.style.color='#63718a';}
   w.style.display='flex';
   setTimeout(function(){var s=document.getElementById('itSubject'); if(s) s.focus();},60);
 };
 window.closeItTicket=function(){ var w=document.getElementById('itWrap'); if(w) w.style.display='none'; };
 window.submitItTicket=function(){
-  var tok='';
-  try{ tok=(typeof staffTok==='function'?staffTok():'')||localStorage.getItem('ig_token')||''; }catch(e){}
   var msg=document.getElementById('itMsg');
   var subject=(document.getElementById('itSubject').value||'').trim();
   var detail=(document.getElementById('itDetail').value||'').trim();
   var area=(document.getElementById('itArea').value||'Whole dashboard');
   var urgency=(document.getElementById('itUrgency').value||'Normal');
+  var tok=window.itToken();
   if(!subject){ msg.style.color='#b3261e'; msg.textContent='Add a short subject.'; return; }
   if(!detail){ msg.style.color='#b3261e'; msg.textContent='Describe what happened.'; return; }
   if(!tok){ msg.style.color='#b3261e'; msg.textContent='Sign in again first.'; return; }
-  msg.style.color='#63718a'; msg.textContent='Sending to Kelsey (IT)...';
+  var photos=window.__itPhotos.slice(0,4);
+  msg.style.color='#63718a'; msg.textContent=photos.length?'Sending ticket and '+photos.length+' photo'+(photos.length>1?'s':'')+'...':'Sending to Kelsey (IT)...';
   fetch('https://superagent-c4c9cb88.base44.app/functions/igniteItTicket',{
     method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
-    body:JSON.stringify({token:tok,subject:subject,area:area,detail:detail,urgency:urgency})
+    body:JSON.stringify({token:tok,subject:subject,area:area,detail:detail,urgency:urgency,photos:photos})
   }).then(function(r){return r.json()}).then(function(d){
     if(d&&d.ok){
-      msg.style.color='#1a7f37'; msg.textContent='Ticket '+d.ref+' sent. Kelsey (IT) has it on his board.';
+      msg.style.color='#1a7f37';
+      msg.textContent='Ticket '+d.ref+' sent'+(d.photos?' with '+d.photos+' photo'+(d.photos>1?'s':''):'')+'. Kelsey (IT) has it on his board.';
       document.getElementById('itSubject').value=''; document.getElementById('itDetail').value='';
+      window.__itPhotos=[]; window.itRenderThumbs();
       try{ if(typeof toast==='function') toast('IT ticket '+d.ref+' sent'); }catch(e){}
       try{ if(window.igTeam&&window.igTeam.refresh) window.igTeam.refresh(); }catch(e){}
     } else { msg.style.color='#b3261e'; msg.textContent=(d&&d.error)||'Could not send the ticket.'; }
   }).catch(function(){ msg.style.color='#b3261e'; msg.textContent='Could not reach the server. Try again.'; });
 };
+window.closeItQueue=function(){ var q=document.getElementById('itQueue'); if(q) q.style.display='none'; };
+window.openItQueue=function(){
+  var q=document.getElementById('itQueue'); if(!q) return;
+  q.style.display='flex'; window.loadItQueue();
+};
+window.loadItQueue=function(){
+  var box=document.getElementById('itQueueList'); if(!box) return;
+  box.innerHTML='Loading...';
+  fetch('https://superagent-c4c9cb88.base44.app/functions/igniteItTicket',{
+    method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+    body:JSON.stringify({token:window.itToken(),list:true})
+  }).then(function(r){return r.json()}).then(function(d){
+    if(!d||!d.ok){ box.textContent=(d&&d.error)||'Could not load tickets.'; return; }
+    var rows=d.tickets||[];
+    if(!rows.length){ box.textContent='No tickets yet.'; return; }
+    box.innerHTML='';
+    rows.forEach(function(t){
+      var card=document.createElement('div');
+      card.style.cssText='border:1px solid #e8edf5;border-radius:12px;padding:10px 12px;margin-bottom:10px';
+      var head=document.createElement('div');
+      head.innerHTML='<b>'+t.ref+'</b> '+(t.subject||'')+'<div style="color:#63718a;font-size:12px;margin-top:2px">'
+        +(t.area||'')+' \u00b7 '+(t.urgency||'')+' \u00b7 '+((t.submitted_by_name)||'')+' \u00b7 '
+        +(t.at?new Date(t.at).toLocaleString():'')+' \u00b7 '+(t.status||'')+'</div>';
+      card.appendChild(head);
+      var body=document.createElement('div'); body.style.cssText='font-size:13px;color:#33415c;margin-top:6px;white-space:pre-wrap'; body.textContent=t.detail||'';
+      card.appendChild(body);
+      if(t.photo_count){
+        var strip=document.createElement('div'); strip.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:8px';
+        strip.textContent='Loading photos...';
+        card.appendChild(strip);
+        fetch('https://superagent-c4c9cb88.base44.app/functions/igniteItTicket',{
+          method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+          body:JSON.stringify({token:window.itToken(),photos_of:t.ref})
+        }).then(function(r){return r.json()}).then(function(p){
+          strip.textContent='';
+          ((p&&p.photos)||[]).forEach(function(ph){
+            var im=document.createElement('img'); im.src=ph.data;
+            im.style.cssText='width:104px;height:104px;object-fit:cover;border-radius:10px;border:1px solid #dfe6f1;cursor:zoom-in';
+            im.onclick=function(){ var w=window.open(''); if(w){ w.document.write('<title>'+t.ref+'</title><img src="'+ph.data+'" style="max-width:100%">'); } };
+            strip.appendChild(im);
+          });
+          if(!strip.childNodes.length) strip.textContent='Photos could not be loaded.';
+        }).catch(function(){ strip.textContent='Photos could not be loaded.'; });
+      }
+      box.appendChild(card);
+    });
+  }).catch(function(){ box.textContent='Could not load tickets.'; });
+};
+document.addEventListener('paste',function(e){
+  var w=document.getElementById('itWrap');
+  if(!w||getComputedStyle(w).display==='none') return;
+  var items=(e.clipboardData&&e.clipboardData.items)||[];
+  var files=[];
+  for(var i=0;i<items.length;i++){ if(items[i].kind==='file'){ var f=items[i].getAsFile(); if(f) files.push(f); } }
+  if(files.length){ e.preventDefault(); window.itAddFiles(files); }
+});
 </script>
+
 
 
 <script>
