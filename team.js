@@ -9,7 +9,7 @@
     { n: 'John Chleboun', e: 'john@cardinalinsurancegrp.com', r: 'Agency owner' },
     { n: 'Andrew Whitehead', e: 'andrew@cardinalinsurancegrp.com', r: 'Producer' },
     { n: 'Amanda Bodenhamer', e: 'office@cardinalinsurancegrp.com', r: 'Associate producer' },
-    { n: 'Kelsey Trevino', e: 'lnlsolutions@proton.me', r: 'Platform admin' }
+    { n: 'Kelsey (IT)', e: 'lnlsolutions@proton.me', r: 'Platform admin' }
   ];
 
   var S = {
@@ -63,6 +63,18 @@
         });
       }
     } catch (e) { /* page may not expose USERS */ }
+    /* Kelsey is IT and always sits last in the list of names */
+    out.sort(function (a, b) {
+      var rk = function (p) {
+        var e = String(p.e || '').toLowerCase();
+        if (e === 'lnlsolutions@proton.me') return 9;
+        if (e === 'john@cardinalinsurancegrp.com') return 0;
+        if (e === 'andrew@cardinalinsurancegrp.com') return 1;
+        if (e === 'office@cardinalinsurancegrp.com') return 2;
+        return 5;
+      };
+      return rk(a) - rk(b);
+    });
     return out;
   }
   function nameFor(email) {
